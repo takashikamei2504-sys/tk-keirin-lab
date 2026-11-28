@@ -85,4 +85,20 @@ class AComparisonTests(unittest.TestCase):
             self.assertEqual(microfile.read_bytes(),before)
             self.assertEqual(len(list((root/'data/mrt_odds/plans_A').rglob('*.json'))),1)
 
+    def test_shadow_failure_does_not_block_D_preservation(self):
+        from test_odds import OddsTests
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);p=OddsTests().seed(root);real=odds.plan
+            def fail_A(*args,**kwargs):
+                if kwargs.get('method')=='A_original':raise OSError('A calculation unavailable')
+                return real(*args,**kwargs)
+            with patch.object(odds,'plan',side_effect=fail_A):
+                status=odds.run(root,clock=lambda:AT,get=lambda url:page(),discover=lambda:{p['race_id']:URL})
+            self.assertEqual(status['counts']['plans_saved'],1)
+            self.assertEqual(status['counts']['comparison_A_failed'],1)
+            item=odds.read(root/'data/mrt_odds/latest'/(p['race_id']+'.json'))
+            self.assertIsNotNone(item['plan'])
+            self.assertIsNone(item['comparison_plans']['A_original'])
+            self.assertEqual(item['comparison_unavailable']['A_original'],'A calculation unavailable')
+
 if __name__=='__main__':unittest.main()

@@ -263,7 +263,8 @@ def run(root=ROOT,clock=now,get=None,discover=None,max_races=40,budget_seconds=2
                         frozen=read(micro_file);decision_at=clock()
                         decision=plan(q,frozen,decision_at)
                         try:comparison=plan(q,frozen,decision_at,method='A_original')
-                        except (ValueError,KeyError,TypeError) as e:comparison_reason=str(e)
+                        except (ValueError,KeyError,TypeError,OSError) as e:
+                            comparison_reason=str(e);counts['comparison_A_failed']+=1
                     except (ValueError,KeyError,TypeError) as e:reason=str(e)
                 else:reason='micro_not_yet_frozen'
                 item={'schema':'tk-mrt-odds-latest/v1','race_id':rid,'identity_sha256':p['identity_sha256'],
