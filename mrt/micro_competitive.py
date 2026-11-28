@@ -61,6 +61,19 @@ def select(original,pool):
     if sum(t['yen'] for t in funded)!=10000:raise ValueError('invalid budget')
     return funded,selected
 
+def baseline_D_from_pool(original,pool):
+    totals=collections.Counter()
+    for t in original:totals[tuple(t['cars'][:2])]+=t['yen']
+    primary=set(sorted(totals,key=lambda p:(-totals[p],p))[:3])
+    def ranked(kind):
+        seq=[t for t in pool if t['origin']==kind and (kind=='pair' or tuple(t['cars'][:2]) in primary)]
+        seq.sort(key=lambda t:(-t['teacher_third_signal']*max(t['teacher_pair_signal'],0.001),tuple(t['cars'])))
+        return [{'cars':t['cars'],'yen':100,'origin':kind,
+                 'teacher_pair_signal':round(t['teacher_pair_signal'],8),
+                 'teacher_third_signal':round(t['teacher_third_signal'],8)} for t in seq]
+    variants,_=mf.make_variants(original,ranked('third'),ranked('pair'),0.15)
+    return variants['D_hybrid']
+
 def freeze_one(p,model,root,at=None,clock=None):
     at=at or mf.utcnow();entry,close=mf.validate_preclose(p,model,at)
     if entry['date']<POLICY['first_date'].replace('-',''):raise ValueError('pre-registration date')
@@ -128,18 +141,21 @@ def evaluate(root):
             if mf.iso(q['generated_at'])>mf.iso(s['generated_at']):raise ValueError('source from future')
             if q['automatic']['tickets']!=s['methods']['A_original']:raise ValueError('A source mismatch')
             if s['candidate_pool_sha256']!=digest(s['candidate_pool']):raise ValueError('pool hash mismatch')
+            if baseline_D_from_pool(s['methods']['A_original'],s['candidate_pool'])!=s['methods']['D_hybrid']:raise ValueError('D baseline mismatch')
             funded,selected=select(s['methods']['A_original'],s['candidate_pool'])
             if funded!=s['methods']['F_competitive'] or selected!=s['selected']:raise ValueError('allocation mismatch')
             for ts in s['methods'].values():
                 if sum(t['yen'] for t in ts)!=10000 or len({tuple(t['cars']) for t in ts})!=len(ts) or any(t['yen']<100 or t['yen']%100 for t in ts):raise ValueError('invalid tickets')
             row={'race_id':rid,'date':s['date'],'max_pay100':max(r['payouts'].values()),**{m:score(s['methods'][m],r['payouts']) for m in METHODS},
-                 'added':score(s['selected'],r['payouts']),'selected_by_origin':s['selected_by_origin']}
+                 'added':score(s['selected'],r['payouts']),
+                 'added_by_origin':{kind:score([t for t in s['selected'] if t['origin']==kind],r['payouts']) for kind in ('third','pair')},'selected_by_origin':s['selected_by_origin']}
             groups[(s['protocol_id'],s['baseline_protocol_id'],s['model_sha256'])].append(row)
         except (ValueError,KeyError,TypeError,OSError) as e:excluded.append({'race_id':f.stem,'reason':str(e)})
     cohorts={}
     for group,rows in groups.items():
         dates=sorted({r['date'] for r in rows});ordered=sorted(rows,key=lambda r:(-r['max_pay100'],r['race_id']))
         cohorts['/'.join(group)]={'races':len(rows),'evaluated_days':len(dates),'summary':summarize(rows),
+            'additions':{kind:{k:sum(r['added_by_origin'][kind][k] for r in rows) for k in ('stake','payout','net','hit','points')} for kind in ('third','pair')},
             'daily':{d:summarize([r for r in rows if r['date']==d]) for d in dates},
             'high_payout_exclusions':{str(n):summarize(ordered[n:]) for n in (1,3,5)},
             'eligible_for_human_review':len(rows)>=200 and len(dates)>=28,'rows':rows}
