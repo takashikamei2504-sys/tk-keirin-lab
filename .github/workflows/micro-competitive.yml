@@ -1,0 +1,66 @@
+name: MICRO competitive additions shadow
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mrt/micro_competitive.py', '.github/workflows/micro-competitive.yml']
+  pull_request:
+    paths: ['mrt/micro_competitive.py', 'tests/mrt/test_micro_competitive.py', '.github/workflows/micro-competitive.yml']
+  workflow_run:
+    workflows: ['MrT V3 manual B forecasts and checks']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'mrt-runtime-main' || format('micro-competitive-{0}', github.ref) }}
+  cancel-in-progress: false
+jobs:
+  shadow:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: mrt/requirements.txt
+      - run: pip install -r mrt/requirements.txt
+      - run: python -m unittest discover -s tests/mrt -p 'test_micro*.py'
+      - name: Train and check all-pair pool on PR; never save forecasts
+        if: github.event_name == 'pull_request'
+        run: |
+          python - <<'PY'
+          from mrt import micro_forward as mf
+          model=mf.train('.')
+          print(model['meta'])
+          PY
+      - name: Freeze independent competitive additions before close
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: python -m mrt.micro_competitive --mode freeze
+      - name: Evaluate only saved pre-close plans and verified final results
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: python -m mrt.micro_competitive --mode evaluate
+      - name: Persist independent research only
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- data/mrt_research/micro_competitive
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record independent MICRO competitive paper plans and evaluation'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

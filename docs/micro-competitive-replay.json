@@ -1,0 +1,5464 @@
+{
+  "evidence_type": "retrospective_replay_after_rule_design_NOT_forward",
+  "missing_exact_source": [],
+  "policy": {
+    "id": "micro-competitive-v1",
+    "first_date": "2026-11-29",
+    "max_additions": 15,
+    "max_per_pair": 3,
+    "yen_per_addition": 100,
+    "budget_yen": 10000,
+    "new_pair_pool": 10,
+    "minimum_score": 0.0,
+    "score": "teacher_pair_signal * teacher_third_signal; NOT win probability or EV",
+    "minimum_days": 28,
+    "minimum_races": 200,
+    "automatic_promotion": false
+  },
+  "summary": {
+    "A_original": {
+      "stake": 1310000,
+      "payout": 1050250,
+      "net": -259750,
+      "hit": 73,
+      "gami": 28,
+      "points": 2086,
+      "roi": 80.17175572519083
+    },
+    "D_hybrid": {
+      "stake": 1310000,
+      "payout": 1027600,
+      "net": -282400,
+      "hit": 81,
+      "gami": 43,
+      "points": 3775,
+      "roi": 78.44274809160305
+    },
+    "F_competitive": {
+      "stake": 1310000,
+      "payout": 1004030,
+      "net": -305970,
+      "hit": 80,
+      "gami": 42,
+      "points": 4051,
+      "roi": 76.64351145038168
+    }
+  },
+  "daily": {
+    "20261127": {
+      "A_original": {
+        "stake": 650000,
+        "payout": 607270,
+        "net": -42730,
+        "hit": 40,
+        "gami": 17,
+        "points": 1014,
+        "roi": 93.42615384615385
+      },
+      "D_hybrid": {
+        "stake": 650000,
+        "payout": 613230,
+        "net": -36770,
+        "hit": 44,
+        "gami": 24,
+        "points": 1853,
+        "roi": 94.34307692307692
+      },
+      "F_competitive": {
+        "stake": 650000,
+        "payout": 590130,
+        "net": -59870,
+        "hit": 44,
+        "gami": 25,
+        "points": 1989,
+        "roi": 90.78923076923077
+      }
+    },
+    "20261128": {
+      "A_original": {
+        "stake": 660000,
+        "payout": 442980,
+        "net": -217020,
+        "hit": 33,
+        "gami": 11,
+        "points": 1072,
+        "roi": 67.11818181818182
+      },
+      "D_hybrid": {
+        "stake": 660000,
+        "payout": 414370,
+        "net": -245630,
+        "hit": 37,
+        "gami": 19,
+        "points": 1922,
+        "roi": 62.78333333333333
+      },
+      "F_competitive": {
+        "stake": 660000,
+        "payout": 413900,
+        "net": -246100,
+        "hit": 36,
+        "gami": 17,
+        "points": 2062,
+        "roi": 62.71212121212121
+      }
+    }
+  },
+  "rows": [
+    {
+      "race_id": "202611284609",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 12750,
+        "net": 2750,
+        "hit": 1,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 10200,
+        "net": 200,
+        "hit": 1,
+        "gami": 0,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 10200,
+        "net": 200,
+        "hit": 1,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 2550
+    },
+    {
+      "race_id": "202611284712",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 12600,
+        "net": 2600,
+        "hit": 1,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 9450,
+        "net": -550,
+        "hit": 1,
+        "gami": 1,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 9450,
+        "net": -550,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 7,
+        "pair": 8
+      },
+      "max_pay100": 1050
+    },
+    {
+      "race_id": "202611288303",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 107830
+    },
+    {
+      "race_id": "202611288108",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 10720,
+        "net": 720,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 10720,
+        "net": 9220,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 11,
+        "third": 4
+      },
+      "max_pay100": 10720
+    },
+    {
+      "race_id": "202611288306",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 20
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 35
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 6,
+        "pair": 9
+      },
+      "max_pay100": 17700
+    },
+    {
+      "race_id": "202611288503",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 26010,
+        "net": 16010,
+        "hit": 1,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 26010,
+        "net": 24510,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 11,
+        "third": 4
+      },
+      "max_pay100": 26010
+    },
+    {
+      "race_id": "202611288304",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 8740,
+        "net": -1260,
+        "hit": 1,
+        "gami": 1,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 6440,
+        "net": -3560,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 6440,
+        "net": -3560,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 6,
+        "pair": 9
+      },
+      "max_pay100": 460
+    },
+    {
+      "race_id": "202611284707",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 30180,
+        "net": 20180,
+        "hit": 1,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 25150,
+        "net": 15150,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 25150,
+        "net": 15150,
+        "hit": 1,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 2,
+        "pair": 13
+      },
+      "max_pay100": 5030
+    },
+    {
+      "race_id": "202611288106",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 10010,
+        "net": 10,
+        "hit": 1,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 7700,
+        "net": -2300,
+        "hit": 1,
+        "gami": 1,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7700,
+        "net": -2300,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 2,
+        "pair": 13
+      },
+      "max_pay100": 770
+    },
+    {
+      "race_id": "202611283512",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 7100,
+        "net": -2900,
+        "hit": 1,
+        "gami": 1,
+        "points": 33
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7100,
+        "net": -2900,
+        "hit": 1,
+        "gami": 1,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 7100,
+        "net": 5600,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 5,
+        "pair": 10
+      },
+      "max_pay100": 7100
+    },
+    {
+      "race_id": "202611283105",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 22750,
+        "net": 12750,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 18200,
+        "net": 8200,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 18200,
+        "net": 8200,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 7,
+        "pair": 8
+      },
+      "max_pay100": 4550
+    },
+    {
+      "race_id": "202611283503",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 11070
+    },
+    {
+      "race_id": "202611284605",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 8400,
+        "net": -1600,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 9,
+        "third": 6
+      },
+      "max_pay100": 8400
+    },
+    {
+      "race_id": "202611288309",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 13
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 1750
+    },
+    {
+      "race_id": "202611288105",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 13500,
+        "net": 3500,
+        "hit": 1,
+        "gami": 0,
+        "points": 12
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 10800,
+        "net": 800,
+        "hit": 1,
+        "gami": 0,
+        "points": 24
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 10800,
+        "net": 800,
+        "hit": 1,
+        "gami": 0,
+        "points": 27
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 900
+    },
+    {
+      "race_id": "202611283109",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 17360,
+        "net": 7360,
+        "hit": 1,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 14880,
+        "net": 4880,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 12400,
+        "net": 2400,
+        "hit": 1,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 2480
+    },
+    {
+      "race_id": "202611288101",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 15160,
+        "net": 5160,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 15160,
+        "net": 5160,
+        "hit": 1,
+        "gami": 0,
+        "points": 26
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 15160,
+        "net": 5160,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 3790
+    },
+    {
+      "race_id": "202611287303",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 17360,
+        "net": 7360,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 15190,
+        "net": 5190,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 15190,
+        "net": 5190,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 7,
+        "pair": 8
+      },
+      "max_pay100": 2170
+    },
+    {
+      "race_id": "202611283509",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 12130,
+        "net": 2130,
+        "hit": 1,
+        "gami": 0,
+        "points": 32
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 11,
+        "third": 4
+      },
+      "max_pay100": 12130
+    },
+    {
+      "race_id": "202611284603",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 20
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 35
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 5410
+    },
+    {
+      "race_id": "202611284607",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 10780,
+        "net": 780,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 9240,
+        "net": -760,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 9240,
+        "net": -760,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 1540
+    },
+    {
+      "race_id": "202611288102",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 4860,
+        "net": -5140,
+        "hit": 1,
+        "gami": 1,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 3780,
+        "net": -6220,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 3780,
+        "net": -6220,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 540
+    },
+    {
+      "race_id": "202611284601",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 16
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 31
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 8,
+        "pair": 7
+      },
+      "max_pay100": 10480
+    },
+    {
+      "race_id": "202611288507",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 3360,
+        "net": -6640,
+        "hit": 1,
+        "gami": 1,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 3360,
+        "net": -6640,
+        "hit": 1,
+        "gami": 1,
+        "points": 26
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 3360,
+        "net": -6640,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 840
+    },
+    {
+      "race_id": "202611283504",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 14520,
+        "net": 4520,
+        "hit": 1,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 12100,
+        "net": 2100,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 12100,
+        "net": 2100,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 2420
+    },
+    {
+      "race_id": "202611288305",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 8450,
+        "net": -1550,
+        "hit": 1,
+        "gami": 1,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 6500,
+        "net": -3500,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 6500,
+        "net": -3500,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 4,
+        "pair": 11
+      },
+      "max_pay100": 650
+    },
+    {
+      "race_id": "202611283510",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 34
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 10,
+        "pair": 5
+      },
+      "max_pay100": 10720
+    },
+    {
+      "race_id": "202611288501",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 60690
+    },
+    {
+      "race_id": "202611283507",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 26600,
+        "net": 16600,
+        "hit": 1,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 26600,
+        "net": 16600,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 19950,
+        "net": 9950,
+        "hit": 1,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 2,
+        "pair": 13
+      },
+      "max_pay100": 6650
+    },
+    {
+      "race_id": "202611284703",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 18150
+    },
+    {
+      "race_id": "202611288302",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 3,
+        "pair": 12
+      },
+      "max_pay100": 14080
+    },
+    {
+      "race_id": "202611287301",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 5,
+        "pair": 10
+      },
+      "max_pay100": 7570
+    },
+    {
+      "race_id": "202611287304",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 39580
+    },
+    {
+      "race_id": "202611288307",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 11970,
+        "net": 1970,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 10260,
+        "net": 260,
+        "hit": 1,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 10260,
+        "net": 260,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 1710
+    },
+    {
+      "race_id": "202611283102",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 10160,
+        "net": 160,
+        "hit": 1,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 8890,
+        "net": -1110,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7620,
+        "net": -2380,
+        "hit": 1,
+        "gami": 1,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 1270
+    },
+    {
+      "race_id": "202611284608",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 6550,
+        "net": -3450,
+        "hit": 1,
+        "gami": 1,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 6550,
+        "net": -3450,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 6550,
+        "net": -3450,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 4,
+        "pair": 11
+      },
+      "max_pay100": 1310
+    },
+    {
+      "race_id": "202611288104",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 10
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 25
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 25
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 800
+    },
+    {
+      "race_id": "202611288502",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 20
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 35
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 4350
+    },
+    {
+      "race_id": "202611288109",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 12
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 27
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 4540
+    },
+    {
+      "race_id": "202611283505",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 6780,
+        "net": -3220,
+        "hit": 1,
+        "gami": 1,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 5650,
+        "net": -4350,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 5650,
+        "net": -4350,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 8,
+        "pair": 7
+      },
+      "max_pay100": 1130
+    },
+    {
+      "race_id": "202611283104",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 16
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 31
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 96750
+    },
+    {
+      "race_id": "202611288504",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 34400,
+        "net": 24400,
+        "hit": 1,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 25800,
+        "net": 15800,
+        "hit": 1,
+        "gami": 0,
+        "points": 32
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 25800,
+        "net": 15800,
+        "hit": 1,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 4,
+        "pair": 11
+      },
+      "max_pay100": 8600
+    },
+    {
+      "race_id": "202611283502",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 11880,
+        "net": 1880,
+        "hit": 1,
+        "gami": 0,
+        "points": 16
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 9720,
+        "net": -280,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 9720,
+        "net": -280,
+        "hit": 1,
+        "gami": 1,
+        "points": 31
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 1080
+    },
+    {
+      "race_id": "202611287305",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 5650,
+        "net": -4350,
+        "hit": 1,
+        "gami": 1,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 5650
+    },
+    {
+      "race_id": "202611284702",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 22980,
+        "net": 12980,
+        "hit": 1,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 19150,
+        "net": 9150,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 19150,
+        "net": 9150,
+        "hit": 1,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 3830
+    },
+    {
+      "race_id": "202611284602",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 12050
+    },
+    {
+      "race_id": "202611288111",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 14000,
+        "net": 4000,
+        "hit": 1,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 11200,
+        "net": 1200,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 11200,
+        "net": 1200,
+        "hit": 1,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 8,
+        "third": 7
+      },
+      "max_pay100": 2800
+    },
+    {
+      "race_id": "202611288107",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 16660,
+        "net": 6660,
+        "hit": 1,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 14280,
+        "net": 4280,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 14280,
+        "net": 4280,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 2380
+    },
+    {
+      "race_id": "202611283501",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 6800,
+        "net": -3200,
+        "hit": 1,
+        "gami": 1,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 5200,
+        "net": -4800,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 4800,
+        "net": -5200,
+        "hit": 1,
+        "gami": 1,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 400
+    },
+    {
+      "race_id": "202611283106",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 14160,
+        "net": 4160,
+        "hit": 1,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 14160,
+        "net": 4160,
+        "hit": 1,
+        "gami": 0,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 14160,
+        "net": 4160,
+        "hit": 1,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 3,
+        "pair": 12
+      },
+      "max_pay100": 3540
+    },
+    {
+      "race_id": "202611284710",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 10,
+        "pair": 5
+      },
+      "max_pay100": 75360
+    },
+    {
+      "race_id": "202611284606",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 7400,
+        "net": -2600,
+        "hit": 1,
+        "gami": 1,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 7400,
+        "net": -2600,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7400,
+        "net": -2600,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 6,
+        "pair": 9
+      },
+      "max_pay100": 1850
+    },
+    {
+      "race_id": "202611284701",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 12850
+    },
+    {
+      "race_id": "202611287302",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 5560,
+        "net": -4440,
+        "hit": 1,
+        "gami": 1,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 5560,
+        "net": -4440,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 5560,
+        "net": -4440,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 1390
+    },
+    {
+      "race_id": "202611284708",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 5,
+        "pair": 10
+      },
+      "max_pay100": 33540
+    },
+    {
+      "race_id": "202611288110",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 10180
+    },
+    {
+      "race_id": "202611288103",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 4400,
+        "net": -5600,
+        "hit": 1,
+        "gami": 1,
+        "points": 12
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 3520,
+        "net": -6480,
+        "hit": 1,
+        "gami": 1,
+        "points": 26
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 3300,
+        "net": -6700,
+        "hit": 1,
+        "gami": 1,
+        "points": 27
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 220
+    },
+    {
+      "race_id": "202611283103",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 7020
+    },
+    {
+      "race_id": "202611288505",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 16000,
+        "net": 6000,
+        "hit": 1,
+        "gami": 0,
+        "points": 13
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 16000,
+        "net": 6000,
+        "hit": 1,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 16000,
+        "net": 6000,
+        "hit": 1,
+        "gami": 0,
+        "points": 28
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 3200
+    },
+    {
+      "race_id": "202611284709",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 10,
+        "pair": 5
+      },
+      "max_pay100": 59870
+    },
+    {
+      "race_id": "202611288506",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 9100,
+        "net": -900,
+        "hit": 1,
+        "gami": 1,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 7800,
+        "net": -2200,
+        "hit": 1,
+        "gami": 1,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7800,
+        "net": -2200,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 1300
+    },
+    {
+      "race_id": "202611284704",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 16570
+    },
+    {
+      "race_id": "202611283107",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 15200,
+        "net": 5200,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 15200,
+        "net": 5200,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 15200,
+        "net": 5200,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 3040
+    },
+    {
+      "race_id": "202611284711",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 10,
+        "third": 5
+      },
+      "max_pay100": 27090
+    },
+    {
+      "race_id": "202611283511",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 3480
+    },
+    {
+      "race_id": "202611284611",
+      "date": "20261128",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 4,
+        "pair": 11
+      },
+      "max_pay100": 7530
+    },
+    {
+      "race_id": "202611274702",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 10400,
+        "net": 400,
+        "hit": 1,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 7800,
+        "net": -2200,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7280,
+        "net": -2720,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 8,
+        "pair": 7
+      },
+      "max_pay100": 520
+    },
+    {
+      "race_id": "202611273512",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 12300,
+        "net": 2300,
+        "hit": 1,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 9020,
+        "net": -980,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 9020,
+        "net": -980,
+        "hit": 1,
+        "gami": 1,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 3,
+        "pair": 12
+      },
+      "max_pay100": 820
+    },
+    {
+      "race_id": "202611274709",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 5940,
+        "net": -4060,
+        "hit": 1,
+        "gami": 1,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 4620,
+        "net": -5380,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 4620,
+        "net": -5380,
+        "hit": 1,
+        "gami": 1,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 11,
+        "pair": 4
+      },
+      "max_pay100": 660
+    },
+    {
+      "race_id": "202611273507",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 5830,
+        "net": -4170,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 5830,
+        "net": 4330,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 5830
+    },
+    {
+      "race_id": "202611274607",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 18670,
+        "net": 8670,
+        "hit": 1,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 18670,
+        "net": 17170,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 18670
+    },
+    {
+      "race_id": "202611274611",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 9000,
+        "net": -1000,
+        "hit": 1,
+        "gami": 1,
+        "points": 13
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 7000,
+        "net": -3000,
+        "hit": 1,
+        "gami": 1,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7000,
+        "net": -3000,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 500
+    },
+    {
+      "race_id": "202611277304",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 13160,
+        "net": 3160,
+        "hit": 1,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 11280,
+        "net": 1280,
+        "hit": 1,
+        "gami": 0,
+        "points": 26
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 11280,
+        "net": 1280,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 1880
+    },
+    {
+      "race_id": "202611273108",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 13920,
+        "net": 3920,
+        "hit": 1,
+        "gami": 0,
+        "points": 16
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 12180,
+        "net": 2180,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 12180,
+        "net": 2180,
+        "hit": 1,
+        "gami": 0,
+        "points": 31
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 1740
+    },
+    {
+      "race_id": "202611273502",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 4,
+        "pair": 11
+      },
+      "max_pay100": 3310
+    },
+    {
+      "race_id": "202611275109",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 11,
+        "third": 4
+      },
+      "max_pay100": 4100
+    },
+    {
+      "race_id": "202611273104",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 16
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 9630,
+        "net": -370,
+        "hit": 1,
+        "gami": 1,
+        "points": 31
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 9630,
+        "net": 8130,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 11,
+        "third": 4
+      },
+      "max_pay100": 9630
+    },
+    {
+      "race_id": "202611275108",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 12150,
+        "net": 2150,
+        "hit": 1,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 9720,
+        "net": -280,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 9720,
+        "net": -280,
+        "hit": 1,
+        "gami": 1,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 11,
+        "pair": 4
+      },
+      "max_pay100": 2430
+    },
+    {
+      "race_id": "202611275112",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 14950,
+        "net": 4950,
+        "hit": 1,
+        "gami": 0,
+        "points": 20
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 11500,
+        "net": 1500,
+        "hit": 1,
+        "gami": 0,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 10350,
+        "net": 350,
+        "hit": 1,
+        "gami": 0,
+        "points": 35
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 4,
+        "pair": 11
+      },
+      "max_pay100": 1150
+    },
+    {
+      "race_id": "202611273105",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 5510,
+        "net": -4490,
+        "hit": 1,
+        "gami": 1,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 4350,
+        "net": -5650,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 4060,
+        "net": -5940,
+        "hit": 1,
+        "gami": 1,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 6,
+        "pair": 9
+      },
+      "max_pay100": 290
+    },
+    {
+      "race_id": "202611273504",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 4500,
+        "net": -5500,
+        "hit": 1,
+        "gami": 1,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 3600,
+        "net": -6400,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 3600,
+        "net": -6400,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 300
+    },
+    {
+      "race_id": "202611278504",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 6240,
+        "net": -3760,
+        "hit": 1,
+        "gami": 1,
+        "points": 10
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 5280,
+        "net": -4720,
+        "hit": 1,
+        "gami": 1,
+        "points": 24
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 5280,
+        "net": -4720,
+        "hit": 1,
+        "gami": 1,
+        "points": 25
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 480
+    },
+    {
+      "race_id": "202611273511",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 16
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 31
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 10,
+        "third": 5
+      },
+      "max_pay100": 19570
+    },
+    {
+      "race_id": "202611278505",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 36950,
+        "net": 26950,
+        "hit": 1,
+        "gami": 0,
+        "points": 10
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 36950,
+        "net": 26950,
+        "hit": 1,
+        "gami": 0,
+        "points": 24
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 29560,
+        "net": 19560,
+        "hit": 1,
+        "gami": 0,
+        "points": 25
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 7390
+    },
+    {
+      "race_id": "202611273501",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 50760,
+        "net": 40760,
+        "hit": 1,
+        "gami": 0,
+        "points": 26
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 50760,
+        "net": 40760,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 50760,
+        "net": 49260,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 10,
+        "third": 5
+      },
+      "max_pay100": 50760
+    },
+    {
+      "race_id": "202611274703",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 9150,
+        "net": -850,
+        "hit": 1,
+        "gami": 1,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 7320,
+        "net": -2680,
+        "hit": 1,
+        "gami": 1,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7320,
+        "net": -2680,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 1,
+        "pair": 14
+      },
+      "max_pay100": 610
+    },
+    {
+      "race_id": "202611277301",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 18360,
+        "net": 8360,
+        "hit": 1,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 14280,
+        "net": 4280,
+        "hit": 1,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 14280,
+        "net": 4280,
+        "hit": 1,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 7,
+        "pair": 8
+      },
+      "max_pay100": 2040
+    },
+    {
+      "race_id": "202611274706",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 24100,
+        "net": 14100,
+        "hit": 1,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 24100,
+        "net": 14100,
+        "hit": 1,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 24100,
+        "net": 14100,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 2850
+    },
+    {
+      "race_id": "202611273509",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 20440,
+        "net": 10440,
+        "hit": 1,
+        "gami": 0,
+        "points": 16
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 16060,
+        "net": 6060,
+        "hit": 1,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 16060,
+        "net": 6060,
+        "hit": 1,
+        "gami": 0,
+        "points": 31
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 1460
+    },
+    {
+      "race_id": "202611275101",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 13280,
+        "net": 3280,
+        "hit": 1,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 11620,
+        "net": 1620,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 9960,
+        "net": -40,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 8,
+        "pair": 7
+      },
+      "max_pay100": 1660
+    },
+    {
+      "race_id": "202611274704",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 137600
+    },
+    {
+      "race_id": "202611274712",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 15480,
+        "net": 5480,
+        "hit": 1,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 11610,
+        "net": 1610,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 11610,
+        "net": 1610,
+        "hit": 1,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 3,
+        "pair": 12
+      },
+      "max_pay100": 1290
+    },
+    {
+      "race_id": "202611278305",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 28450,
+        "net": 18450,
+        "hit": 1,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 22760,
+        "net": 12760,
+        "hit": 1,
+        "gami": 0,
+        "points": 32
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 22760,
+        "net": 12760,
+        "hit": 1,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 11,
+        "third": 4
+      },
+      "max_pay100": 5690
+    },
+    {
+      "race_id": "202611274608",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 15960,
+        "net": 5960,
+        "hit": 1,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 12540,
+        "net": 2540,
+        "hit": 1,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 11400,
+        "net": 1400,
+        "hit": 1,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 4,
+        "pair": 11
+      },
+      "max_pay100": 1140
+    },
+    {
+      "race_id": "202611278308",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 11160,
+        "net": 1160,
+        "hit": 1,
+        "gami": 0,
+        "points": 16
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 11160,
+        "net": 1160,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 11160,
+        "net": 1160,
+        "hit": 1,
+        "gami": 0,
+        "points": 31
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 5,
+        "pair": 10
+      },
+      "max_pay100": 2790
+    },
+    {
+      "race_id": "202611275102",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 9350,
+        "net": -650,
+        "hit": 1,
+        "gami": 1,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 7480,
+        "net": -2520,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7480,
+        "net": -2520,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 4,
+        "pair": 11
+      },
+      "max_pay100": 1870
+    },
+    {
+      "race_id": "202611274710",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 8,
+        "pair": 7
+      },
+      "max_pay100": 14190
+    },
+    {
+      "race_id": "202611275106",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 7820,
+        "net": -2180,
+        "hit": 1,
+        "gami": 1,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 5980,
+        "net": -4020,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 5980,
+        "net": -4020,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 460
+    },
+    {
+      "race_id": "202611278306",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 7200,
+        "net": -2800,
+        "hit": 1,
+        "gami": 1,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 5600,
+        "net": -4400,
+        "hit": 1,
+        "gami": 1,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 5600,
+        "net": -4400,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 400
+    },
+    {
+      "race_id": "202611278303",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 7950,
+        "net": -2050,
+        "hit": 1,
+        "gami": 1,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 7950,
+        "net": -2050,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7950,
+        "net": -2050,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 4,
+        "pair": 11
+      },
+      "max_pay100": 2650
+    },
+    {
+      "race_id": "202611274708",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 20
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 35
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 11,
+        "third": 4
+      },
+      "max_pay100": 6130
+    },
+    {
+      "race_id": "202611273508",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 34840
+    },
+    {
+      "race_id": "202611278309",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 52220,
+        "net": 42220,
+        "hit": 1,
+        "gami": 0,
+        "points": 13
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 44760,
+        "net": 34760,
+        "hit": 1,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 44760,
+        "net": 34760,
+        "hit": 1,
+        "gami": 0,
+        "points": 28
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 3,
+        "pair": 12
+      },
+      "max_pay100": 7460
+    },
+    {
+      "race_id": "202611275103",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 16
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 31
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 29770
+    },
+    {
+      "race_id": "202611277305",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 22760,
+        "net": 12760,
+        "hit": 1,
+        "gami": 0,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 22760
+    },
+    {
+      "race_id": "202611278307",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 13
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 2,
+        "pair": 13
+      },
+      "max_pay100": 13890
+    },
+    {
+      "race_id": "202611273106",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 9440,
+        "net": -560,
+        "hit": 1,
+        "gami": 1,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 7080,
+        "net": -2920,
+        "hit": 1,
+        "gami": 1,
+        "points": 33
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 7080,
+        "net": -2920,
+        "hit": 1,
+        "gami": 1,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 590
+    },
+    {
+      "race_id": "202611274707",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 57400,
+        "net": 47400,
+        "hit": 1,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 57400,
+        "net": 47400,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 57400,
+        "net": 47400,
+        "hit": 1,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 3,
+        "pair": 12
+      },
+      "max_pay100": 14350
+    },
+    {
+      "race_id": "202611278507",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 3910,
+        "net": -6090,
+        "hit": 1,
+        "gami": 1,
+        "points": 10
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 3060,
+        "net": -6940,
+        "hit": 1,
+        "gami": 1,
+        "points": 24
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 3060,
+        "net": -6940,
+        "hit": 1,
+        "gami": 1,
+        "points": 25
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 12,
+        "third": 3
+      },
+      "max_pay100": 170
+    },
+    {
+      "race_id": "202611275107",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 9,
+        "third": 6
+      },
+      "max_pay100": 26700
+    },
+    {
+      "race_id": "202611278506",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 10
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 25
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 25
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 680
+    },
+    {
+      "race_id": "202611277303",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 6020,
+        "net": -3980,
+        "hit": 1,
+        "gami": 1,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 5160,
+        "net": -4840,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 5160,
+        "net": -4840,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 5,
+        "pair": 10
+      },
+      "max_pay100": 860
+    },
+    {
+      "race_id": "202611273103",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 10010,
+        "net": 10,
+        "hit": 1,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 8580,
+        "net": -1420,
+        "hit": 1,
+        "gami": 1,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 8580,
+        "net": -1420,
+        "hit": 1,
+        "gami": 1,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 1430
+    },
+    {
+      "race_id": "202611277302",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 16620,
+        "net": 6620,
+        "hit": 1,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 13850,
+        "net": 3850,
+        "hit": 1,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 13850,
+        "net": 3850,
+        "hit": 1,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 8,
+        "pair": 7
+      },
+      "max_pay100": 2770
+    },
+    {
+      "race_id": "202611273109",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 8400,
+        "net": -1600,
+        "hit": 1,
+        "gami": 1,
+        "points": 13
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 6720,
+        "net": -3280,
+        "hit": 1,
+        "gami": 1,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 6720,
+        "net": -3280,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 560
+    },
+    {
+      "race_id": "202611274609",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 13
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 25
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 28
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 47290
+    },
+    {
+      "race_id": "202611274604",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 9900,
+        "net": -100,
+        "hit": 1,
+        "gami": 1,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 9900,
+        "net": -100,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 9900,
+        "net": -100,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 1980
+    },
+    {
+      "race_id": "202611278502",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 12320,
+        "net": 2320,
+        "hit": 1,
+        "gami": 0,
+        "points": 10
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 10010,
+        "net": 10,
+        "hit": 1,
+        "gami": 0,
+        "points": 25
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 10010,
+        "net": 10,
+        "hit": 1,
+        "gami": 0,
+        "points": 25
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 3,
+        "pair": 12
+      },
+      "max_pay100": 770
+    },
+    {
+      "race_id": "202611274602",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 10,
+        "pair": 5
+      },
+      "max_pay100": 49200
+    },
+    {
+      "race_id": "202611278501",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 4490,
+        "net": -5510,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 4490
+    },
+    {
+      "race_id": "202611273510",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 8210,
+        "net": -1790,
+        "hit": 1,
+        "gami": 1,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 9,
+        "pair": 6
+      },
+      "max_pay100": 8210
+    },
+    {
+      "race_id": "202611274610",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 8280,
+        "net": -1720,
+        "hit": 1,
+        "gami": 1,
+        "points": 13
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 6900,
+        "net": -3100,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 6900,
+        "net": -3100,
+        "hit": 1,
+        "gami": 1,
+        "points": 28
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 6,
+        "pair": 9
+      },
+      "max_pay100": 690
+    },
+    {
+      "race_id": "202611275110",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 31
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 14,
+        "third": 1
+      },
+      "max_pay100": 21500
+    },
+    {
+      "race_id": "202611278503",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 10
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 24
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 25
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 3,
+        "pair": 12
+      },
+      "max_pay100": 4960
+    },
+    {
+      "race_id": "202611273503",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 42700
+    },
+    {
+      "race_id": "202611273506",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 45250,
+        "net": 35250,
+        "hit": 1,
+        "gami": 0,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 45250,
+        "net": 35250,
+        "hit": 1,
+        "gami": 0,
+        "points": 28
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 36200,
+        "net": 26200,
+        "hit": 1,
+        "gami": 0,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 11,
+        "third": 4
+      },
+      "max_pay100": 9050
+    },
+    {
+      "race_id": "202611275111",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 18
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 33
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 33
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 11,
+        "third": 4
+      },
+      "max_pay100": 18210
+    },
+    {
+      "race_id": "202611273505",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 8880,
+        "net": -1120,
+        "hit": 1,
+        "gami": 1,
+        "points": 17
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 6660,
+        "net": -3340,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 6660,
+        "net": -3340,
+        "hit": 1,
+        "gami": 1,
+        "points": 32
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 6,
+        "pair": 9
+      },
+      "max_pay100": 740
+    },
+    {
+      "race_id": "202611274601",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 19
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 30
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000,
+        "hit": 0,
+        "gami": 0,
+        "points": 34
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "third": 6,
+        "pair": 9
+      },
+      "max_pay100": 6930
+    },
+    {
+      "race_id": "202611274603",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 13500,
+        "net": 3500,
+        "hit": 1,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 10800,
+        "net": 800,
+        "hit": 1,
+        "gami": 0,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 10800,
+        "net": 800,
+        "hit": 1,
+        "gami": 0,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 13,
+        "third": 2
+      },
+      "max_pay100": 1350
+    },
+    {
+      "race_id": "202611274705",
+      "date": "20261127",
+      "A_original": {
+        "stake": 10000,
+        "payout": 11400,
+        "net": 1400,
+        "hit": 1,
+        "gami": 0,
+        "points": 14
+      },
+      "D_hybrid": {
+        "stake": 10000,
+        "payout": 9120,
+        "net": -880,
+        "hit": 1,
+        "gami": 1,
+        "points": 27
+      },
+      "F_competitive": {
+        "stake": 10000,
+        "payout": 8550,
+        "net": -1450,
+        "hit": 1,
+        "gami": 1,
+        "points": 29
+      },
+      "added": {
+        "stake": 1500,
+        "payout": 0,
+        "net": -1500,
+        "hit": 0,
+        "gami": 0,
+        "points": 15
+      },
+      "selected_by_origin": {
+        "pair": 15
+      },
+      "max_pay100": 570
+    }
+  ]
+}
