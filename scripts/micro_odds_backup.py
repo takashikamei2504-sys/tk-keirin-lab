@@ -14,7 +14,7 @@ def restore(raw,root,day):
         members=archive.getmembers();total=0;pending=[]
         for member in members:
             path=member.name
-            if not member.isfile() or not (re.fullmatch(r'data/mrt_odds/(snapshots|plans)/'+day+r'/\d{12}/[a-zA-Z0-9-]+\.json',path) or re.fullmatch(r'data/mrt_odds/latest/'+day.replace('-','')+r'\d{4}\.json',path)):raise ValueError('archive_path')
+            if not member.isfile() or not (re.fullmatch(r'data/mrt_odds/(snapshots|plans|plans_A)/'+day+r'/\d{12}/[a-zA-Z0-9-]+\.json',path) or re.fullmatch(r'data/mrt_odds/latest/'+day.replace('-','')+r'\d{4}\.json',path)):raise ValueError('archive_path')
             total+=member.size
             if member.size>1_000_000 or total>200_000_000:raise ValueError('archive_limit')
             data=archive.extractfile(member).read();json.loads(data)

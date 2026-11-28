@@ -1,10 +1,10 @@
 name: Verify MICRO odds runtime
 on:
   pull_request:
-    paths: ['ops/micro_odds/**', 'tests/mrt/test_odds_runtime.py']
+    paths: ['ops/micro_odds/**', 'tests/mrt/test_odds_runtime.py', 'mrt/odds_comparison.py', 'tests/mrt/test_odds_comparison.py', 'scripts/micro_odds_backup.py']
   push:
     branches: [main]
-    paths: ['ops/micro_odds/**', 'tests/mrt/test_odds_runtime.py']
+    paths: ['ops/micro_odds/**', 'tests/mrt/test_odds_runtime.py', 'mrt/odds_comparison.py', 'tests/mrt/test_odds_comparison.py', 'scripts/micro_odds_backup.py']
 permissions:
   contents: read
 jobs:
