@@ -2,7 +2,11 @@ name: Archive Railway MICRO odds
 on:
   schedule:
     - cron: '23 15 * * *'
+    - cron: '35 21 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mrt/odds_comparison.py', '.github/workflows/micro-odds-backup.yml']
 permissions:
   contents: write
 concurrency:
@@ -20,6 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m scripts.micro_odds_backup
+      - run: python -m mrt.odds_comparison
       - name: Commit split observations
         run: |
           git config user.name 'github-actions[bot]'

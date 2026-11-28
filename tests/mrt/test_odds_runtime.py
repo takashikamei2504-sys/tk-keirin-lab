@@ -22,6 +22,8 @@ class RuntimeTest(unittest.TestCase):
             self.assertEqual(m.odds.read(app.status_path)['stop_reason'],'OSError: offline')
             p=Path(tmp)/'data/mrt_odds/latest/202611271234.json'
             m.odds.write(p,{'saved':True})
+            a=Path(tmp)/'data/mrt_odds/plans_A/2026-11-27/202611271234/123456-test.json'
+            m.odds.write(a,{'A_saved':True})
             restarted=m.Runtime(tmp)
             server=ThreadingHTTPServer(('127.0.0.1',0),m.handler(restarted))
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
@@ -34,6 +36,7 @@ class RuntimeTest(unittest.TestCase):
                 with urlopen(base+'/api/archive/2026-11-27') as r:
                     with tarfile.open(fileobj=io.BytesIO(r.read()),mode='r:gz') as archive:
                         self.assertIn('data/mrt_odds/latest/202611271234.json',archive.getnames())
+                        self.assertIn('data/mrt_odds/plans_A/2026-11-27/202611271234/123456-test.json',archive.getnames())
                 for path in ['/api/latest/../../runtime-status.json','/runtime-status.json','/api/trigger']:
                     with self.assertRaises(HTTPError) as ex:urlopen(base+path)
                     self.assertEqual(ex.exception.code,404)

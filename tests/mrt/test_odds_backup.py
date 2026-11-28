@@ -19,4 +19,7 @@ class BackupTest(unittest.TestCase):
             self.assertEqual(restore(raw,root,day),1)
             self.assertEqual(json.loads((Path(root)/p).read_text()),{'x':1})
             with self.assertRaisesRegex(ValueError,'immutable_conflict'):restore(self.archive(p,{'x':2}),root,day)
+            a='data/mrt_odds/plans_A/'+day+'/202611271234/123456-abcdef.json'
+            self.assertEqual(restore(self.archive(a,{'A':True}),root,day),1)
+            self.assertEqual(json.loads((Path(root)/a).read_text()),{'A':True})
             with self.assertRaisesRegex(ValueError,'archive_path'):restore(self.archive('../../bad',{}),root,day)

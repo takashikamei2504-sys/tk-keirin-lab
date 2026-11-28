@@ -9,6 +9,7 @@ from decimal import Decimal, ROUND_CEILING
 from hashlib import sha256
 from itertools import permutations
 import json
+import inspect
 from pathlib import Path
 import re
 from time import monotonic, sleep
@@ -22,6 +23,9 @@ POLICY={'id':'micro-odds-cover-v1','interval_minutes':10,'max_age_minutes':20,
         'lookahead_minutes':180,'close_buffer_seconds':120,
         'odds_haircut':'0.80','minimum_return_ratio':'1.10',
         'original_method':'D_hybrid','automatic_promotion':False}
+A_EVALUATION={'id':'micro-A-odds-10m-v1','first_date':'2026-11-29',
+              'decision_minutes_before_close':10,'minimum_days':28,'minimum_races':200,
+              'automatic_promotion':False,'paper_only':True}
 QUERY='?pageType=odds&kakeshikiType=3rentan'
 RID=re.compile(r'\d{12}')
 
@@ -153,31 +157,40 @@ def quote_ready(q,s,at):
     expected={'-'.join(map(str,t)) for t in permutations(sorted(map(int,s['roster'])),3)}
     if set(q['odds'])!=expected or any(type(v) not in (float,int) or not 1<=v<=1e8 for v in q['odds'].values()):raise ValueError('incomplete_market')
 
-def plan(q,s,at):
+def plan(q,s,at,method="D_hybrid"):
     quote_ready(q,s,at)
-    original=s['methods']['D_hybrid']
+    if method not in ('D_hybrid','A_original'):raise ValueError('unsupported_odds_method')
+    policy=POLICY if method=='D_hybrid' else {**POLICY,'id':'micro-A-odds-cover-v1','original_method':'A_original'}
+    original=s['methods'][method]
     if sum(t['yen'] for t in original)!=10000 or len({tuple(t['cars']) for t in original})!=len(original):raise ValueError('micro_budget')
     if any(type(t['yen']) is not int or t['yen']<100 or t['yen']%100 for t in original):raise ValueError('micro_units')
     rows=[]
     for i,t in enumerate(original):
         key='-'.join(map(str,t['cars']));odds=Decimal(str(q['odds'][key]));cash=int(odds*t['yen'])
         rows.append({'cars':t['cars'],'yen':t['yen'],'odds':float(odds),'quoted_return_yen':cash,
-                     'protected_return_yen':int(Decimal(cash)*Decimal(POLICY['odds_haircut'])),'original_rank':i})
+                     'protected_return_yen':int(Decimal(cash)*Decimal(policy['odds_haircut'])),'original_rank':i})
     kept=rows[:];removed=[]
     while kept:
         stake=sum(t['yen'] for t in kept)
-        target=int((Decimal(stake)*Decimal(POLICY['minimum_return_ratio'])).to_integral_value(rounding=ROUND_CEILING))
+        target=int((Decimal(stake)*Decimal(policy['minimum_return_ratio'])).to_integral_value(rounding=ROUND_CEILING))
         worst=min(kept,key=lambda t:(t['protected_return_yen'],-t['original_rank']))
         if worst['protected_return_yen']>=target:break
         kept.remove(worst);removed.append(worst)
     stake=sum(t['yen'] for t in kept)
-    return {'schema':'tk-mrt-odds-plan/v1','race_id':s['race_id'],'identity_sha256':s['identity_sha256'],
-        'micro_protocol_id':s['protocol_id'],'micro_generated_at':s['generated_at'],'policy':POLICY,
+    result={'schema':'tk-mrt-odds-plan/v1','race_id':s['race_id'],'identity_sha256':s['identity_sha256'],
+        'micro_protocol_id':s['protocol_id'],'micro_generated_at':s['generated_at'],'policy':policy,
         'quote_sha256':digest(q),'generated_at':at.isoformat(),'sales_close_at':q['sales_close_at'],
         'status':'ready' if kept else 'skip','tickets':kept,'removed':removed,'original_stake_yen':10000,
         'stake_yen':stake,'minimum_protected_return_yen':min((t['protected_return_yen'] for t in kept),default=None),
         'safety':{'paper_only':True,'automatic_promotion':False,'expected_value_estimated':False},
         'meaning':'At captured odds, after a 20% haircut, each retained hit returns at least 110% of this plan stake. This is not a final-odds guarantee or a calibrated EV policy.'}
+
+    if method=='A_original':
+        # Version all rule/guard changes; never combine changed rules into one trial.
+        result['comparison_protocol_id']=digest({'policy':policy,'evaluation':A_EVALUATION,
+            'planner':inspect.getsource(plan),'quote_guard':inspect.getsource(quote_ready)})[:20]
+        result['evaluation_policy']=A_EVALUATION
+    return result
 
 def active_originals(root,at):
     day=at.astimezone(JST).date().isoformat();folder=root/'data/mrt'/day
@@ -244,15 +257,23 @@ def run(root=ROOT,clock=now,get=None,discover=None,max_races=40,budget_seconds=2
                 counts['requested']+=1;markup=getter(url);q=parse(markup,url,p,clock())
                 token=stamp(q['captured_at']).strftime('%H%M%S%f')+'-'+digest(q)[:12]
                 path=dest/'snapshots'/day/rid/(token+'.json');write(path,q,True)
-                decision=None;reason=None;micro_file=root/'data/mrt_research/micro_forward/snapshots'/(rid+'.json')
+                decision=None;reason=None;comparison=None;comparison_reason=None;micro_file=root/'data/mrt_research/micro_forward/snapshots'/(rid+'.json')
                 if micro_file.exists():
-                    try:decision=plan(q,read(micro_file),clock())
+                    try:
+                        frozen=read(micro_file);decision_at=clock()
+                        decision=plan(q,frozen,decision_at)
+                        try:comparison=plan(q,frozen,decision_at,method='A_original')
+                        except (ValueError,KeyError,TypeError) as e:comparison_reason=str(e)
                     except (ValueError,KeyError,TypeError) as e:reason=str(e)
                 else:reason='micro_not_yet_frozen'
                 item={'schema':'tk-mrt-odds-latest/v1','race_id':rid,'identity_sha256':p['identity_sha256'],
                     'quote_path':str(path.relative_to(root)),'quote':q,'plan':decision,'unavailable_reason':reason,
-                    'collection_cycle_started_at':cadence_at.isoformat()}
+                    'collection_cycle_started_at':cadence_at.isoformat(),
+                    'comparison_plans':{'A_original':comparison},'comparison_unavailable':{'A_original':comparison_reason or reason}}
                 if decision:write(dest/'plans'/day/rid/(token+'.json'),decision,True);counts['plans_saved']+=1
+                if comparison:
+                    write(dest/'plans_A'/day/rid/(token+'.json'),comparison,True)
+                    counts['comparison_A_plans_saved']+=1
                 write(latest,item);counts['quotes_saved']+=1
                 previous=prior['quote']['captured_at'] if prior and prior.get('identity_sha256')==p['identity_sha256'] else None
                 gap=(stamp(q['captured_at'])-stamp(previous)).total_seconds() if previous else None

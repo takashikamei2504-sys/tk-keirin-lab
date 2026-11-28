@@ -108,3 +108,38 @@ A transient retry reuses the original scheduled cycle start. Otherwise a
 one-minute retry would shift the successful-race marker and cause the next
 regular cycle (nine minutes later) to be skipped again. Status records both
 `cycle_started_at` and `attempt_started_at`.
+
+
+## Registered A price comparison (2026-11-29 onward)
+
+`plan(..., method="A_original")` applies the same numerical price guard to A's
+original amounts and recorded rank. D remains the default and its plan format
+and decisions are unchanged. A is a paper-only shadow, saved separately under
+`data/mrt_odds/plans_A/DATE/RACE/`. Both plans use the same quote and exact
+`generated_at`. The latest API adds `comparison_plans.A_original`; the existing
+MICRO odds panel continues to use the original `plan` field (D). There is no
+production selection switch or automatic adoption.
+
+A rule registration fixes the primary observation at ten minutes before the
+frozen MICRO closing time, a 20% price haircut and a 110% reduced-stake return
+floor. Its start date is 2026-11-29. Planner/guard changes receive a separate
+comparison protocol; MICRO/model versions are also kept separate. The review
+minimum is 28 distinct evaluated dates and 200 common-cohort races. Reaching
+those counts permits human review, not an automatic superiority claim.
+
+`python -m mrt.odds_comparison` evaluates only actual immutable saved A plans.
+It reproduces A and the companion D plan, checks quote identity/freshness at
+the fixed decision instant, and admits only roster-matched final results.
+Historical dates before registration are excluded even if a replay is copied
+into the saved-A folder. Each trial reports all four methods on exactly the
+same races, daily and cumulative ROI/hit/gami/net metrics, common high-payout
+race exclusions, and uncovered eligible final MICRO races. Missing observations
+are not silently counted as strategy skips. Historical counterfactual studies
+remain separate from this forward evaluation.
+
+The existing Railway export and immutable archive importer include plans_A.
+The archive workflow evaluates at 00:23 and 06:35 JST (GitHub schedule is best
+effort); the morning retry can pick up delayed final-result reconciliation.
+The latest JSON and readable Markdown are saved under
+`data/mrt_odds/A_evaluation/`. Primary collection remains independent of these
+archive/report jobs, so a delayed report does not lose the pre-close records.

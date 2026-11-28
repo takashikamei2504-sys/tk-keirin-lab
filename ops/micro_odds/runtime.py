@@ -103,7 +103,7 @@ def handler(runtime):
                 day=path.rsplit('/',1)[1];root=runtime.root/'data/mrt_odds'
                 buffer=tempfile.TemporaryFile()
                 with tarfile.open(fileobj=buffer,mode='w:gz') as archive:
-                    for kind in ('snapshots','plans'):
+                    for kind in ('snapshots','plans','plans_A'):
                         folder=root/kind/day
                         for file in sorted(folder.glob('*/*.json')):
                             archive.add(file,arcname=str(file.relative_to(runtime.root)),recursive=False)
