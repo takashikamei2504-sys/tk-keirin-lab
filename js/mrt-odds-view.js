@@ -27,9 +27,9 @@ if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
 const $=id=>document.getElementById(id),yen=n=>n.toLocaleString('ja-JP')+'円';
 const date=s=>new Date(s).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
 let token=0,timer=null,active=null;
-function clear(){token++;clearTimeout(timer);active=null;$('odds-rows').replaceChildren();$('odds-panel').hidden=true;}
-async function render(s,entry){
- clearTimeout(timer);active={s,entry};
+function clear(){root.MrtTypeGView?.clear();token++;clearTimeout(timer);active=null;$('odds-rows').replaceChildren();$('odds-panel').hidden=true;}
+async function render(s,entry,raceState){
+ clearTimeout(timer);active={s,entry,raceState};root.MrtTypeGView?.clear();
  const current=++token;const panel=$('odds-panel');panel.hidden=false;$('odds-rows').replaceChildren();$('odds-summary').textContent='';$('odds-time').textContent='';$('odds-source').hidden=true;$('odds-state').textContent='定期オッズを確認しています。';
  try{
   let response;
@@ -38,14 +38,15 @@ async function render(s,entry){
 
   const item=response.status===404?null:response.ok?await response.json():(()=>{throw Error('HTTP '+response.status)})();
   if(current!==token)return;
+  root.MrtTypeGView?.render(item,s,entry,raceState);
   const result=assess(item,s,entry);$('odds-state').textContent=result.reason;
   if(result.quote){$('odds-time').textContent='取得 '+date(result.quote.captured_at)+' ／ 元オッズ更新 '+date(result.quote.published_at);$('odds-source').href=result.quote.source_url;$('odds-source').hidden=false;}
   if(!result.plan)return;
   const p=result.plan;$('odds-summary').textContent=p.tickets.length+'点 ・ 合計 '+yen(p.stake_yen)+'（元MICRO D '+yen(10000)+'）'+(p.tickets.length?' ／ 20%下落を見込んだ最低払戻 '+yen(p.minimum_protected_return_yen):'');
   for(const t of p.tickets){const tr=document.createElement('tr');for(const text of [key(t),yen(t.yen),result.quote.odds[key(t)].toFixed(1)+'倍',yen(t.protected_return_yen)]){const td=document.createElement('td');td.textContent=text;tr.append(td);}$('odds-rows').append(tr);}
- }catch(e){if(current===token)$('odds-state').textContent='定期オッズを取得できません：'+e.message;}
- finally{if(current===token&&Date.now()<time(s.sales_close_at))timer=setTimeout(()=>render(s,entry),60000);}
+ }catch(e){if(current===token){$('odds-state').textContent='定期オッズを取得できません：'+e.message;root.MrtTypeGView?.render(null,s,entry,raceState);}}
+ finally{if(current===token&&Date.now()<time(s.sales_close_at))timer=setTimeout(()=>render(s,entry,raceState),60000);}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active)render(active.s,active.entry);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active)render(active.s,active.entry,active.raceState);});
 root.MrtOddsView={...api,render,clear};
 })(typeof globalThis!=='undefined'?globalThis:this);
