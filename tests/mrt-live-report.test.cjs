@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {latestReport}=require('../js/mrt-micro-view.js');
+const report={schema:'tk-mrt-micro-forward-score/v1',created_at:'2026-11-29T07:30:00Z',evaluated_races:329,protocols:{},automatic_promotion:false};
+const newer={...report,created_at:'2026-11-29T09:00:00Z',evaluated_races:350,delivery:'independent_live_evaluation'};
+assert.equal(latestReport(report,newer),newer);
+assert.equal(latestReport(newer,report),newer);
+assert.equal(latestReport(report,null),report);
+assert.equal(latestReport(null,newer),newer);
+assert.equal(latestReport(report,{...newer,schema:'wrong'}),report);
+assert.equal(latestReport(report,{...newer,automatic_promotion:true}),report);
+assert.equal(latestReport({error:'offline'},null),null);
+console.log('Live report: freshness selection, static fallback, unavailable and schema rejection passed');
