@@ -47,13 +47,16 @@ const opts=(id,items,value)=>{const e=$(id);e.replaceChildren(...items.map(([v,n
 const cell=(tr,v,cls)=>{const td=document.createElement("td");td.textContent=v;if(cls)td.className=cls;tr.append(td);return td};
 const line=(target,values)=>{const tr=document.createElement("tr");for(const v of values)Array.isArray(v)?cell(tr,v[0],v[1]):cell(tr,v);target.append(tr);return tr};
 async function get(path,optional=false){const r=await fetch(path,{cache:"no-store"});if(optional&&r.status===404)return null;if(!r.ok)throw Error("取得失敗 "+r.status+" : "+path);return r.json();}
+const refreshEveryMs=30*60*1000;
+let lastRefreshAt=0;
 let ids=[],dayRows=[],dayResults=[],report=null,selected=null,state=null,method="A_original",version=0;
 let deep=new URLSearchParams(location.search).get("race");if(!/^\d{12}$/.test(deep||""))deep=null;
 function metric(label,value){const d=document.createElement("div");d.className="metric";const b=document.createElement("b");b.textContent=value;const l=document.createElement("span");l.textContent=label;d.append(b,l);$("report-metrics").append(d);}
 function renderReport(){
  $("report-metrics").replaceChildren();show("performance",false);show("protocol-picker",false);
  if(!report){txt("report-status","公式集計が未取得です。");return;}
- txt("report-status","集計更新 "+stamp(report.created_at)+"（日本時間）");
+ const age=Date.now()-Date.parse(report.created_at);
+ txt("report-status","集計更新 "+stamp(report.created_at)+"（日本時間） ・ 約30分間隔"+(Number.isFinite(age)&&age>60*60*1000?" ／ 1時間以上更新されていません":""));
  metric("固定保存",String(report.generated_frozen_count??"—")+"R");metric("確定評価",String(report.evaluated_races??"—")+"R");
  const all=Object.keys(report.protocols||{}).sort();if(!all.length){metric("採用判断","評価待ち");return;}
  const old=$("protocol").value;opts("protocol",all.map(k=>[k,k]),old||selected?.protocol_id);show("protocol-picker",true);
@@ -126,6 +129,8 @@ async function chooseDay(preferred){
  }catch(e){if(token===version)txt("status",e.message);}
 }
 async function refresh(){
+ if($("refresh").disabled)return;
+ lastRefreshAt=Date.now();
  const token=++version,old=$("race").value||deep;show("race-panel",false);$("refresh").disabled=true;
  for(const x of ["date","venue","race"])$(x).disabled=true;
  try{
@@ -141,5 +146,7 @@ async function refresh(){
 }
 for(const [m,n] of methods){const b=document.createElement("button");b.textContent=n[0];b.title=n;b.dataset.method=m;b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-controls","ticket-panel");b.setAttribute("aria-label",n);b.setAttribute("aria-selected",String(m===method));b.addEventListener("click",()=>{method=m;renderTickets();});$("method-tabs").append(b);}
 $("refresh").addEventListener("click",refresh);$("date").addEventListener("change",()=>chooseDay());$("venue").addEventListener("change",()=>chooseVenue());$("race").addEventListener("change",loadRace);$("protocol").addEventListener("change",renderReport);
+setInterval(()=>{if(!document.hidden)refresh();},refreshEveryMs);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastRefreshAt>=refreshEveryMs)refresh();});
 refresh();
 })(typeof globalThis!=="undefined"?globalThis:this);
