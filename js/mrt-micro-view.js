@@ -38,7 +38,10 @@ function evaluate(t,state){const stake=sum(t);if(state.status!=="final")return {
 function tickets(s,m,state){const original=new Map(s.methods.A_original.map(t=>[key(t),t.yen]));return s.methods[m].map(t=>({...t,combo:key(t),added:!original.has(key(t)),delta:t.yen-(original.get(key(t))||0),hit:state.status==="final"&&Object.hasOwn(state.payouts,key(t))}));}
 function catalog(x){if(x?.schema!=="tk-mrt-micro-view-index/v1"||!Array.isArray(x.race_ids)||!x.race_ids.every(id=>/^\d{12}$/.test(id)))throw Error("研究一覧の形式が異なります");return [...new Set(x.race_ids)].sort();}
 function labelOrigin(t){return t.origin==="third"?"3着補完":t.origin==="pair"?"別ペア":"追加";}
-const api={methods,validate,resultState,evaluate,tickets,catalog};
+function latestReport(...items){
+ return items.filter(x=>x?.schema==="tk-mrt-micro-forward-score/v1"&&validTime(x.created_at)&&Number.isInteger(x.evaluated_races)&&x.evaluated_races>=0&&x.protocols&&typeof x.protocols==="object"&&x.automatic_promotion===false).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))[0]||null;
+}
+const api={methods,validate,resultState,evaluate,tickets,catalog,latestReport};
 if(typeof module==="object"&&module.exports){module.exports=api;return;}
 const $=id=>document.getElementById(id);
 const txt=(id,v)=>{$(id).textContent=v};
@@ -56,7 +59,7 @@ function renderReport(){
  $("report-metrics").replaceChildren();show("performance",false);show("protocol-picker",false);
  if(!report){txt("report-status","公式集計が未取得です。");return;}
  const age=Date.now()-Date.parse(report.created_at);
- txt("report-status","集計更新 "+stamp(report.created_at)+"（日本時間） ・ 約30分間隔"+(Number.isFinite(age)&&age>60*60*1000?" ／ 1時間以上更新されていません":""));
+ txt("report-status","集計更新 "+stamp(report.created_at)+"（日本時間） ・ "+(report.delivery==="independent_live_evaluation"?"常時サーバー集計":"保存済み集計")+" ・ 約30分間隔"+(Number.isFinite(age)&&age>60*60*1000?" ／ 1時間以上更新されていません":""));
  metric("固定保存",String(report.generated_frozen_count??"—")+"R");metric("確定評価",String(report.evaluated_races??"—")+"R");
  const all=Object.keys(report.protocols||{}).sort();if(!all.length){metric("採用判断","評価待ち");return;}
  const old=$("protocol").value;opts("protocol",all.map(k=>[k,k]),old||selected?.protocol_id);show("protocol-picker",true);
@@ -134,8 +137,11 @@ async function refresh(){
  const token=++version,old=$("race").value||deep;show("race-panel",false);$("refresh").disabled=true;
  for(const x of ["date","venue","race"])$(x).disabled=true;
  try{
-  const [c,r]=await Promise.all([get(base+"view_index.json"),get(base+"latest.json",true).catch(()=>null)]);
-  if(token!==version)return;ids=catalog(c);report=r?.schema==="tk-mrt-micro-forward-score/v1"?r:null;
+  const [c,r]=await Promise.all([get(base+"view_index.json"),Promise.all([
+    get(base+"latest.json",true).catch(()=>null),
+    fetch("https://micro-odds-production.up.railway.app/api/evaluation/micro_forward/latest.json",{cache:"no-store",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Live report "+r.status);return r.json();}).catch(()=>null)
+   ]).then(items=>latestReport(...items))]);
+  if(token!==version)return;ids=catalog(c);report=latestReport(r);
   const dates=[...new Set(ids.map(id=>isoDate(id.slice(0,8))))].sort().reverse();
   opts("date",dates.map(x=>[x,x]),old?isoDate(old.slice(0,8)):$("date").value);
   deep=null;renderReport();

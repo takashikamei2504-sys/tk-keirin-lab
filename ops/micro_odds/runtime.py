@@ -13,6 +13,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from mrt import odds,type_g
+from ops.micro_odds.evaluation import Evaluation
 
 UPSTREAM='https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/main/'
 ORIGIN='https://takashikamei2504-sys.github.io'
@@ -29,6 +30,7 @@ class Runtime:
     def __init__(self, root, fetch=fetch_json, collect=odds.run):
         self.root=Path(root);self.fetch=fetch;self.collect=collect
         self.lock=threading.Lock();self.stop=threading.Event();self.heartbeat=time.monotonic()
+        self.evaluation=Evaluation(self.root/'evaluation',fetch)
         self.status_path=self.root/'runtime-status.json'
         self.root.mkdir(parents=True,exist_ok=True)
 
@@ -123,7 +125,11 @@ def handler(runtime):
                     while chunk:=buffer.read(65536):self.wfile.write(chunk)
                 finally:buffer.close()
                 return
-            if path=='/api/status':
+            if path=='/api/evaluation/micro_forward/latest.json':
+                p=runtime.evaluation.report_path
+            elif path=='/api/evaluation/status':
+                p=runtime.evaluation.status_path
+            elif path=='/api/status':
                 p=runtime.status_path
             elif re.fullmatch(r'/api/latest/\d{12}\.json',path):
                 p=runtime.root/'data/mrt_odds/latest'/path.rsplit('/',1)[1]
@@ -145,4 +151,5 @@ def handler(runtime):
 if __name__=='__main__':
     app=Runtime(os.environ.get('MICRO_DATA_ROOT','/data/micro'))
     worker=threading.Thread(target=app.loop,daemon=True);worker.start()
+    scorer=threading.Thread(target=app.evaluation.loop,daemon=True);scorer.start()
     ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8080'))),handler(app)).serve_forever()

@@ -27,6 +27,8 @@ class RuntimeTest(unittest.TestCase):
             g=Path(tmp)/'data/mrt_odds/plans_G/2026-11-27/202611271234/123456-test.json'
             m.odds.write(g,{'G_saved':True})
             restarted=m.Runtime(tmp)
+            m.odds.write(restarted.evaluation.report_path,{'report':'live'})
+            m.odds.write(restarted.evaluation.status_path,{'state':'ok'})
             server=ThreadingHTTPServer(('127.0.0.1',0),m.handler(restarted))
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             try:
@@ -40,7 +42,10 @@ class RuntimeTest(unittest.TestCase):
                         self.assertIn('data/mrt_odds/latest/202611271234.json',archive.getnames())
                         self.assertIn('data/mrt_odds/plans_A/2026-11-27/202611271234/123456-test.json',archive.getnames())
                         self.assertIn('data/mrt_odds/plans_G/2026-11-27/202611271234/123456-test.json',archive.getnames())
-                for path in ['/api/latest/../../runtime-status.json','/runtime-status.json','/api/trigger']:
+                with urlopen(base+'/api/evaluation/micro_forward/latest.json') as r:
+                    self.assertEqual(json.load(r),{'report':'live'});self.assertEqual(r.headers['Access-Control-Allow-Origin'],m.ORIGIN)
+                with urlopen(base+'/api/evaluation/status') as r:self.assertEqual(json.load(r)['state'],'ok')
+                for path in ['/api/evaluation/../../runtime-status.json','/api/latest/../../runtime-status.json','/runtime-status.json','/api/trigger']:
                     with self.assertRaises(HTTPError) as ex:urlopen(base+path)
                     self.assertEqual(ex.exception.code,404)
             finally:server.shutdown();server.server_close();thread.join()
@@ -67,6 +72,13 @@ class RuntimeTest(unittest.TestCase):
             app.loop()
             self.assertEqual(app.cycle.call_count,2)
             self.assertEqual(app.cycle.call_args.kwargs,{'cycle_started_at':m.odds.stamp(start)})
+
+    def test_evaluation_lock_does_not_block_odds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app=m.Runtime(tmp,collect=lambda **kw:{'state':'ok'});app.sync=lambda at:None
+            app.evaluation.lock.acquire()
+            try:self.assertEqual(app.cycle()['state'],'ok')
+            finally:app.evaluation.lock.release()
 
     def test_overlap(self):
         with tempfile.TemporaryDirectory() as tmp:

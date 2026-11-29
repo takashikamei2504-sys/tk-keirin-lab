@@ -2,7 +2,11 @@ name: Refresh MICRO cumulative evaluation
 on:
   schedule:
     # Twice hourly, away from the top of the hour. GitHub may delay scheduled runs.
-    - cron: '13,43 * * * *'
+    - cron: '17,47 * * * *'
+  workflow_run:
+    workflows: ['MrT V3 manual B forecasts and checks', 'Collect results and evaluate frozen forecasts']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   push:
     branches: [main]
@@ -16,6 +20,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   evaluate:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
