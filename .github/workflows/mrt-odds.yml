@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['mrt/odds.py', '.github/workflows/mrt-odds.yml']
   pull_request:
-    paths: ['mrt/odds.py', 'tests/mrt/test_odds.py', 'tests/mrt-odds-view.test.cjs', 'tests/mrt-odds-browser.cjs', 'tests/fixtures/mrt-trifecta.html', 'js/mrt-odds-view.js', 'js/mrt-micro-view.js', 'mrt-micro.html', '.github/workflows/mrt-odds.yml']
+    paths: ['mrt/odds.py', 'tests/mrt/test_odds.py', 'tests/mrt-odds-view.test.cjs', 'tests/mrt-odds-browser.cjs', 'tests/fixtures/mrt-trifecta.html', 'js/mrt-odds-view.js', 'js/mrt-type-g-view.js', 'tests/mrt-type-g-browser.cjs', 'tests/fixtures/mrt-type-g.json', 'js/mrt-micro-view.js', 'mrt-micro.html', '.github/workflows/mrt-odds.yml']
 permissions:
   contents: read
 concurrency:
@@ -37,6 +37,7 @@ jobs:
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
           node tests/mrt-odds-browser.cjs
+          node tests/mrt-type-g-browser.cjs
       - name: Collect current public odds and write independent MICRO plan
         id: collect
         if: github.event_name == 'workflow_dispatch'

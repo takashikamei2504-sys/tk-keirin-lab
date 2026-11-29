@@ -1,10 +1,10 @@
 name: MRT MICRO read-only viewer checks
 on:
   pull_request:
-    paths: ['mrt-micro.html','js/mrt-micro-view.js','tests/mrt-micro-view.test.cjs','scripts/mrt_micro_view_index.py','.github/workflows/mrt-micro-view.yml']
+    paths: ['mrt-micro.html','js/mrt-micro-view.js','js/mrt-type-g-view.js','tests/mrt-type-g-view.test.cjs','tests/fixtures/mrt-type-g.json','tests/mrt-micro-view.test.cjs','scripts/mrt_micro_view_index.py','.github/workflows/mrt-micro-view.yml']
   push:
     branches: [main]
-    paths: ['mrt-micro.html','js/mrt-micro-view.js','tests/mrt-micro-view.test.cjs','scripts/mrt_micro_view_index.py','.github/workflows/mrt-micro-view.yml']
+    paths: ['mrt-micro.html','js/mrt-micro-view.js','js/mrt-type-g-view.js','tests/mrt-type-g-view.test.cjs','tests/fixtures/mrt-type-g.json','tests/mrt-micro-view.test.cjs','scripts/mrt_micro_view_index.py','.github/workflows/mrt-micro-view.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,4 +16,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python scripts/mrt_micro_view_index.py && node tests/mrt-micro-view.test.cjs
+      - run: python scripts/mrt_micro_view_index.py && node tests/mrt-micro-view.test.cjs && node tests/mrt-type-g-view.test.cjs
