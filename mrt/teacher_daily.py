@@ -58,8 +58,14 @@ def end_gate(fetch,root,date,observed):
  if observed<latest+dt.timedelta(minutes=15):gate['reason']='waiting_for_last_race';return gate,{}
  values={}
  for row in rows:
-  r=result(fetch,root,row['race_id']);values[row['race_id']]=r
-  if r['status'] not in ['final','cancelled']:gate['pending_race_ids'].append(row['race_id'])
+  rid=row['race_id']
+  try:
+   r=result(fetch,root,rid);values[rid]=r
+   if r['status'] not in ['final','cancelled']:gate['pending_race_ids'].append(rid)
+  except Pause:raise
+  except Exception as e:
+   gate['pending_race_ids'].append(rid)
+   gate.setdefault('errors',[]).append({'race_id':rid,'source_url':BASE+'/race/result/?race_id='+rid,'reason':str(e)})
  gate['finished']=not gate['pending_race_ids'];gate['reason']='all_results_confirmed' if gate['finished'] else 'waiting_for_results';gate['checked_at']=now().isoformat();return gate,values
 
 def listing(fetch,date):
@@ -87,9 +93,10 @@ def attach_pre_race(record):
  record['pre_race_snapshot_status']='matched_rider_ids' if matched else 'unavailable_do_not_invent'
 
 def collect_day(fetch,root,date):
- path=root/'days'/(date+'.json');prior=read(path,{});state={'schema':'tk-mrt-teacher-day/v1','date':date,'expert_id':634,'checked_at':now().isoformat(),'state':'checking','forecast_ids':prior.get('forecast_ids',[]),'paired':[],'pending':{},'errors':[]}
+ path=root/'days'/(date+'.json');prior=read(path,{});state={'schema':'tk-mrt-teacher-day/v1','date':date,'expert_id':634,'checked_at':now().isoformat(),'state':'checking','forecast_ids':prior.get('forecast_ids',[]),'paired':[],'pending':{},'cancelled_forecasts':{},'errors':[]}
  try:
   gate,results=end_gate(fetch,root,date,now());state['day_end_gate']=gate
+  if gate.get('errors'):state['state']='error';state['errors'].extend(gate['errors']);return state
   if not gate['finished']:state['state']='waiting_day_end';return state
   ids,meta=listing(fetch,date);state['listing']=meta;state['forecast_ids']=sorted(set(ids)|set(prior.get('forecast_ids',[])))
   state['listed_count_current']=len(ids)
@@ -102,7 +109,13 @@ def collect_day(fetch,root,date):
    try:
     observed=now().isoformat();html=fetch.request(BASE+'/yoso/detail/?id='+fid);rid=race_id(html,date)
     if rid not in results:raise ValueError('Forecast race is outside the verified race day')
+    if results[rid]['status']=='cancelled':
+     state['cancelled_forecasts'][fid]={'race_id':rid,'reason':'verified_race_cancelled_no_training_label'}
+     continue
     measured=result(fetch,root,rid,refresh=True)
+    if measured['status']=='cancelled':
+     state['cancelled_forecasts'][fid]={'race_id':rid,'reason':'verified_race_cancelled_no_training_label'}
+     continue
     record=reference(html,fid,date.replace('-',''),measured);attach_pre_race(record)
     record.update(first_observed_at=observed,collected_at=now().isoformat(),day_end_verified_at=gate['checked_at'],day_end_races=gate['race_count'])
     write(target,record);state['paired'].append(fid)
@@ -124,7 +137,7 @@ def run(root=None,date=None,lookback=None,fetch=None):
  # Known unfinished forecasts remain queued even after the ordinary retry window.
  for path in (root/'days').glob('*.json'):
   old=read(path,{})
-  if old.get('pending') and START<=dt.date.fromisoformat(path.stem)<=end:dates.add(dt.date.fromisoformat(path.stem))
+  if (old.get('pending') or old.get('state') in ['error','paused','pending','waiting_day_end']) and START<=dt.date.fromisoformat(path.stem)<=end:dates.add(dt.date.fromisoformat(path.stem))
  fetch=fetch or Fetcher();states=[];paused=False
  for day in sorted(dates,reverse=True):
   try:states.append(collect_day(fetch,root,day.isoformat()))
@@ -132,7 +145,7 @@ def run(root=None,date=None,lookback=None,fetch=None):
   print(day.isoformat(),states[-1]['state'],len(states[-1]['paired']),flush=True)
  status={'schema':'tk-mrt-teacher-status/v1','expert_id':634,'expert_name':'Mr.Tの競輪眼','start_date':START.isoformat(),'checked_at':now().isoformat(),'schedule_jst':['00:20','03:20','07:20'],'lookback_days':window,'paused':paused,'run_dates':[d.isoformat() for d in sorted(dates)],'days':[],'records':len(list((root/'records').glob('b*_634.json'))),'policy':'Post-race public teacher references only; never live inference input or automatic model adoption.'}
  for path in sorted((root/'days').glob('*.json'),reverse=True):
-  d=read(path,{});status['days'].append({k:d.get(k) for k in ['date','state','checked_at','forecast_ids','paired','pending','errors','day_end_gate']})
+  d=read(path,{});status['days'].append({k:d.get(k) for k in ['date','state','checked_at','forecast_ids','paired','pending','cancelled_forecasts','errors','day_end_gate']})
  write(root/'status.json',status)
  return status
 if __name__=='__main__':
