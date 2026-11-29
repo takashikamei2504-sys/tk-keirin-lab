@@ -275,6 +275,19 @@ def run(root=ROOT,clock=now,get=None,discover=None,max_races=40,budget_seconds=2
                 if comparison:
                     write(dest/'plans_A'/day/rid/(token+'.json'),comparison,True)
                     counts['comparison_A_plans_saved']+=1
+                # G failures are isolated from the unchanged D/A saves above.
+                try:
+                    from . import type_g
+                    cross_file=root/type_g.cross_path(day,p['venue_name'],int(rid[-2:]))
+                    if not micro_file.exists():raise ValueError('G_micro_not_yet_frozen')
+                    if not cross_file.exists():raise ValueError('G_cross_not_available')
+                    g=type_g.plan(q,read(micro_file),read(cross_file),clock())
+                    write(dest/'plans_G'/day/rid/(token+'.json'),g,True)
+                    item['comparison_plans']['G']=g;item['comparison_unavailable']['G']=None
+                    counts['comparison_G_plans_saved']+=1
+                except (OSError,ValueError,KeyError,TypeError) as ex:
+                    item['comparison_plans']['G']=None;item['comparison_unavailable']['G']=str(ex)
+                    counts['comparison_G_unavailable']+=1
                 write(latest,item);counts['quotes_saved']+=1
                 previous=prior['quote']['captured_at'] if prior and prior.get('identity_sha256')==p['identity_sha256'] else None
                 gap=(stamp(q['captured_at'])-stamp(previous)).total_seconds() if previous else None

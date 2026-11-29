@@ -12,7 +12,7 @@ import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from mrt import odds
+from mrt import odds,type_g
 
 UPSTREAM='https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/main/'
 ORIGIN='https://takashikamei2504-sys.github.io'
@@ -55,6 +55,13 @@ class Runtime:
             except HTTPError as ex:
                 if ex.code!=404:raise
                 (self.root/micro).unlink(missing_ok=True)
+            # Missing cross-line data disables only G; D/A collection continues.
+            try:
+                original=odds.read(target)
+                cross=type_g.cross_path(day,original['venue_name'],int(rid[-2:]))
+                odds.write(self.root/cross,self.fetch(str(cross)))
+            except (OSError,ValueError,KeyError,TypeError):
+                pass
             active.append(e)
         odds.write(self.root/base/'index.json',{**manifest,'races':active})
 
@@ -103,7 +110,7 @@ def handler(runtime):
                 day=path.rsplit('/',1)[1];root=runtime.root/'data/mrt_odds'
                 buffer=tempfile.TemporaryFile()
                 with tarfile.open(fileobj=buffer,mode='w:gz') as archive:
-                    for kind in ('snapshots','plans','plans_A'):
+                    for kind in ('snapshots','plans','plans_A','plans_G'):
                         folder=root/kind/day
                         for file in sorted(folder.glob('*/*.json')):
                             archive.add(file,arcname=str(file.relative_to(runtime.root)),recursive=False)
