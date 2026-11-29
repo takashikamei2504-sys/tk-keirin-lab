@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['mrt/odds_comparison.py', '.github/workflows/micro-odds-backup.yml']
+    paths: ['mrt/odds_comparison.py', 'mrt/type_g.py', '.github/workflows/micro-odds-backup.yml']
 permissions:
   contents: write
 concurrency:
@@ -25,6 +25,7 @@ jobs:
           python-version: '3.12'
       - run: python -m scripts.micro_odds_backup
       - run: python -m mrt.odds_comparison
+      - run: python -m mrt.type_g
       - name: Commit split observations
         run: |
           git config user.name 'github-actions[bot]'
