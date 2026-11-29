@@ -10,7 +10,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: micro-odds-backup
+  group: mrt-runtime-main
   cancel-in-progress: false
 jobs:
   archive:
