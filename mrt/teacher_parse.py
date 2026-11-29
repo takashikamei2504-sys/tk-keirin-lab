@@ -56,11 +56,18 @@ def measured_result(html,rid):
  canonical=re.search(r'<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"',html)
  url=BASE+'/race/result/?race_id='+rid
  if not canonical or canonical[1]!=url:raise ValueError('Result identity mismatch')
+ # A cancelled page can retain the shared "confirmed" placeholder. Inspect the
+ # explicit race-specific notice BEFORE that placeholder; never infer from absence.
+ notice_html=re.sub(r'<(script|style)\b[^>]*>.*?</\1>|<!--.*?-->', '', html, flags=re.S|re.I)
+ messages=re.findall(r'<(?:p|h[12])\b[^>]*>(.*?)</(?:p|h[12])>',notice_html,re.S)
+ messages+=re.findall(r'<div\b[^>]*class=["\'][^"\']*\bRace_Infomation_Box\b[^"\']*["\'][^>]*>(.*?)</div>',notice_html,re.S)
+ cancelled=any(re.fullmatch(r'(?:このレース|本レース|本日の開催|本日の全レース)(?:は|が)(?:中止|不成立)(?:となりました|になりました|となります|になっています|です|でした)?[。.!！]?',plain(m).replace(' ','')) for m in messages)
+ if cancelled:
+  completed=re.search(r'<table\b[^>]*id="All_Result_Table"[^>]*>(.*?)</table>',html,re.S)
+  if completed and any(r and re.fullmatch(r'[1-9]着',r[0]) for r in table(html,r'<table\b[^>]*id="All_Result_Table"[^>]*>(.*?)</table>')):
+   raise ValueError('Conflicting cancellation notice and finish rows')
+  return {'race_id':rid,'status':'cancelled','source_url':url,'source_sha256':hashlib.sha256(html.encode()).hexdigest()}
  if not re.search(r'<p[^>]*>\s*レースが確定しました\s*</p>',html):
-  # Do not infer cancellation from an absent result or a generic navigation label.
-  messages=re.findall(r'<(?:p|h[12])\b[^>]*>(.*?)</(?:p|h[12])>',html,re.S)
-  if any(re.fullmatch(r'.{0,20}(?:このレース|本レース|本日の開催|本日の全レース)(?:は|が).{0,8}(?:中止|不成立).{0,20}',plain(m)) for m in messages):
-   return {'race_id':rid,'status':'cancelled','source_url':url,'source_sha256':hashlib.sha256(html.encode()).hexdigest()}
   return {'race_id':rid,'status':'pending','source_url':url}
  rows=table(html,r'<table\b[^>]*id="All_Result_Table"[^>]*>(.*?)</table>')
  finish=[r for r in rows if len(r)==8 and re.fullmatch(r'(?:[1-9]着|失|棄|欠|落)',r[0]) and re.fullmatch(r'[1-9]',r[2])]

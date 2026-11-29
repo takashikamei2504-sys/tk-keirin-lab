@@ -2,7 +2,7 @@ import copy,datetime as dt,json,pathlib,sys,tempfile,unittest
 from unittest.mock import patch
 ROOT=pathlib.Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT))
 from mrt import teacher_daily as daily
-from mrt.teacher_parse import measured_result,reference,NotPublic
+from mrt.teacher_parse import measured_result,reference,NotPublic,BASE
 DATE='2026-11-22';RID='202611224201';FID='b999_634';AT=dt.datetime(2026,11,22,16,tzinfo=dt.timezone.utc)
 def result_html(rid=RID,pending=False):
  rows=''.join('<tr class="PlayerList">'+''.join('<td>'+v+'</td>' for v in [str(c)+'着','',str(c),'<a href="https://keirin.netkeiba.com/db/profile/?id='+str(100+c)+'">選手'+str(c)+'</a>','','12.0','逃' if c==1 else '','B' if c==1 else ''])+'</tr>' for c in range(1,6))
@@ -20,6 +20,44 @@ class FakeFetcher:
   if '/race/result/' in url:return result_html(url[-12:],self.pending and url.endswith('02'))
   raise AssertionError(url)
 class TeacherDaily(unittest.TestCase):
+ def test_explicit_cancellation_overrides_shared_confirmed_placeholder(self):
+  h='<link rel="canonical" href="'+BASE+'/race/result/?race_id='+RID+'"><div class="Race_Infomation_Box">本レースは中止となりました</div><p>レースが確定しました</p><table summary="払戻し"><tr><td>３連単</td><td>返還</td></tr></table>'
+  r=measured_result(h,RID);self.assertEqual(r['status'],'cancelled');self.assertNotIn('roster',r)
+  for message in ['中止','本レースは中止になる可能性があります']:
+   with self.assertRaises(NotPublic):measured_result(h.replace('本レースは中止となりました',message),RID)
+  with self.assertRaises(ValueError):measured_result(h.replace('race_id='+RID,'race_id=202611224299'),RID)
+  with self.assertRaises(ValueError):measured_result(result_html()+'<div class="Race_Infomation_Box">本レースは中止となりました</div>',RID)
+ def test_cancellation_in_scripts_or_navigation_is_not_race_cancellation(self):
+  h='<link rel="canonical" href="'+BASE+'/race/result/?race_id='+RID+'"><nav>中止</nav><script>const s=`<div class="Race_Infomation_Box">本レースは中止となりました</div>`;</script>'
+  self.assertEqual(measured_result(h,RID)['status'],'pending')
+ def test_result_failure_keeps_other_results_and_identifies_failed_race(self):
+  class Broken(FakeFetcher):
+   def request(self,url,data=None):
+    if '/race/result/' in url and url.endswith('01'):raise NotPublic('Required public table unavailable')
+    return super().request(url,data)
+  f=Broken()
+  with tempfile.TemporaryDirectory() as tmp,patch.object(daily,'now',return_value=AT):
+   root=pathlib.Path(tmp);state=daily.collect_day(f,root,DATE)
+   self.assertEqual(state['state'],'error');self.assertEqual(state['errors'][0]['race_id'],RID)
+   self.assertFalse(state['day_end_gate']['finished']);self.assertTrue((root/'results/202611224202.json').exists())
+   self.assertFalse(any('api_get_goods' in u for u,_ in f.calls))
+ def test_cancelled_forecasts_are_explicitly_excluded_not_learned(self):
+  class Cancelled(FakeFetcher):
+   def request(self,url,data=None):
+    if '/race/result/' in url and url.endswith('01'):
+     return '<link rel="canonical" href="'+BASE+'/race/result/?race_id='+RID+'"><div class="Race_Infomation_Box">本レースは中止となりました</div><p>レースが確定しました</p>'
+    return super().request(url,data)
+  with tempfile.TemporaryDirectory() as tmp,patch.object(daily,'now',return_value=AT):
+   root=pathlib.Path(tmp);state=daily.collect_day(Cancelled(),root,DATE)
+   self.assertEqual(state['state'],'up_to_date');self.assertEqual(state['cancelled_forecasts'][FID]['race_id'],RID)
+   self.assertEqual(state['paired'],[]);self.assertEqual(state['pending'],{});self.assertFalse(list((root/'records').glob('*.json')))
+ def test_failed_days_without_pending_ids_remain_in_retry_queue(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=pathlib.Path(tmp);daily.write(root/'days'/(DATE+'.json'),{'date':DATE,'state':'error','pending':{}});seen=[]
+   def collect(fetch,root,date):
+    seen.append(date);r={'date':date,'state':'up_to_date','forecast_ids':[],'paired':[],'pending':{},'errors':[]};daily.write(root/'days'/(date+'.json'),r);return r
+   with patch.object(daily,'now',return_value=dt.datetime(2026,12,3,0,tzinfo=dt.timezone.utc)),patch.object(daily,'collect_day',side_effect=collect):daily.run(root,lookback=7,fetch=FakeFetcher())
+   self.assertIn(DATE,seen)
  def test_public_reference_contract(self):
   m=measured_result(result_html(),RID);r=reference(detail_html(),FID,'20261122',m)
   self.assertEqual(r['labels']['teacher_payout'],7500);self.assertEqual(r['labels']['charged_stake'],1000);self.assertEqual(r['labels']['back'],[1]);self.assertTrue(r['labels']['events']);self.assertFalse(r['allowed_as_current_race_input']);self.assertNotIn('explanation',r);self.assertEqual(r['explanation_chars'],len('選手1（1番車）が先行した場合、選手2（2番車）が差す。'))
