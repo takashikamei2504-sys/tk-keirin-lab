@@ -64,6 +64,13 @@ class TeacherDaily(unittest.TestCase):
  def test_refund_is_not_double_counted_as_payout(self):
   h=detail_html().replace('<tr><th>合計</th>','<tr><th>3連単通常</th><td>1&gt;2&gt;5 200円</td></tr><tr><th>合計</th>').replace('<tr><td>5</td><td></td><td>5</td>','<tr><td>欠</td><td></td><td>5</td>')
   result=result_html().replace('5着','欠');r=reference(h,FID,'20261122',measured_result(result,RID));self.assertEqual(r['labels']['refund'],200);self.assertEqual(r['labels']['gross_stake'],1200);self.assertEqual(r['labels']['charged_stake'],1000);self.assertEqual(r['labels']['teacher_payout'],7500)
+ def test_withdrawal_name_suffix_requires_verified_withdrawal(self):
+  h=detail_html().replace('</table><section class="DeployYoso">','<tr><td><span class="Num Waku5">5</span><dt class="PlayerName">選手5 （取消）</dt><span class="Icon_Osae"></span></td></tr></table><section class="DeployYoso">').replace('<tr><td>5</td><td></td><td>5</td>','<tr><td>欠</td><td></td><td>5</td>')
+  m=measured_result(result_html().replace('5着','欠'),RID)
+  self.assertEqual(reference(h,FID,'20261122',m)['labels']['cancelled'],[5])
+  with self.assertRaises(ValueError):reference(h.replace('選手5 （取消）','別人 （取消）'),FID,'20261122',m)
+  active=detail_html().replace('選手1</dt>','選手1 （取消）</dt>')
+  with self.assertRaises(ValueError):reference(active,FID,'20261122',measured_result(result_html(),RID))
  def test_wrong_expert_date_result_rejected(self):
   m=measured_result(result_html(),RID)
   for h in [detail_html().replace('value="634"','value="635"'),detail_html().replace('2026年11月22日','2026年11月21日'),detail_html().replace('7,500円','7,600円')]:

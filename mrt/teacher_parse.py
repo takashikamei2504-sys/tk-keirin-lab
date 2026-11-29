@@ -127,7 +127,11 @@ def reference(html,fid,date,measured):
  if not marks or len({r['car'] for r in marks})!=len(marks) or any(r['car'] not in roster for r in marks):raise ValueError('Published marks invalid')
  result_names={int(r[2]):re.sub(r'\s+','',unicodedata.normalize('NFKC',r[3].split()[0])) for r in measured['finish_rows']}
  for rider in marks:
-  if re.sub(r'\s+','',unicodedata.normalize('NFKC',rider['name'] or ''))!=result_names[rider['car']]:raise ValueError('Expert/result rider names disagree')
+  marked_name=unicodedata.normalize('NFKC',rider['name'] or '')
+  # The provider appends this status to withdrawn riders in the marks table.
+  # Strip only the exact suffix and only with independently verified 欠 status.
+  if rider['car'] in cancelled:marked_name=re.sub(r'\s*\(取消\)\s*$','',marked_name)
+  if re.sub(r'\s+','',marked_name)!=result_names[rider['car']]:raise ValueError('Expert/result rider names disagree')
  aliases={c:[r['name'] for r in marks if r['car']==c and r['name']]+[r[3].split()[0] for r in measured['finish_rows'] if int(r[2])==c] for c in roster}
  text=plain(view[1]);events,edges,mentioned,unresolved=v3.v2.extract_events(text,aliases);branches,incomplete=v3.branches(text,aliases)
  labels={'tickets':{k:[{'cars':list(t),'yen':v} for t,v in ts.items()] for k,ts in tickets.items()},'gross_stake':gross,'charged_stake':amounts['合計'],'refund':refund,'cancelled':sorted(cancelled),'honmei':next((r['car'] for r in marks if r['mark']=='Honmei'),None),'finish':{r[2]:int(r[0].replace('着','')) for r in measured['finish_rows'] if r[0].replace('着','').isdigit()},'back':measured['back_cars'],'payments':measured['payment_rows'],'teacher_payout':amounts['払い戻し金額'],'events':events,'conditional_edges':edges,'mentioned_actors':mentioned,'unresolved_action_mentions':unresolved,'condition_scenarios':branches,'unresolved_conditions':incomplete,'scores_after_race':{str(r['car']):r['score'] for r in marks if r['score'] is not None}}
