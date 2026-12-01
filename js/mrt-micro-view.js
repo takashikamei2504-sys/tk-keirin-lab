@@ -26,8 +26,10 @@ function validate(s,id){
  return s;
 }
 function resultReason(r){
- const labels={"Irregular finish, cancellation or refund":"失格・棄権・欠車・返還等のため精算対象外（取得元の一括判定）","Result identity mismatch":"結果ページのレース識別不一致","Schedule changed":"発走時刻が保存時から変更","Result table unavailable":"結果表を取得できません","Rider roster changed":"出走選手が保存時から変更","Payout pending":"払戻の公開待ち","Invalid result row":"結果表の形式を確認できません","Invalid result identity":"結果表の選手識別を確認できません","Invalid triple payout":"三連単払戻欄を確認できません","Invalid triple payment":"三連単払戻の形式不正","Finish and payout disagree":"着順と払戻の照合不一致"};
+ const labels={"Result identity mismatch":"結果ページのレース識別不一致","Schedule changed":"発走時刻が保存時から変更","Result table unavailable":"結果表を取得できません","Rider roster changed":"出走選手が保存時から変更","Payout pending":"払戻の公開待ち","Invalid result row":"結果表の形式を確認できません","Invalid result identity":"結果表の選手識別を確認できません","Invalid triple payout":"三連単払戻欄を確認できません","Invalid triple payment":"三連単払戻の形式不正","Finish and payout disagree":"着順と払戻の照合不一致"};
  const reason=r?.reason;
+ if(/^Unknown finish status/.test(reason||""))return "未知の着順表記のため精算しません（"+reason.slice(23)+"）";
+ if(/返還車券/.test(reason||""))return reason;
  if(reason)return labels[reason]||(/^HTTP /.test(reason)?"取得先の応答エラー："+reason:"照合未確認："+reason);
  return r?.status==="pending"?"取得元で確定結果の公開を確認できていません":"結果取得記録なし（公開待ち・未取得の区別は未確認）";
 }

@@ -23,6 +23,13 @@ def _result_map(root):
                 items[r["race_id"]]=r
     return items
 
+def _nonfinal_map(root):
+    items={}
+    for p in sorted((root/"data/mrt").glob("*/results.json")):
+        for r in json.loads(p.read_text()).get("results",[]):
+            if r.get("status")!="final":items[r["race_id"]]=r
+    return items
+
 def _verified_forward_row(path,result):
     s=json.loads(path.read_text())
     if s.get("schema")!="tk-mrt-micro-forward/v1" or not s.get("pre_race") or not s.get("frozen"):
@@ -79,13 +86,20 @@ def evaluate(root):
     root=Path(root)
     folder=root/"data/mrt_research/micro_forward"
     all_paths=sorted((folder/"snapshots").glob("*.json"))
-    results=_result_map(root)
+    results=_result_map(root);nonfinal=_nonfinal_map(root)
     rows=[];excluded=[]
     for path in all_paths:
         rid=path.stem
         result=results.get(rid)
         if result is None:
-            excluded.append({"race_id":rid,"status":"result_not_final"})
+            n=nonfinal.get(rid)
+            e={"race_id":rid,"status":"result_not_final"}
+            if n:
+                e["result_status"]=n.get("status")
+                for k in ("reason","reason_code","statuses","checked_at"):
+                    if n.get(k) is not None:e[k]=n[k]
+                if n.get("status")=="excluded":e["status"]="excluded"
+            excluded.append(e)
             continue
         try:
             rows.append(_verified_forward_row(path,result))

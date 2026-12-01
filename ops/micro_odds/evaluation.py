@@ -56,6 +56,7 @@ class Evaluation:
             p=self.root/'data/mrt'/date/'results.json'
             old=odds.read(p) if p.exists() else {'results':[]}
             rows={r['race_id']:r for r in old.get('results',[]) if r.get('status')=='final'}
+            carried={r['race_id']:r for r in old.get('results',[]) if r.get('status')!='final'}
             try:remote=self.fetch('data/mrt/'+date+'/results.json')
             except HTTPError as ex:
                 if ex.code!=404:raise
@@ -76,13 +77,15 @@ class Evaluation:
                 try:
                     payload={'race_id':rid,'start_at':s['start_at'],'input':{'entry':{'players':{c:{'rider_id':v} for c,v in s['roster'].items()}}}}
                     result=parse_result(self.fetch_html(rid),payload)
-                    if result.get('status')=='final':rows[rid]=result
-                    else:rows[rid]={'race_id':rid,'status':'pending'}
+                    if result.get('status') in ('final','excluded'):rows[rid]=result
+                    else:rows[rid]={'race_id':rid,'status':'pending','checked_at':odds.now().isoformat()}
                 except HTTPError as ex:
                     if ex.code in (401,403,429):raise
-                    rows[rid]={'race_id':rid,'status':'unverified','reason':'HTTP '+str(ex.code)}
-                except (ValueError,OSError) as ex:rows[rid]={'race_id':rid,'status':'unverified','reason':str(ex)[:180]}
+                    rows[rid]={'race_id':rid,'status':'unverified','reason':'HTTP '+str(ex.code),'checked_at':odds.now().isoformat()}
+                except (ValueError,OSError) as ex:rows[rid]={'race_id':rid,'status':'unverified','reason':str(ex)[:180],'checked_at':odds.now().isoformat()}
                 time.sleep(1)
+            for rid,r in carried.items():
+                if rid in known and rid not in rows:rows[rid]=r
             odds.write(p,{'schema':'tk-mrt-results/v1','date':date,'results':list(rows.values())})
         return len(ids)
 

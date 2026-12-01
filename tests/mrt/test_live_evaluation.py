@@ -68,6 +68,19 @@ class LiveEvaluationTest(unittest.TestCase):
                 self.assertEqual(app.cycle()['state'],'ok')
                 self.assertEqual(odds.read(app.report_path)['evaluated_races'],expected)
                 if not expected:self.assertEqual(odds.read(app.report_path)['protocols'],{})
+    def test_dq_settles_and_refund_reason_preserved(self):
+        s,r=self.inputs();r['status']='pending'
+        html=pipeline.PipelineContracts().result().replace('202611234201',s['race_id']).replace('発走 16:05','発走 10:05')
+        for c in range(1,8):html=html.replace('id='+str(100+c)+'"','id='+s['roster'][str(c)]+'"')
+        with tempfile.TemporaryDirectory() as tmp,patch('ops.micro_odds.evaluation.time.sleep'):
+            app=Evaluation(tmp,self.fetcher(s,r),lambda rid:html.replace('7着','失'));app.cycle()
+            self.assertEqual(odds.read(app.report_path)['evaluated_races'],1)
+        with tempfile.TemporaryDirectory() as tmp,patch('ops.micro_odds.evaluation.time.sleep'):
+            app=Evaluation(tmp,self.fetcher(s,r),lambda rid:html.replace('7着','欠'));app.cycle();rep=odds.read(app.report_path)
+            e=rep['excluded'][0];self.assertEqual((rep['evaluated_races'],e['status'],e['reason_code']),(0,'excluded','refund_race_not_accounted'));self.assertIn('車番7欠場',e['reason']);self.assertTrue(e['checked_at'])
+        with tempfile.TemporaryDirectory() as tmp,patch('ops.micro_odds.evaluation.time.sleep'):
+            app=Evaluation(tmp,self.fetcher(s,r),lambda rid:html.replace('7着','落'));app.cycle();e=odds.read(app.report_path)['excluded'][0]
+            self.assertTrue(e['reason'].startswith('Unknown finish status'));self.assertTrue(e['checked_at'])
     def test_restart_and_half_hour_clock(self):
         with tempfile.TemporaryDirectory() as tmp:
             app=Evaluation(tmp,lambda p:None);app.cycle=Mock(return_value={'state':'ok'});app.stop=Mock();app.stop.is_set.side_effect=[False,False,True];app.stop.wait.return_value=False

@@ -25,6 +25,12 @@ class PipelineContracts(unittest.TestCase):
   p={'race_id':'202611234201','start_at':'2026-11-23T16:05:00+09:00','input':self.input()};h=self.result();r=parse_result(h,p);self.assertEqual(r['payouts'],{'1-2-3':1500});self.assertEqual(r['back'],[1])
   with self.assertRaises(ValueError):parse_result(h.replace('id=101','id=999'),p)
   with self.assertRaises(ValueError):parse_result(h.replace('発走 16:05','発走 16:15'),p)
-  with self.assertRaises(ValueError):parse_result(h.replace('7着','欠'),p)
+  r=parse_result(h.replace('6着','棄').replace('7着','失'),p);self.assertEqual((r['status'],r['payouts'],r['statuses'],r['roster']['7'],sorted(r['ranks'])),('final',{'1-2-3':1500},{'6':'棄','7':'失'},'107',['1','2','3','4','5']))
+  with self.assertRaises(ValueError):parse_result(h.replace('7着','失').replace('1&gt;2&gt;3','1&gt;2&gt;7'),p)
+  with self.assertRaises(ValueError):parse_result(h.replace('7着','失').replace('1&gt;2&gt;3','1&gt;2&gt;4'),p)  # 4 is rank 4, not top3
+  with self.assertRaises(ValueError):parse_result(h.replace('7着','失').replace('id=107','id=999'),p)
+  for word,label in (('欠','欠場'),('取消','取消')):
+   r=parse_result(h.replace('7着',word),p);self.assertEqual((r['status'],r['reason_code']),('excluded','refund_race_not_accounted'));self.assertIn('車番7'+label,r['reason']);self.assertIn('checked_at',r);self.assertNotIn('payouts',r)
+  with self.assertRaises(ValueError):parse_result(h.replace('7着','落'),p)
   self.assertEqual(parse_result(h.replace('レースが確定しました','レース前'),p)['status'],'pending')
 if __name__=='__main__':unittest.main()
