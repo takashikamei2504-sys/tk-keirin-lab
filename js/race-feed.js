@@ -6,7 +6,14 @@ function convert(source,day){
  const riders=source.entries.map(e=>{
   const no=Number(e.car_number),name=String(e.rider_full_name||e.rider_name||'').replace(/[\s\u3000]/g,''),score=Number(e.competition_score),style=String(e.running_style||'');
   const position=/^(\d{1,2})-(\d{1,2})$/.exec(String(e.line_position||''));
-  if(!Number.isInteger(no)||no<1||no>9||used.has(no)||!name||name.length>40||!Number.isFinite(score)||score<50||score>145||!['逃','両','追'].includes(style)||!position)throw Error('選手・得点・並びに欠損または重複があります');
+  const invalid=[];
+  if(!Number.isInteger(no)||no<1||no>9)invalid.push('車番不正');
+  if(used.has(no))invalid.push('車番重複');
+  if(!name||name.length>40)invalid.push('選手名欠損・不正');
+  if(!Number.isFinite(score)||score<50||score>145)invalid.push('競走得点欠損・範囲外');
+  if(!['逃','両','追'].includes(style))invalid.push('脚質欠損・不正');
+  if(!position)invalid.push('並び欠損・形式不正');
+  if(invalid.length)throw Error('選手・得点・並びに欠損または重複があります：'+(Number.isInteger(no)?no+'番車':'車番不明')+' '+invalid.join('／'));
   used.add(no);const line=Number(position[1]),order=Number(position[2]);
   if(line<1||line>12||order<1||order>9)throw Error('並びが不正です');
   if(!groups.has(line))groups.set(line,[]);groups.get(line).push({no,order});
