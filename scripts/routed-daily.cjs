@@ -40,6 +40,31 @@ function save(record,dir){
  const file=path.join(dir,record.out.race.date,name(record.race_id));fs.mkdirSync(path.dirname(file),{recursive:true});
  try{fs.writeFileSync(file,JSON.stringify({...record,origin:'scheduled_auto',run_id:process.env.GITHUB_RUN_ID||null})+'\n',{flag:'wx'});return true;}catch(e){if(e.code==='EEXIST')return false;throw e;}
 }
+// Recover only completely absent line positions from independent, pre-race MRT entry evidence.
+// Never copy tickets, model outputs, or result fields; do not assume singles or invent scores.
+function repairMissingLineup(source,day,at,mrtRoot=path.join(root,'data/mrt')){
+ if(!source.entries.every(e=>e.line_position==null||e.line_position===''))return null;
+ const start=Date.parse(day.date+'T'+source.start_time+':00+09:00');
+ if(!Number.isFinite(start)||at>=start)return null;
+ try{
+  const dir=path.join(mrtRoot,day.date),index=read(path.join(dir,'index.json'),null);
+  if(index?.date!==day.date)return null;
+  const rows=index.races.filter(x=>x.venue_name===source.venue&&Number(x.race_no)===Number(source.race_number));
+  if(rows.length!==1)return null;
+  const row=rows[0];
+  if(row.status!=='ready'||Date.parse(row.start_at)!==start||!/^\d{12}-[a-f0-9]{16}\.json$/.test(row.file||'')||!row.file.startsWith(row.race_id+'-'))return null;
+  const snap=read(path.join(dir,row.file),null),input=snap?.input;
+  if(!snap||snap.pre_race!==true||snap.race_id!==row.race_id||input?.race_id!==row.race_id||snap.date!==day.date.replace(/-/g,'')||input.date!==snap.date||snap.venue_name!==source.venue||Number(snap.race_no)!==Number(source.race_number)||Date.parse(snap.start_at)!==start||!snap.identity_sha256||snap.identity_sha256!==row.identity_sha256||!/^[a-f0-9]{64}$/.test(snap.source_sha256||'')||snap.source_url!==row.source_url||snap.source_url!=='https://keirin.netkeiba.com/race/entry/?race_id='+row.race_id)return null;
+  const observed=Date.parse(snap.entry_observed_at),generated=Date.parse(snap.generated_at);
+  if(!Number.isFinite(observed)||!Number.isFinite(generated)||observed>generated||generated>at||generated>=start)return null;
+  const players=input.entry?.players,lines=input.lines;
+  if(!players||input.entry.status!=='received'||!Array.isArray(lines)||!Array.isArray(input.unknown_cars)||input.unknown_cars.length||JSON.stringify(lines)!==JSON.stringify(input.entry.lines)||!lines.every(l=>Array.isArray(l)&&l.length>0))return null;
+  const cars=source.entries.map(e=>Number(e.car_number)),flat=lines.flat();
+  if(new Set(cars).size!==cars.length||flat.length!==cars.length||new Set(flat).size!==cars.length||!flat.every(n=>Number.isInteger(n)&&cars.includes(n))||Object.keys(players).length!==cars.length||source.entries.some(e=>!String(e.rider_id||'')||String(e.rider_id)!==String(players[Number(e.car_number)]?.rider_id||'')))return null;
+  const pos=new Map();lines.forEach((l,i)=>l.forEach((n,j)=>pos.set(n,String(i+1)+'-'+String(j+1))));
+  return {source:{...source,entries:source.entries.map(e=>({...e,line_position:pos.get(Number(e.car_number))}))},evidence:{provider:'netkeirin-via-mrt-entry',race_id:row.race_id,file:row.file,entry_observed_at:snap.entry_observed_at,source_sha256:snap.source_sha256,identity_sha256:snap.identity_sha256}};
+ }catch(e){return null;}
+}
 function ingest(day,dir,pack,{now=()=>Date.now(),build=predict,freeze=true,capture=true,settle=true}={}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day?.date)||!Array.isArray(day.races)||day.races.length>250||!Number.isFinite(Date.parse(day.generated_at))||Date.parse(day.generated_at)>now())throw Error('配信日・更新時刻・レース一覧が不正');
  const folder=path.join(dir,day.date),manifest=read(path.join(folder,'coverage.json'),{date:day.date,races:[]}),previous=new Map(manifest.races.map(r=>[r.race_id,r]));
@@ -57,8 +82,13 @@ function ingest(day,dir,pack,{now=()=>Date.now(),build=predict,freeze=true,captu
    }
    if(!capture)continue;
    const selection=Policy.select({class:String(s.round_name||''),riders:s.entries.map(e=>({meta:{rank:e.class_rank}}))});row.engine=selection.engine;row.label=selection.label;row.category=selection.category.key;
-   const r=Feed.convert(s,day);
    const file=path.join(folder,name(id));
+   // A prior recovered immutable snapshot remains valid even if the original feed
+   // still lacks line positions after the start; settlement validates roster identity.
+   if(fs.existsSync(file)&&row.lineup_recovery&&s.entries.every(e=>e.line_position==null||e.line_position==='')){row.capture='saved';delete row.error;previous.set(id,row);continue;}
+   const repaired=repairMissingLineup(s,day,now());
+   const r=Feed.convert(repaired?.source||s,day);
+   if(repaired){row.lineup_recovery=repaired.evidence;r.source.lineup_recovery=repaired.evidence;}
    if(fs.existsSync(file)){row.capture='saved';delete row.error;}
    else if(now()>=Audit.startAt(r)){row.capture='missed';delete row.error;}
    else if(freeze){const record=build(r,pack);if(record.race_id!==id||!(Date.parse(record.saved_at)<=now()))throw Error('保存レース・時刻が不一致');if(save(record,dir))saved++;row.capture='saved';delete row.error;}
@@ -132,4 +162,4 @@ async function collect({dir=defaultDir,fetcher=fetchDay,now=()=>Date.now(),build
   started_at:new Date(started).toISOString(),generated_at:new Date(now()).toISOString(),run_id:process.env.GITHUB_RUN_ID||null,collections,errors});
  console.log(JSON.stringify({summary:evaluation.summary,result_check:lastResultCheck,collections,errors}));return evaluation;
 }
-if(require.main===module)collect({capture:!process.argv.includes('--results-only'),settle:!process.argv.includes('--forecasts-only'),scheduled:process.argv.includes('--scheduled')}).catch(e=>{console.error(e);process.exitCode=1;});module.exports={ingest,save,report,collect,predict,name,jstDate,resultSlot,shouldSettle};
+if(require.main===module)collect({capture:!process.argv.includes('--results-only'),settle:!process.argv.includes('--forecasts-only'),scheduled:process.argv.includes('--scheduled')}).catch(e=>{console.error(e);process.exitCode=1;});module.exports={ingest,save,report,collect,predict,name,jstDate,resultSlot,shouldSettle,repairMissingLineup};
