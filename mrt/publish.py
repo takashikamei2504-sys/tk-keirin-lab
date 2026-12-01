@@ -48,8 +48,16 @@ def run(date,root=None):
   fallback_loaded=False;fallback=None;fallback_error=None
   for rid in ids:
    try:
-    raw=fetch.get('https://keirin.netkeiba.com/race/entry/?race_id='+rid)
-    try:r,meta=serving_card(raw,rid)
+    entry_url='https://keirin.netkeiba.com/race/entry/?race_id='+rid
+    raw=fetch.get(entry_url)
+    try:
+     try:r,meta=serving_card(raw,rid)
+     except ValueError as exc:
+      # A transient mismatched canonical is retryable once, never accepted.
+      # Permission/rate-limit errors still stop collection immediately.
+      if str(exc)!='Entry identity mismatch':raise
+      raw=fetch.get(entry_url)
+      r,meta=serving_card(raw,rid)
     except PendingLineup as pending:
      if now()>=dt.datetime.fromisoformat(pending.meta['sales_close_at']):raise
      if not fallback_loaded:
