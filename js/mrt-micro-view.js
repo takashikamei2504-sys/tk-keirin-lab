@@ -25,10 +25,16 @@ function validate(s,id){
  }
  return s;
 }
+function resultReason(r){
+ const labels={"Irregular finish, cancellation or refund":"失格・棄権・欠車・返還等のため精算対象外（取得元の一括判定）","Result identity mismatch":"結果ページのレース識別不一致","Schedule changed":"発走時刻が保存時から変更","Result table unavailable":"結果表を取得できません","Rider roster changed":"出走選手が保存時から変更","Payout pending":"払戻の公開待ち","Invalid result row":"結果表の形式を確認できません","Invalid result identity":"結果表の選手識別を確認できません","Invalid triple payout":"三連単払戻欄を確認できません","Invalid triple payment":"三連単払戻の形式不正","Finish and payout disagree":"着順と払戻の照合不一致"};
+ const reason=r?.reason;
+ if(reason)return labels[reason]||(/^HTTP /.test(reason)?"取得先の応答エラー："+reason:"照合未確認："+reason);
+ return r?.status==="pending"?"取得元で確定結果の公開を確認できていません":"結果取得記録なし（公開待ち・未取得の区別は未確認）";
+}
 function resultState(s,r,entry){
  if(entry?.identity_sha256&&entry.identity_sha256!==s.identity_sha256)return {status:"excluded",reason:"現在の出走情報と固定予想の識別情報が異なります"};
  if(!r)return {status:"pending",reason:"確定結果の取得待ち"};
- if(r.status!=="final")return {status:r.status==="pending"?"pending":"excluded",reason:r.status==="pending"?"確定結果の取得待ち":"結果照合未確認・評価除外"};
+ if(r.status!=="final")return {status:r.status==="pending"?"pending":"excluded",reason:resultReason(r)};
  if(r.race_id!==s.race_id||!sameRoster(s.roster,r.roster))return {status:"excluded",reason:"レースまたは選手登録番号不一致"};
  const pays=Object.entries(r.payouts||{});
  if(!pays.length||!pays.every(([k,v])=>/^[1-9]-[1-9]-[1-9]$/.test(k)&&new Set(k.split("-")).size===3&&k.split("-").every(c=>Object.hasOwn(s.roster,c))&&Number.isInteger(v)&&v>0))return {status:"excluded",reason:"三連単払戻の形式不正"};
@@ -41,7 +47,7 @@ function labelOrigin(t){return t.origin==="third"?"3着補完":t.origin==="pair"
 function latestReport(...items){
  return items.filter(x=>x?.schema==="tk-mrt-micro-forward-score/v1"&&validTime(x.created_at)&&Number.isInteger(x.evaluated_races)&&x.evaluated_races>=0&&x.protocols&&typeof x.protocols==="object"&&x.automatic_promotion===false).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))[0]||null;
 }
-const api={methods,validate,resultState,evaluate,tickets,catalog,latestReport};
+const api={methods,validate,resultState,evaluate,tickets,catalog,latestReport,resultReason};
 if(typeof module==="object"&&module.exports){module.exports=api;return;}
 const $=id=>document.getElementById(id);
 const txt=(id,v)=>{$(id).textContent=v};
@@ -55,7 +61,20 @@ let lastRefreshAt=0;
 let ids=[],dayRows=[],dayResults=[],report=null,selected=null,state=null,method="A_original",version=0;
 let deep=new URLSearchParams(location.search).get("race");if(!/^\d{12}$/.test(deep||""))deep=null;
 function metric(label,value){const d=document.createElement("div");d.className="metric";const b=document.createElement("b");b.textContent=value;const l=document.createElement("span");l.textContent=label;d.append(b,l);$("report-metrics").append(d);}
+function renderUnresolved(){
+ const target=$("unresolved-rows");if(!target)return;target.replaceChildren();
+ const date=$("date").value.replace(/-/g,"");
+ const entries=(report?.excluded||[]).filter(x=>x.race_id?.startsWith(date));
+ for(const x of entries){
+  const observed=dayResults.find(r=>r.race_id===x.race_id);
+  const row=dayRows.find(r=>r.race_id===x.race_id);
+  const reason=x.reason?resultReason(x):observed?.status==="final"?"保存先では確定済み・サーバー集計との同期待ち":resultReason(observed);
+  line(target,[(row?.venue_name||"場コード "+x.race_id.slice(8,10))+" "+Number(x.race_id.slice(-2))+"R",reason,stamp(x.checked_at||observed?.checked_at)]);
+ }
+ txt("unresolved-empty",entries.length?"":"選択日の未集計レースはありません。");
+}
 function renderReport(){
+ renderUnresolved();
  $("report-metrics").replaceChildren();show("performance",false);show("protocol-picker",false);
  if(!report){txt("report-status","公式集計が未取得です。");return;}
  const age=Date.now()-Date.parse(report.created_at);
