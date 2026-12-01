@@ -5,7 +5,14 @@ const $=id=>document.getElementById(id),
  stamp=t=>t?new Date(t).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}):'記録なし',
  node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=String(text);if(cls)e.className=cls;return e},
  root='https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/main/';
-let data=null;
+let data=null,liveRosterWarnings=new Map();
+const today=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+function rosterWarnings(index){
+ const warnings=new Map();if(index?.date!==today()||!Array.isArray(index.races))return warnings;
+ const venues=new Map();for(const r of index.races){if(r.venue_name&&/^\d{12}$/.test(r.race_id||''))venues.set(r.race_id.slice(8,10),r.venue_name);}
+ for(const r of index.races){if(r.status!=='unavailable'||!['Invalid rider roster','Entry identity mismatch','Missing or duplicate entry rows'].includes(r.reason)||!/^\d{12}$/.test(r.race_id||''))continue;const v=r.venue_name||venues.get(r.race_id.slice(8,10));if(v)warnings.set(index.date+':'+v+':'+Number(r.race_id.slice(-2)),r.reason);}
+ return warnings;
+}
 async function json(file){let error;for(const base of [root,''])try{const r=await fetch(base+file+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}catch(e){error=e;}throw error}
 function metric(label,value){const a=node('div',label,'metric');a.append(node('strong',value));return a}
 const modeName={baseline:'能力・基準',tactical:'Bライン・展開補正'},statusName={pending:'結果待ち',awaiting_payout:'払戻待ち',excluded:'照合対象外',evaluated:'照合済み'};
@@ -31,6 +38,7 @@ function show(){
  for(const r of rows.slice(0,80)){
   const a=node('article',null,'race');
   const h=node('h3',dayKey(r));a.append(h);
+  if(liveRosterWarnings.has(r.date+':'+r.venue+':'+r.race_no))a.append(node('p','要確認：別経路の最新出走表で出走者の不一致・欠車等を検知しました。保存時点の予想は研究記録としてのみ表示します。','statusbad'));
   const e=r.evaluation||{},rating=node('p',
    '万車推定 '+(r.risk?.percent?.toFixed(1)??'―')+'%　'+(r.risk?.band||'―')+
    '　'+(r.cat||'')+'　'+r.cars+'車','tags');a.append(rating);
@@ -59,7 +67,8 @@ function show(){
  $('races').replaceChildren(frag);
 }
 Promise.all([json('data/routed_history/mansha_shadow_evaluation.json'),
- json('data/routed_history/mansha_shadow_status.json')]).then(([d,s])=>{
+ json('data/routed_history/mansha_shadow_status.json'),json('data/mrt/'+today()+'/index.json').catch(()=>null)]).then(([d,s,index])=>{
+ liveRosterWarnings=rosterWarnings(index);
  if(d.schema!=='tk-keirin-mansha-shadow-evaluation/v1'||!Array.isArray(d.rows))throw Error('保存形式が異なります');
  data=d;
  const age=Date.now()-Date.parse(s.generated_at);
