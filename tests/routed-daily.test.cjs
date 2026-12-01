@@ -40,6 +40,26 @@ try{
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
 console.log('routed daily: immutable capture, missing coverage, strict settlement, payout correction and category summaries passed');
 
+// Independent entry recovery: only complete, identity-matched, pre-start lineups.
+{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'routed-lineup-repair-'));
+ try{
+  const date='2040-01-01',raceId='204001014301',start='2040-01-01T20:41:00+09:00',file=raceId+'-0123456789abcdef.json',sourceUrl='https://keirin.netkeiba.com/race/entry/?race_id='+raceId;
+  const day={date},source={venue:'岐阜',race_number:1,start_time:'20:41',entries:[1,2,3,4,5,6,7].map(n=>({car_number:n,rider_id:'r'+n,line_position:null,competition_score:80}))};
+  const lines=[[1,2],[3,5],[4,6,7]],identity='a'.repeat(64),sha='b'.repeat(64);
+  const snap={race_id:raceId,date:'20400101',venue_name:'岐阜',race_no:1,start_at:start,pre_race:true,source_url:sourceUrl,source_sha256:sha,identity_sha256:identity,entry_observed_at:'2040-01-01T00:00:00Z',generated_at:'2040-01-01T00:01:00Z',input:{race_id:raceId,date:'20400101',lines,unknown_cars:[],entry:{status:'received',lines,players:Object.fromEntries(source.entries.map(e=>[e.car_number,{rider_id:e.rider_id}]))}}};
+  const index={date,races:[{race_id:raceId,venue_name:'岐阜',race_no:1,start_at:start,status:'ready',file,source_url:sourceUrl,source_sha256:'c'.repeat(64),identity_sha256:identity}]};
+  const folder=path.join(tmp,date);fs.mkdirSync(folder);fs.writeFileSync(path.join(folder,'index.json'),JSON.stringify(index));
+  const write=()=>fs.writeFileSync(path.join(folder,file),JSON.stringify(snap));write();
+  const now=Date.parse('2040-01-01T03:00:00Z'),repair=()=>D.repairMissingLineup(source,day,now,tmp);
+  const recovered=repair();assert.ok(recovered);assert.deepEqual(recovered.source.entries.map(e=>e.line_position),['1-1','1-2','2-1','3-1','2-2','3-2','3-3']);assert.ok(source.entries.every(e=>e.line_position===null));assert.equal(D.repairMissingLineup(source,day,Date.parse(start),tmp),null);
+  source.entries[0].rider_id='different';assert.equal(repair(),null);source.entries[0].rider_id='r1';
+  source.entries[0].line_position='1-1';assert.equal(repair(),null);source.entries[0].line_position=null;
+  snap.input.unknown_cars=[7];write();assert.equal(repair(),null);snap.input.unknown_cars=[];
+  snap.generated_at='2040-01-01T04:00:00Z';write();assert.equal(repair(),null);
+ }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+}
+
 (async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'routed-schedule-'));
  try{
