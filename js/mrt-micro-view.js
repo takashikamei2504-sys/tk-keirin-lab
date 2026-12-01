@@ -50,7 +50,7 @@ const opts=(id,items,value)=>{const e=$(id);e.replaceChildren(...items.map(([v,n
 const cell=(tr,v,cls)=>{const td=document.createElement("td");td.textContent=v;if(cls)td.className=cls;tr.append(td);return td};
 const line=(target,values)=>{const tr=document.createElement("tr");for(const v of values)Array.isArray(v)?cell(tr,v[0],v[1]):cell(tr,v);target.append(tr);return tr};
 async function get(path,optional=false){const r=await fetch(path,{cache:"no-store"});if(optional&&r.status===404)return null;if(!r.ok)throw Error("取得失敗 "+r.status+" : "+path);return r.json();}
-const refreshEveryMs=30*60*1000;
+const refreshEveryMs=60*1000;
 let lastRefreshAt=0;
 let ids=[],dayRows=[],dayResults=[],report=null,selected=null,state=null,method="A_original",version=0;
 let deep=new URLSearchParams(location.search).get("race");if(!/^\d{12}$/.test(deep||""))deep=null;
