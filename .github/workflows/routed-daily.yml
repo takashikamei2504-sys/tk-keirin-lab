@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '8,28,48 * * * *' # Forecast capture
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Collect results and evaluate frozen forecasts', 'Collect measured pre-race S counts', 'Freeze independent LAB LINE forecasts']
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths: ['scripts/routed-*.cjs', 'scripts/crossline-selected-daily.cjs', 'scripts/crossline-expanded-forward.cjs', 'js/crossline/selected.js', 'js/crossline/expanded.js', 'js/routing/evaluation.js', '.github/workflows/routed-daily.yml']
@@ -13,6 +17,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -20,12 +29,41 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+      - name: Fallback freshness gate
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          now = datetime.now(timezone.utc)
+          day = (now + timedelta(hours=9)).date().isoformat()
+          run = True
+          if os.environ['EVENT'] == 'workflow_run':
+              try:
+                  root = Path('data/routed_history')
+                  status = json.loads((root / 'status.json').read_text())
+                  shadow = json.loads((root / 'mansha_shadow_status.json').read_text())
+                  age = max((now - datetime.fromisoformat(x['generated_at'].replace('Z', '+00:00'))).total_seconds() for x in (status, shadow))
+                  run = not (0 <= age < 2700 and not status.get('shadow_error') and shadow['capture']['date'] == day and (root / day / 'coverage.json').is_file())
+              except (OSError, ValueError, KeyError, TypeError):
+                  pass
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write(f'run={str(run).lower()}\n')
+          print(f'Routed forecast refresh required: {run}')
+          PY
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
         with:
           node-version: '22'
-      - run: node tests/routed-daily.test.cjs
-      - run: node tests/mansha-shadow.test.cjs
+      - if: steps.gate.outputs.run == 'true'
+        run: node tests/routed-daily.test.cjs
+      - if: steps.gate.outputs.run == 'true'
+        run: node tests/mansha-shadow.test.cjs
       - name: Capture forecasts or check results
+        if: steps.gate.outputs.run == 'true'
         env:
           EVENT: ${{ github.event_name }}
         run: |
@@ -35,16 +73,19 @@ jobs:
             node scripts/routed-daily.cjs --scheduled
           fi
       - name: Independent cross-line 4-ticket forecasts and settlement
+        if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         run: |
           node tests/crossline-selected.test.cjs
           node scripts/crossline-selected-daily.cjs
       - name: Independent 4/6/8/10-point forward research and settlement
+        if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         run: |
           node tests/crossline-expanded.test.cjs
           node scripts/crossline-expanded-forward.cjs
       - name: Persist forecasts and daily evaluation
+        if: steps.gate.outputs.run == 'true'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
