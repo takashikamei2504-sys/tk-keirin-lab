@@ -24,6 +24,7 @@ class Evaluation:
         self.lock=threading.Lock();self.stop=threading.Event()
         self.status_path=self.root/'evaluation-status.json'
         self.report_path=self.root/FORWARD/'latest.json'
+        self.view_path=self.root/FORWARD/'synchronized-view.json'
         self.heartbeat=time.monotonic()
 
     def snapshot(self,rid):
@@ -97,7 +98,10 @@ class Evaluation:
             self.sync(at)
             report=micro_score.evaluate(self.root)
             report['delivery']='independent_live_evaluation'
+            # Publish one atomic generation so readers never mix a new report with old results.
+            days={p.parent.name:odds.read(p) for p in sorted((self.root/'data/mrt').glob('*/results.json'))}
             odds.write(self.report_path,report)
+            odds.write(self.view_path,{'schema':'tk-mrt-micro-synchronized-view/v1','report':report,'days':days})
             status.update(state='ok',last_success_at=report['created_at'],evaluated_races=report['evaluated_races'])
         except Exception as ex:status['reason']=type(ex).__name__+': '+str(ex)[:240]
         finally:self.lock.release()
