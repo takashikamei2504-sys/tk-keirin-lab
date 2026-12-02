@@ -49,7 +49,14 @@ function labelOrigin(t){return t.origin==="third"?"3着補完":t.origin==="pair"
 function latestReport(...items){
  return items.filter(x=>x?.schema==="tk-mrt-micro-forward-score/v1"&&validTime(x.created_at)&&Number.isInteger(x.evaluated_races)&&x.evaluated_races>=0&&x.protocols&&typeof x.protocols==="object"&&x.automatic_promotion===false).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))[0]||null;
 }
-const api={methods,validate,resultState,evaluate,tickets,catalog,latestReport,resultReason};
+function synchronizedDay(day,live,savedReport,savedResults){
+ const validResults=r=>r?.schema==="tk-mrt-results/v1"&&r.date===day&&Array.isArray(r.results)&&r.results.every(x=>typeof x?.race_id==="string"&&/^\d{12}$/.test(x.race_id)&&x.race_id.startsWith(day.replace(/-/g,"")));
+ const local=latestReport(savedReport);
+ const remote=live?.schema==="tk-mrt-micro-synchronized-view/v1"&&validResults(live.results)?latestReport(live.report):null;
+ if(remote&&(!local||Date.parse(remote.created_at)>=Date.parse(local.created_at)))return {report:remote,results:live.results.results,source:"live"};
+ return {report:local,results:validResults(savedResults)?savedResults.results:[],source:"saved"};
+}
+const api={methods,validate,resultState,evaluate,tickets,catalog,latestReport,resultReason,synchronizedDay};
 if(typeof module==="object"&&module.exports){module.exports=api;return;}
 const $=id=>document.getElementById(id);
 const txt=(id,v)=>{$(id).textContent=v};
@@ -60,7 +67,7 @@ const line=(target,values)=>{const tr=document.createElement("tr");for(const v o
 async function get(path,optional=false){const r=await fetch(path,{cache:"no-store"});if(optional&&r.status===404)return null;if(!r.ok)throw Error("取得失敗 "+r.status+" : "+path);return r.json();}
 const refreshEveryMs=60*1000;
 let lastRefreshAt=0;
-let ids=[],dayRows=[],dayResults=[],report=null,selected=null,state=null,method="A_original",version=0;
+let ids=[],dayRows=[],dayResults=[],report=null,savedReport=null,resultSource="saved",selected=null,state=null,method="A_original",version=0;
 let deep=new URLSearchParams(location.search).get("race");if(!/^\d{12}$/.test(deep||""))deep=null;
 function metric(label,value){const d=document.createElement("div");d.className="metric";const b=document.createElement("b");b.textContent=value;const l=document.createElement("span");l.textContent=label;d.append(b,l);$("report-metrics").append(d);}
 function renderUnresolved(){
@@ -80,7 +87,7 @@ function renderReport(){
  $("report-metrics").replaceChildren();show("performance",false);show("protocol-picker",false);
  if(!report){txt("report-status","公式集計が未取得です。");return;}
  const age=Date.now()-Date.parse(report.created_at);
- txt("report-status","集計更新 "+stamp(report.created_at)+"（日本時間） ・ "+(report.delivery==="independent_live_evaluation"?"常時サーバー集計":"保存済み集計")+" ・ 約30分間隔"+(Number.isFinite(age)&&age>60*60*1000?" ／ 1時間以上更新されていません":""));
+ txt("report-status","集計更新 "+stamp(report.created_at)+"（日本時間） ・ "+(resultSource==="live"?"常時サーバー集計・レース結果同期済":"保存済み集計・結果（ライブ未取得または保存版が新しい）")+" ・ 約30分間隔"+(Number.isFinite(age)&&age>60*60*1000?" ／ 1時間以上更新されていません":""));
  metric("固定保存",String(report.generated_frozen_count??"—")+"R");metric("確定評価",String(report.evaluated_races??"—")+"R");
  const all=Object.keys(report.protocols||{}).sort();if(!all.length){metric("採用判断","評価待ち");return;}
  const old=$("protocol").value;opts("protocol",all.map(k=>[k,k]),old||selected?.protocol_id);show("protocol-picker",true);
@@ -143,9 +150,14 @@ async function chooseDay(preferred){
  const token=++version,date=$("date").value,day=date.replace(/-/g,"");
  show("race-panel",false);$("venue").disabled=true;$("race").disabled=true;txt("status","開催情報と結果を取得中。");
  try{
-  const [idx,res]=await Promise.all([get("data/mrt/"+date+"/index.json",true).catch(()=>null),get("data/mrt/"+date+"/results.json",true).catch(()=>null)]);
+  const [idx,res,live]=await Promise.all([
+   get("data/mrt/"+date+"/index.json",true).catch(()=>null),
+   get("data/mrt/"+date+"/results.json",true).catch(()=>null),
+   fetch("https://micro-odds-production.up.railway.app/api/evaluation/micro_forward/day/"+date+".json",{cache:"no-store",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Live day "+r.status);return r.json();}).catch(()=>null)
+  ]);
   if(token!==version)return;
-  const rows=idx?.races||[];dayResults=res?.results||[];
+  const paired=synchronizedDay(date,live,savedReport,res);report=paired.report;dayResults=paired.results;resultSource=paired.source;
+  const rows=idx?.races||[];
   dayRows=ids.filter(id=>id.startsWith(day)).map(id=>rows.find(x=>x.race_id===id)||{race_id:id});
   const venues=new Map(dayRows.map(x=>[x.race_id.slice(8,10),x.venue_name||"場コード "+x.race_id.slice(8,10)]));
   opts("venue",[...venues].map(([v,n])=>[v,n]),preferred?.slice(8,10));
@@ -158,15 +170,12 @@ async function refresh(){
  const token=++version,old=$("race").value||deep;show("race-panel",false);$("refresh").disabled=true;
  for(const x of ["date","venue","race"])$(x).disabled=true;
  try{
-  const [c,r]=await Promise.all([get(base+"view_index.json"),Promise.all([
-    get(base+"latest.json",true).catch(()=>null),
-    fetch("https://micro-odds-production.up.railway.app/api/evaluation/micro_forward/latest.json",{cache:"no-store",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Live report "+r.status);return r.json();}).catch(()=>null)
-   ]).then(items=>latestReport(...items))]);
-  if(token!==version)return;ids=catalog(c);report=latestReport(r);
+  const [c,r]=await Promise.all([get(base+"view_index.json"),get(base+"latest.json",true).catch(()=>null)]);
+  if(token!==version)return;ids=catalog(c);savedReport=latestReport(r)||savedReport;
   const dates=[...new Set(ids.map(id=>isoDate(id.slice(0,8))))].sort().reverse();
   opts("date",dates.map(x=>[x,x]),old?isoDate(old.slice(0,8)):$("date").value);
-  deep=null;renderReport();
-  if(!dates.length){txt("status","まだ締切前に固定された研究予想はありません。");return;}
+  deep=null;
+  if(!dates.length){report=savedReport;dayResults=[];resultSource="saved";renderReport();txt("status","まだ締切前に固定された研究予想はありません。");return;}
   await chooseDay(old);
  }catch(e){if(token===version){txt("status","研究一覧を取得できません："+e.message+"。更新ボタンで再取得してください。");txt("report-status","集計の読み込みを確認してください。");}}
  finally{$("refresh").disabled=false;}
