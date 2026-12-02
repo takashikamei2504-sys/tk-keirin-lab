@@ -29,6 +29,9 @@ class RuntimeTest(unittest.TestCase):
             restarted=m.Runtime(tmp)
             m.odds.write(restarted.evaluation.report_path,{'report':'live'})
             m.odds.write(restarted.evaluation.status_path,{'state':'ok'})
+            daily={'schema':'tk-mrt-results/v1','date':'2026-11-27','results':[{'race_id':'202611271234','status':'pending'}]}
+            view={'schema':'tk-mrt-micro-synchronized-view/v1','report':{'report':'live'},'days':{'2026-11-27':daily}}
+            m.odds.write(restarted.evaluation.view_path,view)
             server=ThreadingHTTPServer(('127.0.0.1',0),m.handler(restarted))
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             try:
@@ -45,7 +48,11 @@ class RuntimeTest(unittest.TestCase):
                 with urlopen(base+'/api/evaluation/micro_forward/latest.json') as r:
                     self.assertEqual(json.load(r),{'report':'live'});self.assertEqual(r.headers['Access-Control-Allow-Origin'],m.ORIGIN)
                 with urlopen(base+'/api/evaluation/status') as r:self.assertEqual(json.load(r)['state'],'ok')
-                for path in ['/api/evaluation/../../runtime-status.json','/api/latest/../../runtime-status.json','/runtime-status.json','/api/trigger']:
+                with urlopen(base+'/api/evaluation/micro_forward/day/2026-11-27.json') as r:
+                    self.assertEqual(json.load(r),{'schema':view['schema'],'report':view['report'],'results':daily})
+                    self.assertEqual(r.headers['Cache-Control'],'no-store')
+                    self.assertEqual(r.headers['Access-Control-Allow-Origin'],m.ORIGIN)
+                for path in ['/api/evaluation/micro_forward/day/2026-11-28.json','/api/evaluation/../../runtime-status.json','/api/latest/../../runtime-status.json','/runtime-status.json','/api/trigger']:
                     with self.assertRaises(HTTPError) as ex:urlopen(base+path)
                     self.assertEqual(ex.exception.code,404)
             finally:server.shutdown();server.server_close();thread.join()

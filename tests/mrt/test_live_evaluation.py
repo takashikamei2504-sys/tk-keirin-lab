@@ -35,15 +35,18 @@ class LiveEvaluationTest(unittest.TestCase):
             self.assertEqual(app.cycle()['state'],'ok')
             self.assertEqual(odds.read(app.report_path)['evaluated_races'],1)
             self.assertFalse(odds.read(app.report_path)['automatic_promotion'])
+            view=odds.read(app.view_path)
+            self.assertEqual(view['report'],odds.read(app.report_path))
+            self.assertEqual(view['days']['2026-11-24']['results'],[r])
             fetch.reset_mock();app.cycle()
             self.assertFalse(any('/snapshots/' in c.args[0] for c in fetch.call_args_list))
             self.assertTrue(odds.stamp(odds.read(app.status_path)['next_due_at'])>odds.stamp(odds.read(app.status_path)['last_success_at']))
     def test_failure_does_not_refresh_success_or_report(self):
         s,r=self.inputs()
         with tempfile.TemporaryDirectory() as tmp:
-            app=Evaluation(tmp,self.fetcher(s,r));before=app.cycle()['last_success_at'];raw=app.report_path.read_bytes()
+            app=Evaluation(tmp,self.fetcher(s,r));before=app.cycle()['last_success_at'];raw=app.report_path.read_bytes();view=app.view_path.read_bytes()
             app.fetch=lambda path:(_ for _ in ()).throw(OSError('offline'))
-            result=app.cycle();self.assertEqual(result['state'],'error');self.assertEqual(result['last_success_at'],before);self.assertEqual(app.report_path.read_bytes(),raw)
+            result=app.cycle();self.assertEqual(result['state'],'error');self.assertEqual(result['last_success_at'],before);self.assertEqual(app.report_path.read_bytes(),raw);self.assertEqual(app.view_path.read_bytes(),view)
             self.assertLess((odds.stamp(result['next_due_at'])-odds.stamp(result['finished_at'])).total_seconds(),301)
     def test_catalog_and_snapshot_boundaries(self):
         s,r=self.inputs()

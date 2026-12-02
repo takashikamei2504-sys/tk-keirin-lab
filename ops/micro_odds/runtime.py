@@ -125,6 +125,13 @@ def handler(runtime):
                     while chunk:=buffer.read(65536):self.wfile.write(chunk)
                 finally:buffer.close()
                 return
+            if re.fullmatch(r'/api/evaluation/micro_forward/day/\d{4}-\d{2}-\d{2}\.json',path):
+                day=path.rsplit('/',1)[1][:-5]
+                try:view=odds.read(runtime.evaluation.view_path)
+                except FileNotFoundError:return self.send(404,{'error':'not_collected'})
+                results=view['days'].get(day)
+                if results is None:return self.send(404,{'error':'day_not_collected'})
+                return self.send(200,{'schema':view['schema'],'report':view['report'],'results':results})
             if path=='/api/evaluation/micro_forward/latest.json':
                 p=runtime.evaluation.report_path
             elif path=='/api/evaluation/status':
