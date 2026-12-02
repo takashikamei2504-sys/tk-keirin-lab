@@ -44,6 +44,18 @@ class RuntimeHealthTests(unittest.TestCase):
         self.assertTrue(should_run("workflow_run",False,self.root,stale))
         self.assertTrue(should_run("push",False,self.root,fresh))
         self.assertTrue(should_run("workflow_dispatch",False,self.root,fresh))
+    def test_pending_lineup_is_degraded_and_retried_until_close(self):
+        self.put(self.folder/"index.json",{"checked_at":self.now.isoformat(),"races":[
+            {"race_id":self.rid,"status":"unavailable","retryable":True,"availability_reason":"lineup_pending","sales_close_at":"2026-11-25T10:00:00+09:00"},
+            {"race_id":"202611252602","status":"unavailable","reason":"Unsupported race class"}]})
+        with patch.dict(os.environ,{"MRT_"+k.upper():"success" for k in STAGES}):
+            h=report(self.root,self.now)
+        self.assertEqual(h["entry_open_pending"],1)
+        self.assertEqual(h["entry_open_pending_ids"],[self.rid])
+        self.assertEqual(h["status"],"degraded")
+        self.assertFalse(fallback_needed(self.root,self.now+dt.timedelta(minutes=5)))
+        self.assertTrue(fallback_needed(self.root,self.now+dt.timedelta(minutes=16)))
+        self.assertEqual(inspect(self.root,self.now+dt.timedelta(hours=2))["entry_open_pending"],0)
     def test_closed_not_missing(self):
         h=inspect(self.root,self.now+dt.timedelta(hours=2))
         self.assertEqual(h["mrt_open"],0)
