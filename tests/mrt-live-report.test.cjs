@@ -11,3 +11,14 @@ assert.equal(latestReport(report,{...newer,schema:'wrong'}),report);
 assert.equal(latestReport(report,{...newer,automatic_promotion:true}),report);
 assert.equal(latestReport({error:'offline'},null),null);
 console.log('Live report: freshness selection, static fallback, unavailable and schema rejection passed');
+
+const {synchronizedDay}=require('../js/mrt-micro-view.js');
+const day='2026-11-29',saved={schema:'tk-mrt-results/v1',date:day,results:[{race_id:'202611292601',status:'pending'}]};
+const final={...saved,results:[{race_id:'202611292601',status:'final',payouts:{'1-2-3':1500}}]};
+const live={schema:'tk-mrt-micro-synchronized-view/v1',report:newer,results:final};
+assert.deepEqual(synchronizedDay(day,live,report,saved),{report:newer,results:final.results,source:'live'});
+assert.deepEqual(synchronizedDay(day,null,report,saved),{report,results:saved.results,source:'saved'});
+assert.deepEqual(synchronizedDay(day,{...live,results:{...final,date:'2026-11-28'}},report,saved),{report,results:saved.results,source:'saved'});
+assert.deepEqual(synchronizedDay(day,live,{...report,created_at:'2026-11-29T10:00:00Z'},saved).results,saved.results);
+assert.equal(synchronizedDay(day,{...live,report:{...newer,automatic_promotion:true}},report,saved).source,'saved');
+console.log('Synchronized report and daily results: live, fallback, date validation and freshness passed');
