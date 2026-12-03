@@ -1,0 +1,42 @@
+name: Micro Value verified forward evaluation
+on:
+  push:
+    branches: ['research/micro-value-calibration']
+    paths:
+      - '.github/workflows/micro-value-verified-evaluation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: micro-value-verified-evaluation
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: research-code
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          path: source-data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests
+        run: python -m unittest discover -s research-code/research/micro_value -p 'test_*.py' -v
+      - name: Evaluate authenticated published predictions only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python research-code/research/micro_value/verified_evaluation.py --root source-data --out "$RUNNER_TEMP/micro-value-evaluation.json" --allowed-commit 42ed1f8d1d98236157c295a01afc90eb4cf572ce
+      - uses: actions/upload-artifact@v4
+        with:
+          name: micro-value-verified-evaluation
+          path: ${{ runner.temp }}/micro-value-evaluation.json
+          retention-days: 90
