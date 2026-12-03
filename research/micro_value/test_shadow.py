@@ -49,6 +49,23 @@ class ShadowTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"insufficient_training"):
             predict(self.s,self.q,self.history,self.now)
 
+    def test_extended_capture_window(self):
+        earlier=self.now-timedelta(minutes=4)
+        self.q["captured_at"]=(earlier-timedelta(minutes=1)).isoformat()
+        self.q["published_at"]=(earlier-timedelta(minutes=2)).isoformat()
+        p=predict(self.s,self.q,self.history,earlier)
+        self.assertEqual(p["capture_protocol"],"micro-value-capture-v2")
+        self.assertEqual(p["quote_published_at"],self.q["published_at"])
+
+    def test_too_early_rejected(self):
+        with self.assertRaisesRegex(ValueError,"outside_capture_window"):
+            predict(self.s,self.q,self.history,self.now-timedelta(minutes=8))
+
+    def test_quote_stale_at_cutoff_rejected(self):
+        self.q["published_at"]=(self.now-timedelta(minutes=18)).isoformat()
+        with self.assertRaisesRegex(ValueError,"quote_stale_at_cutoff"):
+            predict(self.s,self.q,self.history,self.now)
+
     def test_identity_rejected(self):
         self.q["identity_sha256"]="changed"
         with self.assertRaisesRegex(ValueError,"quote_identity"):
