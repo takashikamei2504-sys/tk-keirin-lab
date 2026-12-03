@@ -28,11 +28,26 @@ def inspect(root=ROOT,now=None):
     def count(directory,items):
         return sum((directory/(r["race_id"]+".json")).is_file() for r in items)
     md=base/"micro_forward/snapshots"
+    # A saved prediction is not proof that today's entry still agrees.
+    # When the source canonical mismatches, its schedule is untrusted; use
+    # the frozen cutoff only to determine whether recovery is still timely.
+    integrity=[]
+    for r in rows:
+        rid=r.get("race_id","")
+        if not isinstance(rid,str) or len(rid)!=12 or not rid.isdigit() or not rid.startswith(day.replace("-","")):continue
+        snapshot=read(md/(rid+".json"))
+        close=timestamp(r.get("sales_close_at")) or timestamp(snapshot.get("sales_close_at"))
+        if close is not None and close<=now:continue
+        if r.get("reason")=="Entry identity mismatch":
+            integrity.append({"race_id":rid,"reason":"entry_identity_unverified"})
+        elif r.get("identity_sha256") and snapshot.get("identity_sha256") and r["identity_sha256"]!=snapshot["identity_sha256"]:
+            integrity.append({"race_id":rid,"reason":"frozen_identity_changed"})
     model=pin.get("model_sha256","")
     fd=base/"mirror_fusion"/model if len(model)==64 and all(c in "0123456789abcdef" for c in model) else base/"mirror_fusion"/"_no_active_model"
     return {"date":day,"checked_at":now.isoformat(),"index_updated_at":index.get("checked_at"),
             "listed":len(rows),"mrt_saved":len(saved),"mrt_open":len(open_rows),
             "entry_open_pending":len(pending),"entry_open_pending_ids":[r["race_id"] for r in pending],
+            "entry_integrity_issues":len(integrity),"entry_integrity_details":integrity,
             "micro_saved":count(md,saved),"fusion_saved":count(fd,saved),
             "micro_open_missing":len(open_rows)-count(md,open_rows),
             "fusion_open_missing":len(open_rows)-count(fd,open_rows),
@@ -50,7 +65,7 @@ def fallback_needed(root=ROOT,now=None):
     age=(now-t).total_seconds()/60
     if age<0 or age>=45:return True
     # Give a failed/partial attempt a short cooldown rather than triggering a storm.
-    if age>=15 and (report.get("status")!="ok" or h["entry_open_pending"] or h["micro_open_missing"] or h["fusion_open_missing"]):return True
+    if age>=15 and (report.get("status")!="ok" or h["entry_open_pending"] or h["entry_integrity_issues"] or h["micro_open_missing"] or h["fusion_open_missing"]):return True
     return False
 def should_run(trigger,watchdog_push=False,root=ROOT,now=None):
     return (trigger!="workflow_run" and not watchdog_push) or fallback_needed(root,now)
@@ -60,7 +75,7 @@ def report(root=ROOT,now=None):
     h["schema"]="tk-mrt-runtime/v1"
     h["trigger"]=os.environ.get("MRT_TRIGGER","unknown")
     h["stages"]=outcomes
-    h["status"]="ok" if all(v=="success" for k,v in outcomes.items() if k!="shadow") and not h["collection_errors"] and not h["entry_open_pending"] and not h["micro_open_missing"] and not h["fusion_open_missing"] and h["micro_date"]==h["date"]==h["fusion_date"] else "degraded"
+    h["status"]="ok" if all(v=="success" for k,v in outcomes.items() if k!="shadow") and not h["collection_errors"] and not h["entry_open_pending"] and not h["entry_integrity_issues"] and not h["micro_open_missing"] and not h["fusion_open_missing"] and h["micro_date"]==h["date"]==h["fusion_date"] else "degraded"
     p=root/"data/mrt_research/runtime_status.json"
     p.parent.mkdir(parents=True,exist_ok=True)
     tmp=p.with_suffix(".tmp");tmp.write_text(json.dumps(h,ensure_ascii=False,indent=2),encoding="utf-8");tmp.replace(p)
