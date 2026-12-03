@@ -160,6 +160,8 @@ def market_audit(root, races):
     evaluation = read(base / "A_evaluation/latest.json")
     index = {r["race_id"]: r for r in races}
     records, exclusions, excluded_races, seen_races = [], Counter(), [], set()
+    paper_rows = []
+    settlement_cache = {}
     for trial in evaluation["trials"].values():
         for row in trial["rows"]:
             rid = row["race_id"]
@@ -246,6 +248,31 @@ def market_audit(root, races):
                     x["outside"] = False
                 residual["outside"] = True
                 records.extend(candidate_records+[residual])
+                # Fixed retrospective paper policies, not prospectively frozen.
+                # Outcome fields are used solely for settlement after selection.
+                if day not in settlement_cache:
+                    settlement_cache[day] = {z["race_id"]:z for z in read(root/"data/mrt"/day/"results.json")["results"]}
+                result = settlement_cache[day][rid]
+                payouts = result["payouts"]
+                if result["status"] != "final" or roster(result["roster"]) != roster(snapshot["roster"]):
+                    raise ValueError("paper_settlement_identity")
+                if len(payouts)!=1 or max(payouts.values())!=row["winning_pay100_max"]:
+                    raise ValueError("paper_settlement_payout")
+                if any(x["hit"] != int(x["cars"] in payouts) for x in race["tickets"]):
+                    raise ValueError("paper_settlement_label")
+                policies = {"flat_all":list(range(len(candidate_records)))}
+                for model in ("coherent_fusion","two_stage_fusion","market"):
+                    for threshold in (1.0,1.2):
+                        key=f"{model}_ev{threshold:.1f}"
+                        policies[key]=[i for i,x in enumerate(candidate_records)
+                                       if x[model]*q["odds"][race["tickets"][i]["cars"]] >= threshold]
+                paper = {"race_id":rid,"date":day,"policies":{}}
+                for name, ids in policies.items():
+                    pay=sum(payouts.get(race["tickets"][i]["cars"],0) for i in ids)
+                    paper["policies"][name]={"stake":100*len(ids),"payout":pay}
+                for name in ("A_original","A_odds"):
+                    paper["policies"][name]={"stake":row[name]["stake_yen"],"payout":row[name]["payout_yen"]}
+                paper_rows.append(paper)
             except (KeyError,ValueError,TypeError,OSError) as e:
                 reason = str(e) if isinstance(e,ValueError) else type(e).__name__
                 exclusions[reason] += 1
@@ -291,8 +318,28 @@ def market_audit(root, races):
                        "days":len(days),"races":len(values),
                        "exploratory_only":True}
         return output
+    def paper_report(rows):
+        if not rows:
+            return {}
+        out={}
+        for k in rows[0]["policies"]:
+            entries=[r["policies"][k] for r in rows]
+            stake=sum(x["stake"] for x in entries)
+            paid=sum(x["payout"] for x in entries)
+            bought=sum(x["stake"]>0 for x in entries)
+            hits=sum(x["payout"]>0 for x in entries)
+            # Remove the largest actual single-race return for each policy.
+            peak=max(entries,key=lambda x:x["payout"])
+            reduced_stake=stake-peak["stake"]
+            out[k]={"eligible_races":len(rows),"purchased_races":bought,
+                    "hit_races":hits,"stake_yen":stake,"payout_yen":paid,
+                    "roi_percent":100*paid/stake if stake else None,
+                    "profit_yen":paid-stake,
+                    "roi_excluding_own_largest_payout_race_percent":100*(paid-peak["payout"])/reduced_stake if reduced_stake>0 else None}
+        return out
     dates=sorted({r["date"] for r in records})
     return {"candidate_only":True,"exclusions":dict(exclusions),"excluded_races":excluded_races,"total":report(records),"by_date":{d:report([r for r in records if r["date"]==d]) for d in dates},
+            "paper_replay":{"retrospective_exploratory_only":True,"prospectively_frozen":False,"unit_yen":100,"total":paper_report(paper_rows),"by_date":{d:paper_report([r for r in paper_rows if r["date"]==d]) for d in dates}},
             "race_distribution_audit":{"outside_candidates_class":True,"paired_day_block_uncertainty":uncertainty(records),"total":race_report(records),"by_date":{d:race_report([r for r in records if r["date"]==d]) for d in dates}}}
 
 def main():
