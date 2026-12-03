@@ -12,7 +12,7 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 from audit import read, timestamp
-from publication import verify_archive, BRANCH, REPO_ID
+from publication import verify_archive, BRANCH, ALLOWED_BRANCHES, REPO_ID
 from settle import settle, MODELS
 
 REPO="takashikamei2504-sys/tk-keirin-lab"
@@ -34,12 +34,17 @@ def authenticated_plans(allowed,request=api):
         raise ValueError("invalid_commit_allowlist")
     failures=Counter()
     found={}
-    pages=request("actions/runs?branch=research%2Fmicro-value-calibration&status=success&per_page=100",paginate=True)
+    from urllib.parse import quote
+    pages=[page for b in ALLOWED_BRANCHES for page in request("actions/runs?branch="+quote(b,safe="")+"&status=success&per_page=100",paginate=True)]
+    seen_runs=set()
     for page in pages:
         for run in page["workflow_runs"]:
+            if run["id"] in seen_runs:
+                continue
+            seen_runs.add(run["id"])
             if run.get("path","").split("@",1)[0]!=PRODUCER or run.get("head_sha") not in allowed:
                 continue
-            if run.get("conclusion")!="success" or run.get("head_branch")!=BRANCH or run.get("repository",{}).get("id")!=REPO_ID or run.get("head_repository",{}).get("id")!=REPO_ID:
+            if run.get("conclusion")!="success" or run.get("head_branch") not in ALLOWED_BRANCHES or run.get("repository",{}).get("id")!=REPO_ID or run.get("head_repository",{}).get("id")!=REPO_ID:
                 failures["untrusted_run"]+=1
                 continue
             for ap in request("actions/runs/"+str(run["id"])+"/artifacts?per_page=100",paginate=True):
