@@ -3,10 +3,13 @@ import io
 import json
 import unittest
 import zipfile
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from collections import Counter
 from datetime import timedelta
 import test_shadow
 from shadow import predict,digest
-from verified_evaluation import authenticated_plans,PRODUCER,BRANCH,REPO_ID
+from verified_evaluation import authenticated_plans,evaluate,PRODUCER,BRANCH,REPO_ID
 
 SHA="a"*40
 
@@ -52,6 +55,36 @@ class VerifiedEvaluationTest(unittest.TestCase):
         plans,failures=authenticated_plans({SHA},self.request)
         self.assertFalse(plans)
         self.assertEqual(failures["artifact_digest"],1)
+    def live_fixture(self):
+        rid=self.plan["race_id"]
+        return {"schema":"tk-mrt-results/v1","date":"2026-12-04","results":[
+            {"race_id":rid,"roster":self.plan["roster"],"status":"final",
+             "checked_at":"2026-12-04T01:30:00+00:00","payouts":{"1-2-3":1000},
+             "ranks":{"1":1,"2":2,"3":3}}]}
+    def test_live_result_fallback(self):
+        plans,failures=authenticated_plans({SHA},self.request)
+        with TemporaryDirectory() as tmp:
+            r=evaluate(Path(tmp),plans,failures,lambda day:self.live_fixture())
+        self.assertEqual(r["total"]["races"],1)
+        self.assertEqual(r["result_sources"],{"railway":1})
+    def test_live_wrong_date(self):
+        plans,failures=authenticated_plans({SHA},self.request)
+        payload=self.live_fixture()
+        payload["date"]="2026-12-03"
+        with TemporaryDirectory() as tmp:
+            r=evaluate(Path(tmp),plans,failures,lambda day:payload)
+        self.assertEqual(r["total"]["races"],0)
+        self.assertEqual(r["exclusions"]["live_result_source_result_schema"],1)
+    def test_github_final_preferred(self):
+        plans,failures=authenticated_plans({SHA},self.request)
+        with TemporaryDirectory() as tmp:
+            p=Path(tmp)/"data/mrt/2026-12-04/results.json"
+            p.parent.mkdir(parents=True)
+            p.write_text(json.dumps(self.live_fixture()))
+            def unexpected(day):
+                raise AssertionError("unexpected live request")
+            r=evaluate(Path(tmp),plans,failures,unexpected)
+        self.assertEqual(r["result_sources"],{"github":1})
     def test_empty_allowlist(self):
         with self.assertRaisesRegex(ValueError,"invalid_commit_allowlist"):
             authenticated_plans(set(),self.request)
