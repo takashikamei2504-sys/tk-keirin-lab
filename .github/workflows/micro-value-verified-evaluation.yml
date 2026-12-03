@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python research-code/research/micro_value/verified_evaluation.py --root source-data --out "$RUNNER_TEMP/micro-value-evaluation.json" --allowed-commit 99c0ac8230e3fb2a111abb2d6ca786a559093e97
+          python research-code/research/micro_value/verified_evaluation.py --root source-data --out "$RUNNER_TEMP/micro-value-evaluation.json" --allowed-commit 99c0ac8230e3fb2a111abb2d6ca786a559093e97 --live-results
       - name: Render read-only mobile report
         run: python research-code/research/micro_value/render_report.py --report "$RUNNER_TEMP/micro-value-evaluation.json" --out "$RUNNER_TEMP/micro-value-report.html"
       - uses: actions/upload-artifact@v4
