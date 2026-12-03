@@ -8,6 +8,8 @@ import argparse
 import json
 import math
 import re
+from hashlib import sha256
+from itertools import permutations
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -90,7 +92,7 @@ def collect(root):
                     or cars in seen or not math.isfinite(score) or score < 0):
                     raise ValueError("invalid_candidate")
                 seen.add(cars)
-                selected.append({"score": score, "hit": int(cars in wins)})
+                selected.append({"score": score, "hit": int(cars in wins), "cars": "-".join(map(str,cars))})
             if not selected:
                 raise ValueError("empty_candidates")
             selected.sort(key=lambda x: -x["score"])
@@ -151,6 +153,61 @@ def walk_forward(races):
                         "constant_baseline":metrics([base_rate]*len(y))})
     return reports
 
+def market_audit(root, races):
+    # Diagnostic comparison only, no ticket selection or staking.
+    base = root / "data/mrt_odds"
+    evaluation = read(base / "A_evaluation/latest.json")
+    index = {r["race_id"]: r for r in races}
+    records, exclusions = [], Counter()
+    for trial in evaluation["trials"].values():
+        for row in trial["rows"]:
+            rid = row["race_id"]
+            try:
+                race = index[rid]
+                day = row["date"]
+                snapshot = read(root / "data/mrt_research/micro_forward/snapshots" / (rid+".json"))
+                digest = row["quote_sha256"]
+                files = list((base/"snapshots"/day/rid).glob("*-"+digest[:12]+".json"))
+                if len(files) != 1:
+                    raise ValueError("quote_missing_or_duplicate")
+                q = read(files[0])
+                if sha256(json.dumps(q,sort_keys=True,ensure_ascii=False,allow_nan=False).encode()).hexdigest() != digest:
+                    raise ValueError("quote_digest")
+                if q["race_id"] != rid or q["identity_sha256"] != snapshot["identity_sha256"] or roster(q["roster"]) != roster(snapshot["roster"]):
+                    raise ValueError("quote_identity")
+                if (q["state"],q["market"],q["pool"]) != ("live","trifecta","all"):
+                    raise ValueError("quote_state")
+                decision = timestamp(row["decision_at"])
+                close = timestamp(snapshot["sales_close_at"])
+                if decision != close-timedelta(minutes=10):
+                    raise ValueError("decision_time")
+                if not timestamp(snapshot["generated_at"]) <= timestamp(q["captured_at"]) <= decision or not timestamp(q["published_at"]) <= timestamp(q["captured_at"]):
+                    raise ValueError("quote_chronology")
+                if decision-timestamp(q["published_at"]) > timedelta(minutes=20):
+                    raise ValueError("stale_quote")
+                expected = {"-".join(t) for t in permutations(snapshot["roster"],3)}
+                if set(q["odds"]) != expected or any(not isinstance(v,(int,float)) or not math.isfinite(v) or v<1 for v in q["odds"].values()):
+                    raise ValueError("market_incomplete")
+                inv = {k:1/v for k,v in q["odds"].items()}
+                norm = sum(inv.values())
+                cutoff = datetime.strptime(race["date"],"%Y%m%d").replace(tzinfo=timezone(timedelta(hours=9)))
+                train = [r for r in races if r["protocol"]==race["protocol"] and r["date"]<race["date"] and timestamp(r["result_observed_at"])<cutoff]
+                if len(train)<100 or len({r["date"] for r in train})<3:
+                    raise ValueError("insufficient_training")
+                bins = summarize(train)["bins"]
+                probs = [(b["hits"]+1)/(b["tickets"]+2) for b in bins]
+                for x in race["tickets"]:
+                    i = next(i for i,(lo,hi) in enumerate(zip(BINS,BINS[1:])) if lo<=x["score"]<hi)
+                    m = inv[x["cars"]]/norm
+                    p = probs[i]
+                    records.append({"race_id":rid,"date":day,"y":x["hit"],"market":m,"calibrated":p,"blend_50":(p+m)/2,"raw_score":min(1-1e-9,max(1e-9,x["score"]))})
+            except (KeyError,ValueError,TypeError,OSError) as e:
+                exclusions[str(e) if isinstance(e,ValueError) else type(e).__name__] += 1
+    def report(rs):
+        n=len(rs)
+        return {"races":len({r["race_id"] for r in rs}),"tickets":n,"metrics":{k:{"brier":sum((r["y"]-r[k])**2 for r in rs)/n,"log_loss":-sum(r["y"]*math.log(r[k])+(1-r["y"])*math.log1p(-r[k]) for r in rs)/n} for k in ("market","calibrated","blend_50","raw_score")} if n else {}}
+    return {"candidate_only":True,"exclusions":dict(exclusions),"total":report(records),"by_date":{d:report([r for r in records if r["date"]==d]) for d in sorted({r["date"] for r in records})}}
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--root",type=Path,default=Path("."))
@@ -162,6 +219,7 @@ def main():
         groups[tuple(row["protocol"])].append(row)
     report={"paper_only":True,"automatic_promotion":False,"bets_placed":False,
             "candidate_only":True,"exclusions":dict(exc),"total":summarize(rows),
+            "market_audit":market_audit(args.root,rows),
             "protocols":[{"identity":list(k),"summary":summarize(v),
                           "walk_forward":walk_forward(v)} for k,v in groups.items()]}
     args.out.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
