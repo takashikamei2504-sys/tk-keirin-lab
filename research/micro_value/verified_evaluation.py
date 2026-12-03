@@ -9,6 +9,8 @@ import json
 import re
 import subprocess
 import zipfile
+from urllib.request import urlopen
+from urllib.error import HTTPError
 from collections import Counter
 from pathlib import Path
 from audit import read, timestamp
@@ -82,26 +84,65 @@ def authenticated_plans(allowed,request=api):
                         failures[str(e) if type(e) is ValueError else type(e).__name__]+=1
     return found,failures
 
-def evaluate(root,plans,failures):
+LIVE_BASE="https://micro-odds-production.up.railway.app"
+
+def live_day(day):
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}",day):
+        raise ValueError("result_date")
+    try:
+        with urlopen(LIVE_BASE+"/api/evaluation/micro_forward/day/"+day+".json",timeout=20) as response:
+            raw=response.read(8_000_001)
+    except HTTPError as e:
+        if e.code==404:
+            return None
+        raise
+    if len(raw)>8_000_000:
+        raise ValueError("live_result_size")
+    wrapper=json.loads(raw)
+    if wrapper.get("schema")!="tk-mrt-micro-synchronized-view/v1":
+        raise ValueError("live_result_schema")
+    return wrapper["results"]
+
+def result_index(payload,day):
+    if payload.get("schema")!="tk-mrt-results/v1" or payload.get("date")!=day:
+        raise ValueError("result_schema")
+    index={x["race_id"]:x for x in payload["results"]}
+    if len(index)!=len(payload["results"]):
+        raise ValueError("duplicate_result")
+    if any(not re.fullmatch(day.replace("-","")+r"\d{4}",rid) for rid in index):
+        raise ValueError("result_date_mismatch")
+    return index
+
+def evaluate(root,plans,failures,fetch_live=None):
     rows=[]
     cache={}
+    live_cache={}
     for rid,(plan,receipt) in sorted(plans.items()):
         try:
             day=rid[:4]+"-"+rid[4:6]+"-"+rid[6:8]
             if day not in cache:
                 p=root/"data/mrt"/day/"results.json"
-                if not p.exists():
-                    raise ValueError("result_missing")
-                payload=read(p)
-                if payload.get("schema")!="tk-mrt-results/v1" or payload.get("date")!=day:
-                    raise ValueError("result_schema")
-                index={x["race_id"]:x for x in payload["results"]}
-                if len(index)!=len(payload["results"]):
-                    raise ValueError("duplicate_result")
-                cache[day]=index
-            if rid not in cache[day]:
+                cache[day]=result_index(read(p),day) if p.exists() else {}
+            result=cache[day].get(rid)
+            source="github"
+            if not result or result.get("status")!="final":
+                if fetch_live is not None:
+                    if day not in live_cache:
+                        try:
+                            payload=fetch_live(day)
+                            live_cache[day]=result_index(payload,day) if payload is not None else {}
+                        except (ValueError,KeyError,TypeError,OSError) as e:
+                            live_cache[day]=None
+                            failures["live_result_source_"+(str(e) if type(e) is ValueError else type(e).__name__)]+=1
+                    live=(live_cache[day] or {}).get(rid)
+                    if live and live.get("status")=="final":
+                        result=live
+                        source="railway"
+            if result is None:
                 raise ValueError("result_missing")
-            rows.append(settle(plan,cache[day][rid],receipt))
+            row=settle(plan,result,receipt)
+            row["result_source"]=source
+            rows.append(row)
         except (ValueError,KeyError,TypeError,OSError) as e:
             failures[str(e) if type(e) is ValueError else type(e).__name__]+=1
     def paper_summary(rs):
@@ -124,7 +165,7 @@ def evaluate(root,plans,failures):
         return {"races":n,"outside_hits":sum(r["outside_hit"] for r in rs),"paper":paper_summary(rs),
                 "metrics":{m:{k:sum(r["metrics"][m][k] for r in rs)/n for k in ("log_loss","brier")} for m in MODELS} if n else {}}
     return {"paper_only":True,"automatic_promotion":False,"authenticated_publications":len(plans),
-            "total":summary(rows),"exclusions":dict(failures),
+            "total":summary(rows),"result_sources":dict(Counter(r["result_source"] for r in rows)),"exclusions":dict(failures),
             "by_date":{d:summary([r for r in rows if r["date"]==d]) for d in sorted({r["date"] for r in rows})},"rows":rows}
 
 def main():
@@ -132,9 +173,10 @@ def main():
     p.add_argument("--root",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--allowed-commit",action="append",required=True)
+    p.add_argument("--live-results",action="store_true")
     a=p.parse_args()
     plans,failures=authenticated_plans(set(a.allowed_commit))
-    report=evaluate(a.root,plans,failures)
+    report=evaluate(a.root,plans,failures,live_day if a.live_results else None)
     a.out.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
 
