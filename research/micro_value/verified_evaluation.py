@@ -1,0 +1,122 @@
+"""Read-only, independently verified shadow evaluation using GitHub Actions.
+
+Uses gh with the caller's read-only Actions token. No betting or deployment.
+Only approved producer commits are admitted; local receipt files are not used.
+"""
+import argparse
+import io
+import json
+import re
+import subprocess
+import zipfile
+from collections import Counter
+from pathlib import Path
+from audit import read, timestamp
+from publication import verify_archive, BRANCH, REPO_ID
+from settle import settle, MODELS
+
+REPO="takashikamei2504-sys/tk-keirin-lab"
+PRODUCER=".github/workflows/micro-value-shadow-probe.yml"
+
+def api(path, paginate=False, binary=False):
+    args=["gh","api","repos/"+REPO+"/"+path]
+    if paginate:
+        args.extend(["--paginate","--slurp"])
+    response=subprocess.run(args,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=90)
+    if binary:
+        if len(response.stdout)>20_000_000:
+            raise ValueError("artifact_too_large")
+        return response.stdout
+    return json.loads(response.stdout)
+
+def authenticated_plans(allowed,request=api):
+    if not allowed or any(not re.fullmatch(r"[0-9a-f]{40}",x) for x in allowed):
+        raise ValueError("invalid_commit_allowlist")
+    failures=Counter()
+    found={}
+    pages=request("actions/runs?branch=research%2Fmicro-value-calibration&status=success&per_page=100",paginate=True)
+    for page in pages:
+        for run in page["workflow_runs"]:
+            if run.get("path","").split("@",1)[0]!=PRODUCER or run.get("head_sha") not in allowed:
+                continue
+            if run.get("conclusion")!="success" or run.get("head_branch")!=BRANCH or run.get("repository",{}).get("id")!=REPO_ID or run.get("head_repository",{}).get("id")!=REPO_ID:
+                failures["untrusted_run"]+=1
+                continue
+            for ap in request("actions/runs/"+str(run["id"])+"/artifacts?per_page=100",paginate=True):
+                for meta in ap["artifacts"]:
+                    if meta.get("name")!="micro-value-shadow-"+str(run["id"]):
+                        continue
+                    try:
+                        if meta["workflow_run"]["id"]!=run["id"] or meta["workflow_run"]["head_sha"]!=run["head_sha"]:
+                            raise ValueError("run_identity")
+                        if meta.get("expired") is not False or meta.get("size_in_bytes",0)>20_000_000:
+                            raise ValueError("artifact_unavailable")
+                        archive=request("actions/artifacts/"+str(meta["id"])+"/zip",binary=True)
+                        with zipfile.ZipFile(io.BytesIO(archive)) as z:
+                            names=z.infolist()
+                            if len(names)>100 or any(not re.fullmatch(r"\d{12}\.json",x.filename) or x.file_size>1_000_000 for x in names):
+                                raise ValueError("artifact_entries")
+                            batch=[]
+                            for entry in names:
+                                plan=json.loads(z.read(entry))
+                                if entry.filename!=plan["race_id"]+".json":
+                                    raise ValueError("artifact_filename")
+                                receipt=verify_archive(meta,archive,plan,allowed)
+                                batch.append((plan,receipt))
+                        for plan,receipt in batch:
+                            rid=plan["race_id"]
+                            # Earliest authenticated pre-cutoff publication wins;
+                            # later duplicate records cannot change the cohort.
+                            old=found.get(rid)
+                            if old is not None:
+                                failures["duplicate_publication"]+=1
+                                if (timestamp(old[1]["published_at"]),old[1]["artifact_id"])<=(timestamp(receipt["published_at"]),receipt["artifact_id"]):
+                                    continue
+                            found[rid]=(plan,receipt)
+                    except (ValueError,KeyError,TypeError,OSError,zipfile.BadZipFile,subprocess.SubprocessError) as e:
+                        failures[str(e) if type(e) is ValueError else type(e).__name__]+=1
+    return found,failures
+
+def evaluate(root,plans,failures):
+    rows=[]
+    cache={}
+    for rid,(plan,receipt) in sorted(plans.items()):
+        try:
+            day=rid[:4]+"-"+rid[4:6]+"-"+rid[6:8]
+            if day not in cache:
+                p=root/"data/mrt"/day/"results.json"
+                if not p.exists():
+                    raise ValueError("result_missing")
+                payload=read(p)
+                if payload.get("schema")!="tk-mrt-results/v1" or payload.get("date")!=day:
+                    raise ValueError("result_schema")
+                index={x["race_id"]:x for x in payload["results"]}
+                if len(index)!=len(payload["results"]):
+                    raise ValueError("duplicate_result")
+                cache[day]=index
+            if rid not in cache[day]:
+                raise ValueError("result_missing")
+            rows.append(settle(plan,cache[day][rid],receipt))
+        except (ValueError,KeyError,TypeError,OSError) as e:
+            failures[str(e) if type(e) is ValueError else type(e).__name__]+=1
+    def summary(rs):
+        n=len(rs)
+        return {"races":n,"outside_hits":sum(r["outside_hit"] for r in rs),
+                "metrics":{m:{k:sum(r["metrics"][m][k] for r in rs)/n for k in ("log_loss","brier")} for m in MODELS} if n else {}}
+    return {"paper_only":True,"automatic_promotion":False,"authenticated_publications":len(plans),
+            "total":summary(rows),"exclusions":dict(failures),
+            "by_date":{d:summary([r for r in rows if r["date"]==d]) for d in sorted({r["date"] for r in rows})},"rows":rows}
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--root",type=Path,required=True)
+    p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--allowed-commit",action="append",required=True)
+    a=p.parse_args()
+    plans,failures=authenticated_plans(set(a.allowed_commit))
+    report=evaluate(a.root,plans,failures)
+    a.out.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+    print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+
+if __name__=="__main__":
+    main()
