@@ -56,6 +56,22 @@ class RuntimeHealthTests(unittest.TestCase):
         self.assertFalse(fallback_needed(self.root,self.now+dt.timedelta(minutes=5)))
         self.assertTrue(fallback_needed(self.root,self.now+dt.timedelta(minutes=16)))
         self.assertEqual(inspect(self.root,self.now+dt.timedelta(hours=2))["entry_open_pending"],0)
+    def test_identity_mismatch_is_degraded_even_with_saved_micro(self):
+        self.put(self.folder/"index.json",{"races":[{"race_id":self.rid,"status":"unavailable","reason":"Entry identity mismatch"}]})
+        self.put(self.base/"micro_forward/snapshots"/(self.rid+".json"),{"sales_close_at":"2026-11-25T10:00:00+09:00","identity_sha256":"old"})
+        with patch.dict(os.environ,{"MRT_"+k.upper():"success" for k in STAGES}):
+            h=report(self.root,self.now)
+        self.assertEqual(h["entry_integrity_issues"],1)
+        self.assertEqual(h["entry_integrity_details"],[{"race_id":self.rid,"reason":"entry_identity_unverified"}])
+        self.assertEqual(h["status"],"degraded")
+        self.assertTrue(fallback_needed(self.root,self.now+dt.timedelta(minutes=16)))
+        self.assertEqual(inspect(self.root,self.now+dt.timedelta(hours=2))["entry_integrity_issues"],0)
+    def test_changed_identity_detected_without_rewriting_frozen_prediction(self):
+        self.put(self.folder/"index.json",{"races":[{"race_id":self.rid,"file":"r.json","identity_sha256":"new","sales_close_at":"2026-11-25T10:00:00+09:00"}]})
+        p=self.base/"micro_forward/snapshots"/(self.rid+".json")
+        self.put(p,{"identity_sha256":"old"})
+        self.assertEqual(inspect(self.root,self.now)["entry_integrity_details"],[{"race_id":self.rid,"reason":"frozen_identity_changed"}])
+        self.assertEqual(json.loads(p.read_text())["identity_sha256"],"old")
     def test_closed_not_missing(self):
         h=inspect(self.root,self.now+dt.timedelta(hours=2))
         self.assertEqual(h["mrt_open"],0)
