@@ -13,6 +13,7 @@ from audit import timestamp
 from shadow import digest,VERSION
 
 BRANCH="research/micro-value-calibration"
+ALLOWED_BRANCHES=(BRANCH,"research/micro-value-shadow-v1")
 REPO_ID=1440780076
 
 def verify_archive(metadata,archive,plan,allowed_commits):
@@ -20,7 +21,7 @@ def verify_archive(metadata,archive,plan,allowed_commits):
         raise ValueError("missing_commit_allowlist")
     run=metadata["workflow_run"]
     if (run["repository_id"]!=REPO_ID or run["head_repository_id"]!=REPO_ID or
-        run["head_branch"]!=BRANCH or run["head_sha"] not in allowed_commits):
+        run["head_branch"] not in ALLOWED_BRANCHES or run["head_sha"] not in allowed_commits):
         raise ValueError("untrusted_workflow")
     if metadata["expired"] is not False or metadata["name"]!="micro-value-shadow-"+str(run["id"]):
         raise ValueError("artifact_identity")
