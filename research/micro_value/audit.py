@@ -8,6 +8,7 @@ import argparse
 import json
 import math
 import re
+import random
 from hashlib import sha256
 from itertools import permutations
 from collections import Counter, defaultdict
@@ -209,6 +210,20 @@ def market_audit(root, races):
                     m = inv[x["cars"]]/norm
                     p = probs[i]
                     candidate_records.append({"race_id":rid,"date":day,"y":x["hit"],"market":m,"calibrated":p,"blend_50":(p+m)/2,"raw_score":min(1-1e-9,max(1e-9,x["score"]))})
+                # Two-stage alternative: estimate coverage separately using
+                # prior observed races; allocate conditional mass within candidates.
+                # Fixed buckets and shrinkage are exploratory, not tuned on outcomes.
+                mass = sum(x["score"] for x in race["tickets"])
+                def mass_bucket(v):
+                    return 0 if v < .35 else 1 if v < .50 else 2 if v < .65 else 3
+                coverage_train = [r for r in train if r["field_size"]==race["field_size"]]
+                if not coverage_train:
+                    coverage_train=train
+                group = [r for r in coverage_train if mass_bucket(sum(x["score"] for x in r["tickets"]))==mass_bucket(mass)]
+                def hit_count(rs):
+                    return sum(any(x["hit"] for x in r["tickets"]) for r in rs)
+                prior = (hit_count(coverage_train)+1)/(len(coverage_train)+2)
+                coverage = (hit_count(group)+20*prior)/(len(group)+20)
                 m_mass = sum(x["market"] for x in candidate_records)
                 p_mass = sum(x["calibrated"] for x in candidate_records)
                 raw_mass = sum(x["raw_score"] for x in candidate_records)
@@ -219,10 +234,14 @@ def market_audit(root, races):
                     x["coherent_raw"] = x["raw_score"]/raw_scale
                     x["coherent_fusion"] = (x["market"]+x["coherent_value"])/2
                     x["raw_fusion"] = (x["market"]+x["coherent_raw"])/2
+                    x["two_stage"] = coverage*x["calibrated"]/p_mass
+                    x["two_stage_fusion"] = (x["market"]+x["two_stage"])/2
                 residual = {"race_id":rid,"date":day,"y":1-sum(x["y"] for x in candidate_records),
                             "market":1-m_mass,"coherent_value":1-p_mass/p_scale,"coherent_raw":1-raw_mass/raw_scale}
                 residual["coherent_fusion"]=(residual["market"]+residual["coherent_value"])/2
                 residual["raw_fusion"]=(residual["market"]+residual["coherent_raw"])/2
+                residual["two_stage"] = 1-coverage
+                residual["two_stage_fusion"] = (residual["market"]+residual["two_stage"])/2
                 for x in candidate_records:
                     x["outside"] = False
                 residual["outside"] = True
@@ -239,13 +258,42 @@ def market_audit(root, races):
         n = len({r["race_id"] for r in rs})
         metrics = {}
         if n:
-            for k in ("market","coherent_value","coherent_raw","coherent_fusion","raw_fusion"):
+            for k in ("market","coherent_value","coherent_raw","coherent_fusion","raw_fusion","two_stage","two_stage_fusion"):
                 metrics[k] = {"multiclass_brier":sum((r["y"]-r[k])**2 for r in rs)/n,
                               "race_log_loss":-sum(math.log(max(1e-15,r[k])) for r in rs if r["y"])/n}
         return {"races":n,"metrics":metrics}
+    def uncertainty(rs):
+        # Paired race-level differences. Day blocks preserve within-day
+        # dependence; with few days the intervals are descriptive only.
+        by_race = defaultdict(list)
+        for x in rs:
+            by_race[x["race_id"]].append(x)
+        blocks = defaultdict(list)
+        for group in by_race.values():
+            winner = next(x for x in group if x["y"])
+            blocks[winner["date"]].append({
+                k:math.log(max(1e-15,winner["market"]))-math.log(max(1e-15,winner[k]))
+                for k in ("coherent_fusion","raw_fusion","two_stage","two_stage_fusion")})
+        if not blocks:
+            return {}
+        days = sorted(blocks)
+        rng=random.Random(20261204)
+        output={}
+        for k in ("coherent_fusion","raw_fusion","two_stage","two_stage_fusion"):
+            values=[x[k] for d in days for x in blocks[d]]
+            draws=[]
+            for _ in range(2000):
+                sample=[x[k] for d in rng.choices(days,k=len(days)) for x in blocks[d]]
+                draws.append(sum(sample)/len(sample))
+            draws.sort()
+            output[k]={"mean_difference_vs_market":sum(values)/len(values),
+                       "day_block_interval_95":[draws[50],draws[1949]],
+                       "days":len(days),"races":len(values),
+                       "exploratory_only":True}
+        return output
     dates=sorted({r["date"] for r in records})
     return {"candidate_only":True,"exclusions":dict(exclusions),"excluded_races":excluded_races,"total":report(records),"by_date":{d:report([r for r in records if r["date"]==d]) for d in dates},
-            "race_distribution_audit":{"outside_candidates_class":True,"total":race_report(records),"by_date":{d:race_report([r for r in records if r["date"]==d]) for d in dates}}}
+            "race_distribution_audit":{"outside_candidates_class":True,"paired_day_block_uncertainty":uncertainty(records),"total":race_report(records),"by_date":{d:race_report([r for r in records if r["date"]==d]) for d in dates}}}
 
 def main():
     p=argparse.ArgumentParser()
