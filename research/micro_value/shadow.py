@@ -18,6 +18,9 @@ VERSION="micro-value-shadow-v1"
 HOLDOUT="20261204"
 MIN_TRAIN=100
 MIN_DAYS=3
+CAPTURE_LEAD=timedelta(minutes=10)
+PERSISTENCE_BUFFER=timedelta(seconds=90)
+CAPTURE_PROTOCOL="micro-value-capture-v2"
 
 def digest(x):
     return hashlib.sha256(json.dumps(x,sort_keys=True,ensure_ascii=False,allow_nan=False).encode()).hexdigest()
@@ -53,9 +56,11 @@ def predict(s,q,history,now):
         raise ValueError("unfrozen_or_unversioned")
     cutoff=timestamp(s["sales_close_at"])-timedelta(minutes=10)
     # Early bounded window to leave time for durable artifact persistence.
-    if not cutoff-timedelta(minutes=5)<=now<=cutoff-timedelta(seconds=90):
+    if not cutoff-CAPTURE_LEAD<=now<=cutoff-PERSISTENCE_BUFFER:
         raise ValueError("outside_capture_window")
     checked_quote(q,s,now)
+    if cutoff-timestamp(q["published_at"])>timedelta(minutes=20):
+        raise ValueError("quote_stale_at_cutoff")
     start=datetime.strptime(day,"%Y%m%d").replace(tzinfo=JST)
     train=[r for r in history if r["date"]<day and r["protocol"]==protocol(s) and timestamp(r["result_observed_at"])<start]
     if len(train)<MIN_TRAIN or len({r["date"] for r in train})<MIN_DAYS:
@@ -90,7 +95,7 @@ def predict(s,q,history,now):
     if any(not 0<=p<=1 for p in outside.values()):
         raise ValueError("invalid_distribution")
     return {"schema":VERSION,"paper_only":True,"race_id":rid,"generated_at":now.isoformat(),
-            "decision_cutoff":cutoff.isoformat(),"paper_protocol":"micro-value-paper-v1","quote_sha256":digest(q),"snapshot_sha256":digest(s),
+            "decision_cutoff":cutoff.isoformat(),"capture_protocol":CAPTURE_PROTOCOL,"quote_captured_at":q["captured_at"],"quote_published_at":q["published_at"],"paper_protocol":"micro-value-paper-v1","quote_sha256":digest(q),"snapshot_sha256":digest(s),
             "identity_sha256":s["identity_sha256"],"roster":s["roster"],"protocol":protocol(s),
             "training_races":len(train),"training_days":len({r["date"] for r in train}),
             "training_sha256":digest(train),"bin_probabilities":probs,"candidates":records,
@@ -107,8 +112,8 @@ def run(root,output):
             s=read(path)
             now=datetime.now(timezone.utc)
             cutoff=timestamp(s["sales_close_at"])-timedelta(minutes=10)
-            if not cutoff-timedelta(minutes=5)<=now<=cutoff-timedelta(seconds=90):
-                status["outside_capture_window"]+=1
+            if not cutoff-CAPTURE_LEAD<=now<=cutoff-PERSISTENCE_BUFFER:
+                status["capture_window_elapsed" if now>cutoff-PERSISTENCE_BUFFER else "capture_window_upcoming"]+=1
                 continue
             if (output/path.name).exists():
                 status["already_frozen"]+=1
@@ -118,6 +123,8 @@ def run(root,output):
                 try:
                     q=read(qp)
                     checked_quote(q,s,now)
+                    if cutoff-timestamp(q["published_at"])>timedelta(minutes=20):
+                        continue
                     quotes.append(q)
                 except (ValueError,KeyError,TypeError,OSError):
                     continue
@@ -126,7 +133,7 @@ def run(root,output):
             q=max(quotes,key=lambda q:timestamp(q["captured_at"]))
             plan=predict(s,q,history,datetime.now(timezone.utc))
             plan["payload_sha256"]=digest(plan)
-            if datetime.now(timezone.utc)>cutoff-timedelta(seconds=90):
+            if datetime.now(timezone.utc)>cutoff-PERSISTENCE_BUFFER:
                 raise ValueError("persistence_buffer_elapsed")
             with (output/path.name).open("x",encoding="utf-8") as f:
                 json.dump(plan,f,ensure_ascii=False,indent=2,allow_nan=False)
