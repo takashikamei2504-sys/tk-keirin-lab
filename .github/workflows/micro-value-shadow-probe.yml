@@ -1,0 +1,41 @@
+name: Micro Value shadow integration probe
+on:
+  push:
+    branches: ['research/micro-value-calibration']
+    paths:
+      - '.github/workflows/micro-value-shadow-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: micro-value-shadow-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: research-code
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source-data
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate research code
+        run: python -m unittest discover -s research-code/research/micro_value -p 'test_*.py' -v
+      - name: Record data source revision
+        run: git -C source-data rev-parse HEAD
+      - name: Generate only within pre-close capture window
+        run: python research-code/research/micro_value/shadow.py --root source-data --output "$RUNNER_TEMP/micro-value-shadow"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: micro-value-shadow-${{ github.run_id }}
+          path: ${{ runner.temp }}/micro-value-shadow/*.json
+          retention-days: 90
+          if-no-files-found: ignore
