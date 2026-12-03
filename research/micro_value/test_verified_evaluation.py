@@ -1,0 +1,59 @@
+import hashlib
+import io
+import json
+import unittest
+import zipfile
+from datetime import timedelta
+import test_shadow
+from shadow import predict,digest
+from verified_evaluation import authenticated_plans,PRODUCER,BRANCH,REPO_ID
+
+SHA="a"*40
+
+class VerifiedEvaluationTest(unittest.TestCase):
+    def setUp(self):
+        f=test_shadow.ShadowTest()
+        f.setUp()
+        self.plan=predict(f.s,f.q,f.history,f.now)
+        self.plan["payload_sha256"]=digest(self.plan)
+        self.run={"id":456,"head_sha":SHA,"head_branch":BRANCH,"path":PRODUCER,"conclusion":"success",
+                  "repository":{"id":REPO_ID},"head_repository":{"id":REPO_ID}}
+        b=io.BytesIO()
+        with zipfile.ZipFile(b,"w") as z:
+            z.writestr(f.rid+".json",json.dumps(self.plan))
+        self.archive=b.getvalue()
+        self.meta={"id":123,"name":"micro-value-shadow-456","expired":False,
+                   "digest":"sha256:"+hashlib.sha256(self.archive).hexdigest(),
+                   "created_at":(f.now+timedelta(seconds=10)).isoformat(),
+                   "workflow_run":{"id":456,"repository_id":REPO_ID,"head_repository_id":REPO_ID,"head_branch":BRANCH,"head_sha":SHA}}
+    def request(self,path,**kwargs):
+        if path.startswith("actions/runs?"):
+            return [{"workflow_runs":[self.run]}]
+        if path=="actions/runs/456/artifacts?per_page=100":
+            return [{"artifacts":[self.meta]}]
+        if path=="actions/artifacts/123/zip":
+            return self.archive
+        raise AssertionError(path)
+    def test_authenticated(self):
+        plans,failures=authenticated_plans({SHA},self.request)
+        self.assertEqual(len(plans),1)
+        self.assertFalse(failures)
+    def test_unknown_workflow(self):
+        self.run["path"]=".github/workflows/untrusted.yml"
+        plans,_=authenticated_plans({SHA},self.request)
+        self.assertFalse(plans)
+    def test_late_archive(self):
+        self.meta["created_at"]="2026-12-04T10:00:00+00:00"
+        plans,failures=authenticated_plans({SHA},self.request)
+        self.assertFalse(plans)
+        self.assertEqual(failures["late_publication"],1)
+    def test_wrong_hash(self):
+        self.archive+=b"x"
+        plans,failures=authenticated_plans({SHA},self.request)
+        self.assertFalse(plans)
+        self.assertEqual(failures["artifact_digest"],1)
+    def test_empty_allowlist(self):
+        with self.assertRaisesRegex(ValueError,"invalid_commit_allowlist"):
+            authenticated_plans(set(),self.request)
+if __name__=="__main__":
+    unittest.main()
