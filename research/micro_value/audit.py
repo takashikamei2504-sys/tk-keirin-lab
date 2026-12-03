@@ -31,6 +31,7 @@ def collect(root):
     predictions = base / "mrt_research/micro_forward/snapshots"
     results = base / "mrt_teacher/results"
     exclusions, rows = Counter(), []
+    daily_cache = {}
     for path in sorted(predictions.glob("*.json")):
         try:
             s = read(path)
@@ -41,21 +42,42 @@ def collect(root):
                 raise ValueError("not_frozen")
             if timestamp(s["generated_at"]) > timestamp(s["sales_close_at"]) - timedelta(minutes=10):
                 raise ValueError("after_decision")
-            rp = results / path.name
-            if not rp.is_file():
-                raise ValueError("missing_result")
-            f = read(rp)
+            day = rid[:4] + "-" + rid[4:6] + "-" + rid[6:8]
+            if day not in daily_cache:
+                dp = base / "mrt" / day / "results.json"
+                daily_cache[day] = {}
+                if dp.is_file():
+                    payload = read(dp)
+                    if payload.get("schema") != "tk-mrt-results/v1" or payload.get("date") != day:
+                        raise ValueError("invalid_daily_schema")
+                    for item in payload["results"]:
+                        key = str(item["race_id"])
+                        if key in daily_cache[day]:
+                            raise ValueError("duplicate_daily_result")
+                        daily_cache[day][key] = item
+            f = daily_cache[day].get(rid)
+            source = "daily"
+            if f is None:
+                rp = results / path.name
+                if not rp.is_file():
+                    raise ValueError("missing_result")
+                f = read(rp)
+                source = "teacher"
             if str(f["race_id"]) != rid or f.get("status") != "final":
                 raise ValueError("not_final_or_id")
             if roster(s["roster"]) != roster(f["roster"]):
                 raise ValueError("roster_mismatch")
             wins = set()
-            for p in f["payment_rows"]:
-                if p[0] == "３連単":
-                    cars = tuple(map(int, re.findall(r"\d+", str(p[1]))))
-                    if len(cars) != 3 or len(set(cars)) != 3:
-                        raise ValueError("invalid_result")
-                    wins.add(cars)
+            combos = list(f["payouts"]) if source == "daily" else [p[1] for p in f["payment_rows"] if p[0] == "３連単"]
+            for combo in combos:
+                if not re.fullmatch(r"[1-9][>\\-][1-9][>\\-][1-9]", str(combo)):
+                    raise ValueError("invalid_result")
+                cars = tuple(map(int, re.findall(r"\d+", str(combo))))
+                if len(set(cars)) != 3 or not all(str(c) in s["roster"] for c in cars):
+                    raise ValueError("invalid_result")
+                if source == "daily" and [f["ranks"].get(str(c)) for c in cars] != [1, 2, 3]:
+                    raise ValueError("rank_payout_mismatch")
+                wins.add(cars)
             if len(wins) != 1:
                 raise ValueError("missing_or_multiple_trifecta")
             tickets = s["methods"]["A_original"]
@@ -73,7 +95,8 @@ def collect(root):
                 raise ValueError("empty_candidates")
             selected.sort(key=lambda x: -x["score"])
             rows.append({"race_id": rid, "date": rid[:8],
-                         "result_observed_at": max(timestamp(f["first_observed_at"]), timestamp(f["checked_at"])).isoformat(),
+                         "result_source": source,
+                         "result_observed_at": max(timestamp(f.get("first_observed_at", f["checked_at"])), timestamp(f["checked_at"])).isoformat(),
                          "field_size": s.get("field_size"),
                          "race_class": s.get("race_class"),
                          "protocol": [s.get("protocol_id"), s.get("model_sha256"), s.get("engine_sha256")],
@@ -94,6 +117,7 @@ def summarize(races):
                      "observed_rate": h/n if n else None})
     return {"races": len(races), "tickets": len(tickets),
             "hit_races": sum(any(x["hit"] for x in r["tickets"]) for r in races),
+            "result_sources": dict(Counter(r["result_source"] for r in races)),
             "bins": bins}
 
 def walk_forward(races):
