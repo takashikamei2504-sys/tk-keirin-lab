@@ -99,9 +99,24 @@ def evaluate(root,plans,failures):
             rows.append(settle(plan,cache[day][rid],receipt))
         except (ValueError,KeyError,TypeError,OSError) as e:
             failures[str(e) if type(e) is ValueError else type(e).__name__]+=1
+    def paper_summary(rs):
+        output={}
+        for model in ("value_fusion","two_stage_fusion"):
+            vals=[r["paper"][model] for r in rs if model in r.get("paper",{})]
+            if not vals:
+                continue
+            stake=sum(x["stake_yen"] for x in vals)
+            pay=sum(x["payout_yen"] for x in vals)
+            peak=max(vals,key=lambda x:x["payout_yen"])
+            reduced_stake=stake-peak["stake_yen"]
+            output[model]={"eligible_races":len(vals),"purchased_races":sum(x["stake_yen"]>0 for x in vals),
+                           "hit_races":sum(x["hit"] for x in vals),"stake_yen":stake,"payout_yen":pay,
+                           "net_yen":pay-stake,"roi_percent":100*pay/stake if stake else None,
+                           "roi_excluding_largest_payout_race_percent":100*(pay-peak["payout_yen"])/reduced_stake if reduced_stake>0 else None}
+        return output
     def summary(rs):
         n=len(rs)
-        return {"races":n,"outside_hits":sum(r["outside_hit"] for r in rs),
+        return {"races":n,"outside_hits":sum(r["outside_hit"] for r in rs),"paper":paper_summary(rs),
                 "metrics":{m:{k:sum(r["metrics"][m][k] for r in rs)/n for k in ("log_loss","brier")} for m in MODELS} if n else {}}
     return {"paper_only":True,"automatic_promotion":False,"authenticated_publications":len(plans),
             "total":summary(rows),"exclusions":dict(failures),
