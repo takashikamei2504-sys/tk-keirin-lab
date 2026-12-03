@@ -19,8 +19,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: takashikamei2504-sys/tk-keirin-lab
-      RELEASE_REF: research/micro-value-shadow-v1
-      RELEASE_SHA: 6f2c639accacdd270a685355910a9473ae651c3c
+      RELEASE_REF: research/micro-value-shadow-v2
+      RELEASE_SHA: 99c0ac8230e3fb2a111abb2d6ca786a559093e97
     steps:
       - name: Verify exact approved release and dispatch research only
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '*/5 23,0-14 * * *'
