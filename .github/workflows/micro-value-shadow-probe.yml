@@ -46,6 +46,8 @@ jobs:
               raise ValueError('archive_too_large')
           print('live_archive_day', day, 'restored_files', restore(raw, Path('.'), day))
           PY
+      - name: Audit capture windows
+        run: python research-code/research/micro_value/check_schedule.py --root source-data
       - name: Generate only within pre-close capture window
         run: python research-code/research/micro_value/shadow.py --root source-data --output "$RUNNER_TEMP/micro-value-shadow"
       - uses: actions/upload-artifact@v4
