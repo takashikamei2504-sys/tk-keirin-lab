@@ -9,7 +9,7 @@ import json
 import math
 import re
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 BINS = (0.0, 0.025, 0.05, 0.10, float("inf"))
@@ -73,6 +73,7 @@ def collect(root):
                 raise ValueError("empty_candidates")
             selected.sort(key=lambda x: -x["score"])
             rows.append({"race_id": rid, "date": rid[:8],
+                         "result_observed_at": max(timestamp(f["first_observed_at"]), timestamp(f["checked_at"])).isoformat(),
                          "field_size": s.get("field_size"),
                          "race_class": s.get("race_class"),
                          "protocol": [s.get("protocol_id"), s.get("model_sha256"), s.get("engine_sha256")],
@@ -100,7 +101,8 @@ def walk_forward(races):
     days = sorted({r["date"] for r in races})
     reports = []
     for day in days:
-        train = [r for r in races if r["date"] < day]
+        cutoff = datetime.strptime(day, "%Y%m%d").replace(tzinfo=timezone(timedelta(hours=9)))
+        train = [r for r in races if r["date"] < day and timestamp(r["result_observed_at"]) < cutoff]
         test = [r for r in races if r["date"] == day]
         if len(train) < 100 or len({r["date"] for r in train}) < 3:
             reports.append({"date": day, "state": "insufficient_training", "train_races": len(train)})
