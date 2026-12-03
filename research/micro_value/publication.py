@@ -13,7 +13,7 @@ from audit import timestamp
 from shadow import digest,VERSION
 
 BRANCH="research/micro-value-calibration"
-ALLOWED_BRANCHES=(BRANCH,"research/micro-value-shadow-v1")
+ALLOWED_BRANCHES=(BRANCH,"research/micro-value-shadow-v1","research/micro-value-shadow-v2")
 REPO_ID=1440780076
 
 def verify_archive(metadata,archive,plan,allowed_commits):
