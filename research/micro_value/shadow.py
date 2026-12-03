@@ -90,7 +90,7 @@ def predict(s,q,history,now):
     if any(not 0<=p<=1 for p in outside.values()):
         raise ValueError("invalid_distribution")
     return {"schema":VERSION,"paper_only":True,"race_id":rid,"generated_at":now.isoformat(),
-            "decision_cutoff":cutoff.isoformat(),"quote_sha256":digest(q),"snapshot_sha256":digest(s),
+            "decision_cutoff":cutoff.isoformat(),"paper_protocol":"micro-value-paper-v1","quote_sha256":digest(q),"snapshot_sha256":digest(s),
             "identity_sha256":s["identity_sha256"],"roster":s["roster"],"protocol":protocol(s),
             "training_races":len(train),"training_days":len({r["date"] for r in train}),
             "training_sha256":digest(train),"bin_probabilities":probs,"candidates":records,
