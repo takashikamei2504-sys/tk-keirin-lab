@@ -1,12 +1,12 @@
 import unittest
 from datetime import timedelta
-from test_shadow import ShadowTest
+import test_shadow
 from shadow import predict,digest
 from settle import settle
 
 class SettlementTest(unittest.TestCase):
     def setUp(self):
-        fixture=ShadowTest()
+        fixture=test_shadow.ShadowTest()
         fixture.setUp()
         self.plan=predict(fixture.s,fixture.q,fixture.history,fixture.now)
         self.plan["payload_sha256"]=digest(self.plan)
@@ -37,6 +37,20 @@ class SettlementTest(unittest.TestCase):
     def test_ambiguous(self):
         self.result["payouts"]["2-1-3"]=1000
         with self.assertRaisesRegex(ValueError,"ambiguous_result"):
+            settle(self.plan,self.result,self.receipt)
+    def test_paper_settlement(self):
+        r=settle(self.plan,self.result,self.receipt)
+        self.assertEqual(set(r["paper"]),{"value_fusion","two_stage_fusion"})
+        for model,record in r["paper"].items():
+            expected=[x for x in self.plan["candidates"] if x[model]*x["quoted_odds"]>=1.2]
+            self.assertEqual(record["stake_yen"],100*len(expected))
+            self.assertEqual(record["payout_yen"],1000 if any(x["cars"]=="1-2-3" for x in expected) else 0)
+    def test_invalid_paper_quote(self):
+        self.plan["candidates"][0]["quoted_odds"]=0
+        del self.plan["payload_sha256"]
+        self.plan["payload_sha256"]=digest(self.plan)
+        self.receipt["payload_sha256"]=self.plan["payload_sha256"]
+        with self.assertRaisesRegex(ValueError,"invalid_paper_quote"):
             settle(self.plan,self.result,self.receipt)
     def test_wrong_rider(self):
         self.result["roster"]=dict(self.result["roster"],**{"1":"wrong"})
