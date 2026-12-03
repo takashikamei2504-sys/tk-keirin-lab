@@ -1,0 +1,33 @@
+name: Micro Value research scheduler
+on:
+  schedule:
+    - cron: '*/5 23,0-14 * * *'
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: micro-value-research-scheduler
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    # Schedules execute only after explicit integration into the default branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: takashikamei2504-sys/tk-keirin-lab
+      RELEASE_REF: research/micro-value-shadow-v1
+      RELEASE_SHA: 6f2c639accacdd270a685355910a9473ae651c3c
+    steps:
+      - name: Verify exact approved release and dispatch research only
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '*/5 23,0-14 * * *'
+        run: |
+          actual="$(gh api "repos/$GH_REPO/git/ref/heads/$RELEASE_REF" --jq .object.sha)"
+          test "$actual" = "$RELEASE_SHA"
+          gh workflow run micro-value-shadow-probe.yml --repo "$GH_REPO" --ref "$RELEASE_REF"
+      - name: Dispatch read-only independent evaluation
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 * * * *'
+        run: gh workflow run micro-value-verified-evaluation.yml --repo "$GH_REPO" --ref research/micro-value-calibration
