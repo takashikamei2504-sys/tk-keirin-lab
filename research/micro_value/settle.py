@@ -60,7 +60,22 @@ def settle(plan,result,evidence=None):
             raise ValueError("invalid_distribution")
         metrics[model]={"log_loss":-math.log(max(1e-15,probs[outcomes.index(1)])),
                         "brier":sum((p-y)**2 for p,y in zip(probs,outcomes))}
-    return {"race_id":plan["race_id"],"date":plan["race_id"][:8],"outside_hit":winning not in keys,
+    # Fixed paper-only evaluation protocol; no purchase output or real wagers.
+    # Policy chosen in advance for the new version, not from holdout outcomes.
+    paper = {}
+    if plan.get("paper_protocol") == "micro-value-paper-v1":
+        for model in ("value_fusion","two_stage_fusion"):
+            selected=[]
+            for x in candidates:
+                quote=x.get("quoted_odds")
+                if type(quote) not in (int,float) or not math.isfinite(quote) or not 1<=quote<=1e8:
+                    raise ValueError("invalid_paper_quote")
+                if x[model]*quote>=1.2:
+                    selected.append(x["cars"])
+            stake=100*len(selected)
+            paid=payout if winning in selected else 0
+            paper[model]={"stake_yen":stake,"payout_yen":paid,"net_yen":paid-stake,"hit":paid>0}
+    return {"paper":paper,"race_id":plan["race_id"],"date":plan["race_id"][:8],"outside_hit":winning not in keys,
             "plan_sha256":plan["payload_sha256"],"result_sha256":digest(result),
             "publication_time":evidence["published_at"],"metrics":metrics}
 
