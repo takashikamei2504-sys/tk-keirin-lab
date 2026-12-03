@@ -158,11 +158,16 @@ def market_audit(root, races):
     base = root / "data/mrt_odds"
     evaluation = read(base / "A_evaluation/latest.json")
     index = {r["race_id"]: r for r in races}
-    records, exclusions = [], Counter()
+    records, exclusions, excluded_races, seen_races = [], Counter(), [], set()
     for trial in evaluation["trials"].values():
         for row in trial["rows"]:
             rid = row["race_id"]
             try:
+                if rid in seen_races:
+                    raise ValueError("duplicate_evaluation_race")
+                seen_races.add(rid)
+                if rid not in index:
+                    raise ValueError("race_excluded_from_calibration")
                 race = index[rid]
                 day = row["date"]
                 snapshot = read(root / "data/mrt_research/micro_forward/snapshots" / (rid+".json"))
@@ -196,17 +201,51 @@ def market_audit(root, races):
                     raise ValueError("insufficient_training")
                 bins = summarize(train)["bins"]
                 probs = [(b["hits"]+1)/(b["tickets"]+2) for b in bins]
+                # Compare full-race probability distributions, including the
+                # residual "outside original candidates" class. No bets.
+                candidate_records = []
                 for x in race["tickets"]:
                     i = next(i for i,(lo,hi) in enumerate(zip(BINS,BINS[1:])) if lo<=x["score"]<hi)
                     m = inv[x["cars"]]/norm
                     p = probs[i]
-                    records.append({"race_id":rid,"date":day,"y":x["hit"],"market":m,"calibrated":p,"blend_50":(p+m)/2,"raw_score":min(1-1e-9,max(1e-9,x["score"]))})
+                    candidate_records.append({"race_id":rid,"date":day,"y":x["hit"],"market":m,"calibrated":p,"blend_50":(p+m)/2,"raw_score":min(1-1e-9,max(1e-9,x["score"]))})
+                m_mass = sum(x["market"] for x in candidate_records)
+                p_mass = sum(x["calibrated"] for x in candidate_records)
+                raw_mass = sum(x["raw_score"] for x in candidate_records)
+                p_scale = max(1.0,p_mass/(1-1e-6))
+                raw_scale = max(1.0,raw_mass/(1-1e-6))
+                for x in candidate_records:
+                    x["coherent_value"] = x["calibrated"]/p_scale
+                    x["coherent_raw"] = x["raw_score"]/raw_scale
+                    x["coherent_fusion"] = (x["market"]+x["coherent_value"])/2
+                    x["raw_fusion"] = (x["market"]+x["coherent_raw"])/2
+                residual = {"race_id":rid,"date":day,"y":1-sum(x["y"] for x in candidate_records),
+                            "market":1-m_mass,"coherent_value":1-p_mass/p_scale,"coherent_raw":1-raw_mass/raw_scale}
+                residual["coherent_fusion"]=(residual["market"]+residual["coherent_value"])/2
+                residual["raw_fusion"]=(residual["market"]+residual["coherent_raw"])/2
+                for x in candidate_records:
+                    x["outside"] = False
+                residual["outside"] = True
+                records.extend(candidate_records+[residual])
             except (KeyError,ValueError,TypeError,OSError) as e:
-                exclusions[str(e) if isinstance(e,ValueError) else type(e).__name__] += 1
+                reason = str(e) if isinstance(e,ValueError) else type(e).__name__
+                exclusions[reason] += 1
+                excluded_races.append({"race_id":rid,"reason":reason})
     def report(rs):
+        rs=[r for r in rs if not r["outside"]]
         n=len(rs)
         return {"races":len({r["race_id"] for r in rs}),"tickets":n,"metrics":{k:{"brier":sum((r["y"]-r[k])**2 for r in rs)/n,"log_loss":-sum(r["y"]*math.log(r[k])+(1-r["y"])*math.log1p(-r[k]) for r in rs)/n} for k in ("market","calibrated","blend_50","raw_score")} if n else {}}
-    return {"candidate_only":True,"exclusions":dict(exclusions),"total":report(records),"by_date":{d:report([r for r in records if r["date"]==d]) for d in sorted({r["date"] for r in records})}}
+    def race_report(rs):
+        n = len({r["race_id"] for r in rs})
+        metrics = {}
+        if n:
+            for k in ("market","coherent_value","coherent_raw","coherent_fusion","raw_fusion"):
+                metrics[k] = {"multiclass_brier":sum((r["y"]-r[k])**2 for r in rs)/n,
+                              "race_log_loss":-sum(math.log(max(1e-15,r[k])) for r in rs if r["y"])/n}
+        return {"races":n,"metrics":metrics}
+    dates=sorted({r["date"] for r in records})
+    return {"candidate_only":True,"exclusions":dict(exclusions),"excluded_races":excluded_races,"total":report(records),"by_date":{d:report([r for r in records if r["date"]==d]) for d in dates},
+            "race_distribution_audit":{"outside_candidates_class":True,"total":race_report(records),"by_date":{d:race_report([r for r in records if r["date"]==d]) for d in dates}}}
 
 def main():
     p=argparse.ArgumentParser()
