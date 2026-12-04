@@ -35,6 +35,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python research-code/research/micro_value/verified_evaluation.py --root source-data --out "$RUNNER_TEMP/micro-value-evaluation.json" --allowed-commit 99c0ac8230e3fb2a111abb2d6ca786a559093e97 --live-results
+      - name: Write evaluation status to job summary
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          d = json.loads((Path(os.environ['RUNNER_TEMP'])/'micro-value-evaluation.json').read_text())
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              print('## Micro Value — independent research', file=f)
+              print('Authenticated publications:', d['authenticated_publications'], file=f)
+              print('Settled races:', d['total']['races'], file=f)
+              print('Pending / excluded:', json.dumps(d['exclusions'],ensure_ascii=False), file=f)
+              print('Paper only; no automatic promotion.', file=f)
+          PY
       - name: Render read-only mobile report
         run: python research-code/research/micro_value/render_report.py --report "$RUNNER_TEMP/micro-value-evaluation.json" --out "$RUNNER_TEMP/micro-value-report.html"
       - uses: actions/upload-artifact@v4
