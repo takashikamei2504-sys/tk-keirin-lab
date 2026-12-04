@@ -107,6 +107,26 @@ class VerifiedEvaluationTest(unittest.TestCase):
             r=evaluate(Path(tmp),plans,failures,lambda day:None,lambda root,plan:result)
         self.assertEqual(r["total"]["races"],0)
         self.assertEqual(r["exclusions"]["result_identity"],1)
+    def test_public_race_details(self):
+        plans,failures=authenticated_plans({SHA},self.request)
+        with TemporaryDirectory() as tmp:
+            r=evaluate(Path(tmp),plans,failures,lambda day:self.live_fixture())
+        detail=r["race_details"][0]
+        self.assertEqual(detail["status"],"settled")
+        self.assertEqual(detail["winning"],"1-2-3")
+        self.assertEqual(detail["payout_yen"],1000)
+        self.assertEqual(detail["paper"],r["rows"][0]["paper"])
+        self.assertNotIn("roster",detail)
+        self.assertNotIn("raw_score",detail["candidates"][0])
+        self.assertEqual(len(detail["candidates"]),len(self.plan["candidates"]))
+    def test_public_pending_does_not_guess_result(self):
+        plans,failures=authenticated_plans({SHA},self.request)
+        with TemporaryDirectory() as tmp:
+            r=evaluate(Path(tmp),plans,failures)
+        detail=r["race_details"][0]
+        self.assertEqual(detail["status"],"pending")
+        self.assertNotIn("winning",detail)
+        self.assertNotIn("paper",detail)
     def test_empty_allowlist(self):
         with self.assertRaisesRegex(ValueError,"invalid_commit_allowlist"):
             authenticated_plans(set(),self.request)
