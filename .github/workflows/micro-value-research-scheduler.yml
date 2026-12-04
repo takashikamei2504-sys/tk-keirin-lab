@@ -22,12 +22,27 @@ jobs:
       RELEASE_REF: research/micro-value-shadow-v2
       RELEASE_SHA: 99c0ac8230e3fb2a111abb2d6ca786a559093e97
     steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '*/5 23,0-14 * * *'
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            research/micro_value
+            data/mrt_research/micro_forward/snapshots
       - name: Verify exact approved release and dispatch research only
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '*/5 23,0-14 * * *'
         run: |
           actual="$(gh api "repos/$GH_REPO/git/ref/heads/$RELEASE_REF" --jq .object.sha)"
           test "$actual" = "$RELEASE_SHA"
-          gh workflow run micro-value-shadow-probe.yml --repo "$GH_REPO" --ref "$RELEASE_REF"
+          due="$(python3 research/micro_value/check_schedule.py --root . --dispatch)"
+          if [ "$due" = true ]; then
+            gh workflow run micro-value-shadow-probe.yml --repo "$GH_REPO" --ref "$RELEASE_REF"
+          elif [ "$due" = false ]; then
+            echo 'No capture window currently due; skipping producer dispatch.'
+          else
+            exit 1
+          fi
       - name: Dispatch read-only independent evaluation
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 * * * *'
         run: gh workflow run micro-value-verified-evaluation.yml --repo "$GH_REPO" --ref research/micro-value-calibration
