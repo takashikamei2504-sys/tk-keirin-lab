@@ -11,7 +11,7 @@ select{font:inherit;max-width:100%;min-width:0;width:100%;padding:10px;border:1p
 <div class="filters"><label>開催日<select id="race-date" disabled><option>取得待ち</option></select></label><label>競輪場<select id="race-venue" disabled><option>取得待ち</option></select></label><label>レース<select id="race-number" disabled><option>取得待ち</option></select></label></div>
 <p id="race-status" role="status">レース別データの取得待ち</p>
 <div id="race-detail" hidden><p id="race-meta"></p><p id="race-result"></p>
-<h2>モデル別の保存候補・仮想評価</h2><p class="race-note">EV 1.2以上は事前固定の仮想集計条件。オッズは保存時点の値です。</p>
+<h2>モデル別の保存候補・仮想評価</h2><p class="race-note">EV 1.2以上は事前固定の仮想集計条件。オッズは保存時点の値です。</p><div id="race-selection" class="grid"><div><small>VALUE FUSION・仮想買い目</small><p id="value-selection"></p></div><div><small>TWO-STAGE・仮想買い目</small><p id="two-stage-selection"></p></div></div>
 <div class="scroll"><table><thead><tr><th>三連単</th><th>保存オッズ</th><th>VALUE<br>確率</th><th>VALUE<br>EV</th><th>2-STAGE<br>確率</th><th>2-STAGE<br>EV</th></tr></thead><tbody id="race-candidates"></tbody></table></div>
 <p id="race-outside" class="race-note"></p>
 <h2>同一レースの仮想実績比較</h2><div class="scroll"><table><thead><tr><th>モデル</th><th>仮想額</th><th>払戻</th><th>収支</th></tr></thead><tbody id="race-paper"></tbody></table></div><p class="race-note">従来Microは元の資金配分、Value系は研究用100円単位。金額条件が異なります。元の事前スナップショットを照合できない場合は比較対象外です。</p>
@@ -38,6 +38,10 @@ function showRace(){
  $("race-meta").textContent="保存認証："+jst(r.published_at)+" JST ／ オッズ公開："+jst(r.quote_published_at)+" JST ／ 学習："+num(r.training_races,0,"R");
  $("race-result").textContent=r.status==="settled"?"確定三連単："+r.winning+" ／ 100円払戻："+num(r.payout_yen,0,"円"):"確定着順・払戻は未確認";
  rows("race-candidates",r.candidates.map(c=>[c.cars+(r.winning===c.cars?" 的中":""),num(c.quoted_odds,1,"倍"),pct(c.value_fusion),num(c.value_fusion*c.quoted_odds,2)+(c.value_fusion*c.quoted_odds>=1.2?" *":""),pct(c.two_stage_fusion),num(c.two_stage_fusion*c.quoted_odds,2)+(c.two_stage_fusion*c.quoted_odds>=1.2?" *":"")]));
+ for(const [model,id] of [["value_fusion","value-selection"],["two_stage_fusion","two-stage-selection"]]){
+  const tickets=r.paper_protocol==="micro-value-paper-v1"?r.candidates.filter(c=>c[model]*c.quoted_odds>=1.2):null;
+  $(id).textContent=tickets===null?"仮想評価条件未確認":tickets.length?tickets.map(c=>c.cars).join("、")+"（"+tickets.length+"点・仮想"+num(tickets.length*100,0,"円")+"）":"該当なし";
+ }
  $("race-outside").textContent="* 仮想集計条件該当。候補外の推定確率：VALUE "+pct(r.outside?.value_fusion)+" / 2-STAGE "+pct(r.outside?.two_stage_fusion);
  rows("race-paper",[["従来Micro",r.original_micro],["VALUE FUSION",r.paper?.value_fusion],["TWO-STAGE",r.paper?.two_stage_fusion]].map(([name,v])=>[name,num(v?.stake_yen,0,"円"),num(v?.payout_yen,0,"円"),num(v?.net_yen,0,"円")]));
 }
