@@ -94,7 +94,11 @@ def reference(html,fid,date,measured):
  name=re.search(r'id="hide_yosoka_name"\s+value="([^"]+)"',html)
  if not author or author[1]!='634' or not name or name[1]!='Mr.Tの競輪眼':raise ValueError('Expert identity mismatch')
  d=dt.datetime.strptime(date,'%Y%m%d');title=re.search(r'<title>(.*?)</title>',html,re.S)
- if not title or d.strftime('%Y年%m月%d日') not in plain(title[1]) or 'Mr.Tの競輪眼' not in plain(title[1]):raise ValueError('Forecast date/title mismatch')
+ title_text=plain(title[1]) if title else ''
+ dates=re.findall(r'(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日',title_text)
+ try: title_dates=[dt.date(*map(int,parts)) for parts in dates]
+ except ValueError:raise ValueError('Forecast date/title mismatch')
+ if title_dates!=[d.date()] or 'Mr.Tの競輪眼' not in title_text:raise ValueError('Forecast date/title mismatch')
  ids=set(re.findall(r'race_id=('+date+r'\d{4})',html))
  if ids!={measured['race_id']}:raise ValueError('Forecast race ambiguous or mismatched')
  if measured['status']!='final':raise ValueError('Measured result not final')
