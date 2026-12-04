@@ -61,6 +61,14 @@ class TeacherDaily(unittest.TestCase):
  def test_public_reference_contract(self):
   m=measured_result(result_html(),RID);r=reference(detail_html(),FID,'20261122',m)
   self.assertEqual(r['labels']['teacher_payout'],7500);self.assertEqual(r['labels']['charged_stake'],1000);self.assertEqual(r['labels']['back'],[1]);self.assertTrue(r['labels']['events']);self.assertFalse(r['allowed_as_current_race_input']);self.assertNotIn('explanation',r);self.assertEqual(r['explanation_chars'],len('選手1（1番車）が先行した場合、選手2（2番車）が差す。'))
+ def test_unpadded_and_padded_japanese_dates_preserve_identity_checks(self):
+  rid='202612034201';m=measured_result(result_html(rid),rid)
+  for date_text in ['2026年12月3日','2026年12月03日']:
+   h=detail_html().replace(RID,rid).replace('2026年11月22日',date_text)
+   self.assertEqual(reference(h,FID,'20261203',m)['date'],'20261203')
+  for date_text in ['2026年12月2日','2026年11月3日','2026年12月32日','2026年12月3日 2026年12月4日']:
+   h=detail_html().replace(RID,rid).replace('2026年11月22日',date_text)
+   with self.assertRaisesRegex(ValueError,'Forecast date/title mismatch'):reference(h,FID,'20261203',m)
  def test_refund_is_not_double_counted_as_payout(self):
   h=detail_html().replace('<tr><th>合計</th>','<tr><th>3連単通常</th><td>1&gt;2&gt;5 200円</td></tr><tr><th>合計</th>').replace('<tr><td>5</td><td></td><td>5</td>','<tr><td>欠</td><td></td><td>5</td>')
   result=result_html().replace('5着','欠');r=reference(h,FID,'20261122',measured_result(result,RID));self.assertEqual(r['labels']['refund'],200);self.assertEqual(r['labels']['gross_stake'],1200);self.assertEqual(r['labels']['charged_stake'],1000);self.assertEqual(r['labels']['teacher_payout'],7500)
