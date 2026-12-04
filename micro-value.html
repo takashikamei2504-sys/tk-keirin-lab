@@ -2,10 +2,21 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Micro Value | TK KEIRIN LAB</title>
 <style>
 :root{color-scheme:light dark;font:15px system-ui;background:Canvas;color:CanvasText}body{max-width:760px;margin:auto;padding:22px 16px 48px}h1{font-size:28px;margin:8px 0}h2{font-size:18px;margin-top:26px}p{line-height:1.6}small{opacity:.75}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid div{padding:14px;border:1px solid #8886;border-radius:12px}.grid strong{display:block;font-size:28px;font-variant-numeric:tabular-nums}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 6px;text-align:right;border-bottom:1px solid #8885;white-space:nowrap}th:first-child{text-align:left}.scroll{overflow:auto}button{font:inherit;padding:9px 14px;border:1px solid #8888;border-radius:8px;background:Canvas;color:CanvasText}a{color:inherit}footer{margin-top:28px;font-size:12px;opacity:.8}
+select{font:inherit;max-width:100%;min-width:0;width:100%;padding:10px;border:1px solid #8888;border-radius:8px;background:Canvas;color:CanvasText}.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}.filters label:first-child{grid-column:1/-1}.filters label{min-width:0;font-size:13px}.filters label select{margin-top:4px}#race-meta{font-size:13px;overflow-wrap:anywhere}.race-note{font-size:13px;opacity:.8}.selected-mark{font-weight:bold}#race-section{scroll-margin-top:10px}
 </style></head><body>
 <small>TK KEIRIN LAB / RESEARCH</small><h1>Micro Value</h1><p>独立シャドウ検証・読み取り専用</p>
 <p id="status" role="status">集計データ取得中</p><button id="refresh">更新</button>
-<h2>独立実績</h2><div class="grid"><div><small>認証済み予測</small><strong id="published">未集計</strong></div><div><small>確定結果照合</small><strong id="settled">未集計</strong></div></div>
+<p><a href="mrt-micro.html">従来のMicroへ戻る</a> · <a href="#summary">累積成績へ</a></p>
+<section id="race-section"><h2>レース別保存予測</h2><p class="race-note">事前に外部保存・認証された研究記録だけを表示します。未保存のレースは表示しません。仮想評価であり、購入指示ではありません。</p>
+<div class="filters"><label>開催日<select id="race-date" disabled><option>取得待ち</option></select></label><label>競輪場<select id="race-venue" disabled><option>取得待ち</option></select></label><label>レース<select id="race-number" disabled><option>取得待ち</option></select></label></div>
+<p id="race-status" role="status">レース別データの取得待ち</p>
+<div id="race-detail" hidden><p id="race-meta"></p><p id="race-result"></p>
+<h2>モデル別の保存候補・仮想評価</h2><p class="race-note">EV 1.2以上は事前固定の仮想集計条件。オッズは保存時点の値です。</p>
+<div class="scroll"><table><thead><tr><th>三連単</th><th>保存オッズ</th><th>VALUE<br>確率</th><th>VALUE<br>EV</th><th>2-STAGE<br>確率</th><th>2-STAGE<br>EV</th></tr></thead><tbody id="race-candidates"></tbody></table></div>
+<p id="race-outside" class="race-note"></p>
+<h2>同一レースの仮想実績比較</h2><div class="scroll"><table><thead><tr><th>モデル</th><th>仮想額</th><th>払戻</th><th>収支</th></tr></thead><tbody id="race-paper"></tbody></table></div><p class="race-note">従来Microは元の資金配分、Value系は研究用100円単位。金額条件が異なります。元の事前スナップショットを照合できない場合は比較対象外です。</p>
+</div></section>
+<h2 id="summary">独立実績</h2><div class="grid"><div><small>認証済み予測</small><strong id="published">未集計</strong></div><div><small>確定結果照合</small><strong id="settled">未集計</strong></div></div>
 <h2>確率精度</h2><div class="scroll"><table><thead><tr><th>モデル</th><th>Log Loss</th><th>Brier</th></tr></thead><tbody id="metrics"></tbody></table></div>
 <h2>仮想実績</h2><div class="scroll"><table><thead><tr><th>モデル</th><th>対象R</th><th>回収率</th><th>収支</th></tr></thead><tbody id="paper"></tbody></table></div>
 <h2>日別成績</h2><div class="scroll"><table><thead><tr><th>日付</th><th>照合R</th><th>VALUE LL</th><th>市場 LL</th></tr></thead><tbody id="daily"></tbody></table></div>
@@ -16,8 +27,46 @@ const $=id=>document.getElementById(id),base="https://raw.githubusercontent.com/
 const num=(v,n=0,s="")=>typeof v==="number"&&Number.isFinite(v)?v.toLocaleString("ja-JP",{minimumFractionDigits:n,maximumFractionDigits:n})+s:"未集計";
 let busy=false, last=null;
 function rows(id,data){const b=$(id);b.replaceChildren();for(const record of data){const tr=document.createElement("tr");record.forEach((v,i)=>{const cell=document.createElement(i===0?"th":"td");cell.textContent=v;tr.append(cell)});b.append(tr)}}
+const venueNames={"11":"函館","12":"青森","13":"いわき平","21":"弥彦","22":"前橋","23":"取手","24":"宇都宮","25":"大宮","26":"西武園","27":"京王閣","28":"立川","31":"松戸","32":"千葉","33":"花月園","34":"川崎","35":"平塚","36":"小田原","37":"伊東温泉","38":"静岡","41":"一宮","42":"名古屋","43":"岐阜","44":"大垣","45":"豊橋","46":"富山","47":"松阪","48":"四日市","51":"福井","52":"奈良","53":"京都向日町","54":"和歌山","55":"岸和田","61":"玉野","62":"広島","63":"防府","71":"高松","72":"小松島","73":"高知","74":"松山","81":"小倉","83":"久留米","84":"武雄","85":"佐世保","86":"別府","87":"熊本"};
+const fmtDate=d=>d.slice(0,4)+"/"+d.slice(4,6)+"/"+d.slice(6,8),pct=v=>num(typeof v==="number"?v*100:null,2,"%"),jst=s=>s?new Date(s).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"}):"不明";
+let dayManifest={},dayRows=[],dayKey="",raceLoad=0;
+function options(id,entries,selected){const el=$(id);el.replaceChildren();for(const [v,label] of entries){const op=document.createElement("option");op.value=v;op.textContent=label;el.append(op)}el.disabled=!entries.length;if(entries.some(x=>x[0]===selected))el.value=selected}
+function showRace(){
+ const r=dayRows.find(x=>x.race_id===$("race-number").value);
+ $("race-detail").hidden=!r;if(!r)return;
+ $("race-status").textContent=r.status==="settled"?"確定結果照合済み":r.status==="excluded"?"集計対象外："+(r.reason||"未確認"):"確定結果待ち";
+ $("race-meta").textContent="保存認証："+jst(r.published_at)+" JST ／ オッズ公開："+jst(r.quote_published_at)+" JST ／ 学習："+num(r.training_races,0,"R");
+ $("race-result").textContent=r.status==="settled"?"確定三連単："+r.winning+" ／ 100円払戻："+num(r.payout_yen,0,"円"):"確定着順・払戻は未確認";
+ rows("race-candidates",r.candidates.map(c=>[c.cars+(r.winning===c.cars?" 的中":""),num(c.quoted_odds,1,"倍"),pct(c.value_fusion),num(c.value_fusion*c.quoted_odds,2)+(c.value_fusion*c.quoted_odds>=1.2?" *":""),pct(c.two_stage_fusion),num(c.two_stage_fusion*c.quoted_odds,2)+(c.two_stage_fusion*c.quoted_odds>=1.2?" *":"")]));
+ $("race-outside").textContent="* 仮想集計条件該当。候補外の推定確率：VALUE "+pct(r.outside?.value_fusion)+" / 2-STAGE "+pct(r.outside?.two_stage_fusion);
+ rows("race-paper",[["従来Micro",r.original_micro],["VALUE FUSION",r.paper?.value_fusion],["TWO-STAGE",r.paper?.two_stage_fusion]].map(([name,v])=>[name,num(v?.stake_yen,0,"円"),num(v?.payout_yen,0,"円"),num(v?.net_yen,0,"円")]));
+}
+function selectVenue(preferred){const venue=$("race-venue").value;options("race-number",dayRows.filter(r=>r.race_id.slice(8,10)===venue).map(r=>[r.race_id,Number(r.race_id.slice(10))+"R"]),preferred);showRace()}
+function selectDayRows(preferred){const venues=[...new Set(dayRows.map(r=>r.race_id.slice(8,10)))].sort();options("race-venue",venues.map(v=>[v,venueNames[v]||"場コード "+v]),preferred?.slice(8,10));selectVenue(preferred)}
+async function loadRaceDay(){
+ const day=$("race-date").value,entry=dayManifest[day],seq=++raceLoad,preferred=$("race-number").value;
+ if(!entry){dayRows=[];dayKey="";options("race-venue",[]);options("race-number",[]);$("race-detail").hidden=true;$("race-status").textContent="認証済みレース記録の公開待ち";return}
+ const key=day+":"+entry.revision;
+ if(dayKey===key&&dayRows.length){showRace();return}
+ $("race-status").textContent="レース別データ取得中";$("race-detail").hidden=true;
+ try{
+  if(!/^\d{8}$/.test(day)||!(/^[a-f0-9]{40}$/.test(entry.revision)))throw Error("invalid_index");
+  const url="https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/"+entry.revision+"/micro-value-races/"+day+".json";
+  const res=await fetch(url,{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);
+  const raw=await res.arrayBuffer();if(raw.byteLength>850000)throw Error("oversize");
+  if(entry.sha256&&globalThis.crypto?.subtle){const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",raw));if([...bytes].map(x=>x.toString(16).padStart(2,"0")).join("")!==entry.sha256)throw Error("integrity")}
+  const d=JSON.parse(new TextDecoder().decode(raw));
+  if(d.schema!=="micro-value-races-v1"||d.paper_only!==true||d.automatic_promotion!==false||d.date!==day||!Array.isArray(d.races)||d.races.length!==entry.count||d.races.some(r=>!/^\d{12}$/.test(r.race_id)||!r.race_id.startsWith(day)||!Array.isArray(r.candidates)))throw Error("invalid_race_day");
+  if(seq!==raceLoad)return;
+  dayRows=d.races;dayKey=key;selectDayRows(preferred);
+  if(!dayRows.length)$("race-status").textContent="保存済みレースなし";
+ }catch(e){if(seq!==raceLoad)return;dayRows=[];dayKey="";options("race-venue",[]);options("race-number",[]);$("race-status").textContent="レース別データ取得失敗。更新をお試しください。"}
+}
+function updateRaceIndex(d){dayManifest=d.race_days||{};const days=Object.keys(dayManifest).filter(x=>/^\d{8}$/.test(x)).sort().reverse();options("race-date",days.map(day=>[day,fmtDate(day)+"（"+dayManifest[day].count+"R）"]),$("race-date").value);loadRaceDay()}
+$("race-date").addEventListener("change",loadRaceDay);$("race-venue").addEventListener("change",()=>selectVenue());$("race-number").addEventListener("change",showRace);
 function render(d){
  if(d.schema!=="micro-value-public-v1"||d.paper_only!==true||d.automatic_promotion!==false)throw Error("invalid_schema");
+ updateRaceIndex(d);
  const t=d.total||{},m=t.metrics||{},p=t.paper||{};
  $("published").textContent=num(d.authenticated_publications,0,"R");$("settled").textContent=num(t.races,0,"R");
  rows("metrics",models.map(([k,l])=>[l,num(m[k]?.log_loss,5),num(m[k]?.brier,5)]));
