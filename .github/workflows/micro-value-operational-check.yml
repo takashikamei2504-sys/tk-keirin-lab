@@ -1,0 +1,86 @@
+name: Micro Value operational verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'micro-value.html'
+      - 'tests/micro-value-browser.cjs'
+      - '.github/workflows/micro-value-operational-check.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '42 0-14,23 * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: micro-value-operational-check
+  cancel-in-progress: false
+jobs:
+  display:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            micro-value.html
+            tests/micro-value-browser.cjs
+            package.json
+            package-lock.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Verify mobile fixture and actual published page
+        env:
+          MICRO_VALUE_LIVE: '1'
+        run: node tests/micro-value-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: micro-value-public-screen
+          path: micro-value-live.png
+          if-no-files-found: ignore
+          retention-days: 14
+  clocks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: takashikamei2504-sys/tk-keirin-lab
+    steps:
+      - name: Inspect actual schedule events and result service
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, os, subprocess
+          from urllib.request import urlopen
+          repo=os.environ['GH_REPO']
+          utc=dt.datetime.now(dt.timezone.utc)
+          def get(path):
+              return json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/'+path]))
+          def timestamp(s):
+              return dt.datetime.fromisoformat(s.replace('Z','+00:00'))
+          checks=get('actions/workflows/micro-value-research-scheduler.yml/runs?event=schedule&per_page=20')['workflow_runs']
+          last=checks[0] if checks else None
+          age=(utc-timestamp(last['created_at'])).total_seconds()/60 if last else None
+          active=8<=utc.astimezone(dt.timezone(dt.timedelta(hours=9))).hour<=23
+          clock='healthy' if last and age<=25 and last['conclusion'] not in ('failure','cancelled','timed_out') else 'not_confirmed' if not last else 'delayed_or_failed'
+          summary={'scheduled_runs_seen':len(checks),'last_scheduled_run':last['id'] if last else None,'last_schedule_age_minutes':round(age,1) if age is not None else None,'clock':clock,'active_hours':active}
+          try:
+              with urlopen('https://micro-odds-production.up.railway.app/api/evaluation/status',timeout=20) as r:
+                  status=json.load(r)
+              summary['result_service']={k:status.get(k) for k in ('state','last_success_at','next_due_at','reason')}
+          except Exception as exc:
+              summary['result_service']={'state':'unavailable','reason':str(exc)[:180]}
+          print(json.dumps(summary,ensure_ascii=False))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              print('## Operational clock and result service',file=f)
+              print('```json\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n```',file=f)
+          if active and clock!='healthy':
+              print('::warning::Scheduled producer clock not yet verified; inspect dispatch timing.')
+          if summary['result_service'].get('state')!='ok':
+              print('::warning::Result service not confirmed healthy.')
+          PY
