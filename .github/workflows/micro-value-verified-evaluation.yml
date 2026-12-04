@@ -60,3 +60,37 @@ jobs:
           name: micro-value-verified-evaluation
           path: ${{ runner.temp }}/micro-value-evaluation.json
           retention-days: 90
+  publish-summary:
+    needs: evaluate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: micro-value-verified-evaluation
+          path: verified
+      - name: Publish aggregate-only report to isolated data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: takashikamei2504-sys/tk-keirin-lab
+          GH_RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import base64, datetime, json, os, subprocess
+          from pathlib import Path
+          d=json.loads(Path("verified/micro-value-evaluation.json").read_text())
+          if d.get("paper_only") is not True or d.get("automatic_promotion") is not False:
+              raise ValueError("invalid_report")
+          public={k:d[k] for k in ("paper_only","automatic_promotion","authenticated_publications","total","exclusions","by_date","result_sources")}
+          public.update(schema="micro-value-public-v1",state="evaluated",generated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),source_run_id=os.environ["GH_RUN_ID"])
+          branch="research/micro-value-public"
+          endpoint="repos/"+os.environ["GH_REPO"]+"/contents/micro-value-summary.json"
+          current=json.loads(subprocess.check_output(["gh","api",endpoint,"--method","GET","-f","ref="+branch]))
+          old=json.loads(base64.b64decode(current["content"]))
+          if old.get("source_run_id") and int(old["source_run_id"])>int(public["source_run_id"]):
+              raise ValueError("stale_run")
+          payload={"message":"Update independent Micro Value aggregate","branch":branch,"sha":current["sha"],"content":base64.b64encode((json.dumps(public,ensure_ascii=False,allow_nan=False)+"\n").encode()).decode()}
+          subprocess.run(["gh","api",endpoint,"--method","PUT","--input","-","--jq",".commit.sha"],input=json.dumps(payload).encode(),check=True)
+          PY
