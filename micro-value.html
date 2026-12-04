@@ -16,6 +16,7 @@ select{font:inherit;max-width:100%;min-width:0;width:100%;padding:10px;border:1p
 <p id="race-outside" class="race-note"></p>
 <h2>同一レースの仮想実績比較</h2><div class="scroll"><table><thead><tr><th>モデル</th><th>仮想額</th><th>払戻</th><th>収支</th></tr></thead><tbody id="race-paper"></tbody></table></div><p class="race-note">従来Microは元の資金配分、Value系は研究用100円単位。金額条件が異なります。元の事前スナップショットを照合できない場合は比較対象外です。</p>
 </div></section>
+<section id="coverage"><h2>予測保存・稼働検証（当日）</h2><p id="coverage-status" role="status">検証集計待ち</p><div class="grid"><div><small>確認済み対象レース</small><strong id="coverage-known">未集計</strong></div><div><small>締切前認証保存率</small><strong id="coverage-rate">未集計</strong></div><div><small>締切経過・認証済み</small><strong id="coverage-saved">未集計</strong></div><div><small>認証済み・結果照合</small><strong id="coverage-settled">未集計</strong></div></div><p id="coverage-skips" class="race-note"></p><div class="scroll"><table><thead><tr><th>検証状態</th><th>件数</th></tr></thead><tbody id="coverage-counts"></tbody></table></div><details><summary>レース別未保存理由・時間帯</summary><div class="scroll"><table><thead><tr><th>会場・R</th><th>事前保存期限</th><th>状態</th></tr></thead><tbody id="coverage-races"></tbody></table></div></details><details><summary>起動記録（生成工程）</summary><div class="scroll"><table><thead><tr><th>起動区分</th><th>工程開始</th><th>結果</th></tr></thead><tbody id="coverage-runs"></tbody></table></div></details><p class="race-note">対象数は既存Microの確認済みスナップショットを基準とし、全開催レース数ではありません。保存率は独立保存期限を過ぎた対象に限定。未保存の原因が特定できない場合は不明と表示し、見送りとは区別します。外部起動と手動起動は区別できない場合があります。</p></section>
 <h2 id="summary">独立実績</h2><div class="grid"><div><small>認証済み予測</small><strong id="published">未集計</strong></div><div><small>確定結果照合</small><strong id="settled">未集計</strong></div></div>
 <h2>確率精度</h2><div class="scroll"><table><thead><tr><th>モデル</th><th>Log Loss</th><th>Brier</th></tr></thead><tbody id="metrics"></tbody></table></div>
 <h2>仮想実績</h2><div class="scroll"><table><thead><tr><th>モデル</th><th>対象R</th><th>回収率</th><th>収支</th></tr></thead><tbody id="paper"></tbody></table></div>
@@ -68,9 +69,22 @@ async function loadRaceDay(){
 }
 function updateRaceIndex(d){dayManifest=d.race_days||{};const days=Object.keys(dayManifest).filter(x=>/^\d{8}$/.test(x)).sort().reverse();options("race-date",days.map(day=>[day,fmtDate(day)+"（"+dayManifest[day].count+"R）"]),$("race-date").value);loadRaceDay()}
 $("race-date").addEventListener("change",loadRaceDay);$("race-venue").addEventListener("change",()=>selectVenue());$("race-number").addEventListener("change",showRace);
+const coverageNames={saved:"認証済み保存",upcoming:"生成時間帯前",window_open:"生成時間帯内",publication_buffer:"保存猶予時間内",expired_no_generation_step:"生成工程の記録なし",expired_attempt_unverified:"生成工程あり・認証保存なし",expired_run_evidence_unavailable:"期限経過・起動証跡不明",snapshot_missing:"元データ未取得",snapshot_invalid:"元データ不正",outside_holdout:"検証期間外"};
+function renderCoverage(c){
+ if(!c||c.schema!=="micro-value-coverage-v1"){ $("coverage-status").textContent="検証集計待ち";return }
+ $("coverage-status").textContent=fmtDate(c.date)+"・"+jst(c.checked_at)+" JST 時点"+(c.run_evidence_available?"":"（起動証跡取得不可）")+(c.scope==="catalog_unavailable_local_only"?"（対象一覧取得不可）":"");
+ $("coverage-known").textContent=num(c.known_races,0,"R");
+ $("coverage-rate").textContent=num(c.verified_save_rate,1,"%");
+ $("coverage-saved").textContent=num(c.saved_closed)+"/"+num(c.closed_windows)+"R";
+ $("coverage-settled").textContent=num(c.settled)+"/"+num(c.authenticated_saved)+"R";
+ $("coverage-skips").textContent="認証済み生成の確認下限："+num(c.generation_lower_bound,0,"R")+"。仮想条件による見送り（保存済みのみ）：VALUE "+num(c.paper_no_selection?.value_fusion,0,"R")+" / TWO-STAGE "+num(c.paper_no_selection?.two_stage_fusion,0,"R");
+ rows("coverage-counts",Object.entries(c.counts||{}).map(([k,v])=>[coverageNames[k]||k,num(v,0,"R")]));
+ rows("coverage-races",(c.races||[]).map(r=>[(venueNames[r.race_id.slice(8,10)]||r.race_id.slice(8,10))+" "+Number(r.race_id.slice(10))+"R",jst(r.cutoff),coverageNames[r.state]||r.state]));
+ rows("coverage-runs",(c.generation_steps||[]).map(r=>[r.trigger==="github_backup"?"GitHub予備系":"外部／手動",jst(r.started_at),r.conclusion||"実行中"]));
+}
 function render(d){
  if(d.schema!=="micro-value-public-v1"||d.paper_only!==true||d.automatic_promotion!==false)throw Error("invalid_schema");
- updateRaceIndex(d);
+ updateRaceIndex(d);renderCoverage(d.coverage);
  const t=d.total||{},m=t.metrics||{},p=t.paper||{};
  $("published").textContent=num(d.authenticated_publications,0,"R");$("settled").textContent=num(t.races,0,"R");
  rows("metrics",models.map(([k,l])=>[l,num(m[k]?.log_loss,5),num(m[k]?.brier,5)]));
