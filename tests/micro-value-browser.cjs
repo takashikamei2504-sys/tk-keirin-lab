@@ -4,6 +4,7 @@ const fs=require('node:fs'),http=require('node:http');
 const {webkit,chromium}=require('playwright');
 const base='https://takashikamei2504-sys.github.io/tk-keirin-lab/';
 const data='https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/refs/heads/research/micro-value-public/micro-value-summary.json';
+const fastUrl=data.replace('micro-value-summary.json','micro-value-fast.json');
 const revision="a".repeat(40);
 const sample={schema:"micro-value-races-v1",paper_only:true,automatic_promotion:false,date:"20261204",races:[{race_id:"202612047402",status:"pending",paper_protocol:"micro-value-paper-v1",published_at:"2026-12-03T23:47:00Z",quote_published_at:"2026-12-03T23:45:00Z",training_races:596,candidates:[{cars:"1-2-3",quoted_odds:50,value_fusion:.03,two_stage_fusion:.02}],outside:{value_fusion:.97,two_stage_fusion:.98}}]};
 const coverage={schema:'micro-value-coverage-v1',date:'20261204',checked_at:'2026-12-04T01:00:00Z',scope:'catalog_and_local_snapshots',known_races:3,closed_windows:2,saved_closed:1,authenticated_saved:1,settled:0,verified_save_rate:50,generation_lower_bound:1,paper_no_selection:{value_fusion:0,two_stage_fusion:1},run_evidence_available:true,counts:{saved:1,expired_no_generation_step:1,upcoming:1},races:[{race_id:'202612047402',cutoff:'2026-12-04T00:00:00Z',state:'expired_no_generation_step'}],generation_steps:[]};
@@ -17,7 +18,9 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
    try{
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    let payload={...fixture,race_days:{"20261204":{count:1,revision}}},fail=false,dayPayload=sample;
+    let payload={...fixture,race_days:{"20261204":{count:1,revision}}},fail=false,dayPayload=sample,fastFail=false;
+    let fastPayload={schema:'micro-value-fast-v1',paper_only:true,automatic_promotion:false,generated_at:new Date().toISOString(),races:[]};
+    await page.route(fastUrl+'?*',r=>r.fulfill(fastFail?{status:503,body:''}:{json:fastPayload}));
     await page.route("**/"+revision+"/micro-value-races/20261204.json",r=>r.fulfill({json:dayPayload}));
     await page.route(data+'?*',r=>r.fulfill(fail?{status:503,body:''}:{json:payload}));
     await page.goto('http://127.0.0.1:'+server.address().port);
@@ -36,6 +39,15 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
     assert.equal(await page.locator("#two-stage-selection").textContent(),"該当なし");
     assert.match(await page.locator("#race-result").textContent(),/未確認/);
     assert.match(await page.locator('#paper').textContent(),/未集計/);
+    const early={...sample.races[0],race_id:"202612048603",generated_at:"2026-12-04T02:37:17Z",published_at:"2026-12-04T02:37:18Z",decision_cutoff:"2026-12-04T02:46:00Z"};
+    fastPayload={...fastPayload,races:[early]};
+    await page.locator('#refresh').click();
+    await page.waitForFunction(()=>[...document.getElementById('race-venue').options].some(x=>x.value==='86'));
+    await page.locator('#race-venue').selectOption('86');
+    assert.equal(await page.locator('#race-number').inputValue(),"202612048603");
+    assert.match(await page.locator('#fast-status').textContent(),/認証済み速報/);
+    assert.equal(await page.locator('#published').textContent(),'1R');
+    await page.locator('#race-venue').selectOption('74');
     const nextRevision="b".repeat(40);
     dayPayload={...sample,races:[{...sample.races[0],status:"settled",winning:"1-2-3",payout_yen:5000,paper:{value_fusion:{stake_yen:100,payout_yen:5000,net_yen:4900}}}]};
     await page.route("**/"+nextRevision+"/micro-value-races/20261204.json",r=>r.fulfill({json:dayPayload}));
@@ -46,7 +58,11 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
     await page.waitForFunction(()=>document.getElementById("race-status").textContent==="確定結果照合済み");
     assert.match(await page.locator("#race-result").textContent(),/5,000円/);
     assert.match(await page.locator("#race-paper").textContent(),/4,900円/);
-    fail=true;await page.locator('#refresh').click();
+    fastPayload={...fastPayload,races:[early,{...early,race_id:'202612047402'}]};
+    await page.locator('#refresh').click();
+    await page.waitForFunction(()=>document.getElementById('fast-status').textContent.includes('2R'));
+    await page.waitForFunction(()=>document.getElementById('race-status').textContent==='確定結果照合済み');
+    fail=true;fastFail=true;await page.locator('#refresh').click();
     await page.waitForFunction(()=>document.getElementById('status').textContent.includes('取得失敗'));
     assert.equal(await page.locator('#settled').textContent(),'1R');
     assert.match(await page.locator('#race-result').textContent(),/5,000円/);
