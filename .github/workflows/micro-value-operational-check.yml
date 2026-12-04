@@ -75,12 +75,26 @@ jobs:
               summary['result_service']={k:status.get(k) for k in ('state','last_success_at','next_due_at','reason')}
           except Exception as exc:
               summary['result_service']={'state':'unavailable','reason':str(exc)[:180]}
+          from urllib.error import HTTPError, URLError
+          try:
+              with urlopen('https://micro-value-clock-production.up.railway.app/status',timeout=12) as response:
+                  data=json.loads(response.read(16385))
+              if data.get('schema')!='micro-value-clock-status-v1':
+                  raise ValueError('clock_schema')
+              fields=('live','ready','enabled','evaluation_accepted','last_tick','error_stage','http_status','auth_state','last_auth_ok','last_evaluation_dispatch','last_producer_dispatch','catalog_state','known','due')
+              summary['railway_clock']={k:data.get(k) for k in fields}
+          except HTTPError as exc:
+              summary['railway_clock']={'state':'http_error','http_status':exc.code}
+          except (ValueError,URLError,OSError) as exc:
+              summary['railway_clock']={'state':'unavailable','type':type(exc).__name__}
           print(json.dumps(summary,ensure_ascii=False))
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
               print('## Operational clock and result service',file=f)
               print('```json\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n```',file=f)
           if active and clock!='healthy':
               print('::warning::Scheduled producer clock not yet verified; inspect dispatch timing.')
+          if not summary['railway_clock'].get('ready'):
+              print('::warning::Railway dispatch acceptance not verified; retain backup.')
           if summary['result_service'].get('state')!='ok':
               print('::warning::Result service not confirmed healthy.')
           PY
