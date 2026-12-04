@@ -1,0 +1,78 @@
+name: Micro Value fast research publication
+on:
+  workflow_run:
+    workflows: ["Micro Value shadow integration probe"]
+    types: [completed]
+    branches: ['research/micro-value-shadow-v2']
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/micro-value-fast-publication.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: micro-value-fast-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b06aa2f9664272475b645e69045c05e553244e94
+          persist-credentials: false
+          sparse-checkout: research/micro_value
+          path: trusted
+      - name: Authenticate recent artifacts and publish separate research-only feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: takashikamei2504-sys/tk-keirin-lab
+          GH_RUN_ID: ${{ github.run_id }}
+          PYTHONPATH: trusted/research/micro_value
+        run: |
+          python3 - <<'PY'
+          import base64,datetime as dt,json,os,re,subprocess
+          from urllib.parse import quote
+          from verified_evaluation import authenticated_plans,public_race,api
+          from audit import timestamp
+          now=dt.datetime.now(dt.timezone.utc)
+          jst=dt.timezone(dt.timedelta(hours=9))
+          today=now.astimezone(jst).date()
+          days={today.strftime("%Y%m%d"),(today-dt.timedelta(days=1)).strftime("%Y%m%d")}
+          since=(today-dt.timedelta(days=2)).isoformat()
+          allowed={"99c0ac8230e3fb2a111abb2d6ca786a559093e97"}
+          def recent(path,paginate=False,binary=False):
+              if path.startswith("actions/runs?"):
+                  path+="&created="+quote(">="+since,safe="")
+              return api(path,paginate=paginate,binary=binary)
+          plans,failures=authenticated_plans(allowed,request=recent)
+          branch="research/micro-value-public"
+          endpoint="repos/"+os.environ["GH_REPO"]+"/contents/micro-value-fast.json"
+          got=subprocess.run(["gh","api",endpoint,"--method","GET","-f","ref="+branch],capture_output=True)
+          old={}
+          if got.returncode==0:
+              old=json.loads(got.stdout)
+          elif b"HTTP 404" not in got.stderr:
+              raise RuntimeError("fast_feed_lookup_failed")
+          # Re-authenticate from immutable artifacts. If any previously published
+          # same-day record disappears, fail closed rather than publish a regression.
+          races=[public_race(plan,receipt) for rid,(plan,receipt) in sorted(plans.items()) if rid[:8] in days]
+          assert len({r["race_id"] for r in races})==len(races)
+          for r in races:
+              assert timestamp(r["generated_at"])<=timestamp(r["published_at"])<=timestamp(r["decision_cutoff"])
+          if old:
+              prior=json.loads(base64.b64decode(old["content"]))
+              if prior.get("schema")!="micro-value-fast-v1" or prior.get("paper_only") is not True:raise ValueError("old_schema")
+              old_ids={r["race_id"] for r in prior["races"] if r["race_id"][:8] in days}
+              if not old_ids.issubset({r["race_id"] for r in races}):raise ValueError("missing_previously_verified_record")
+          data={"schema":"micro-value-fast-v1","paper_only":True,"automatic_promotion":False,"generated_at":now.isoformat(),"source_run_id":os.environ["GH_RUN_ID"],"races":races}
+          raw=(json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(",",":"))+"\n").encode()
+          if len(raw)>850000:raise ValueError("feed_too_large")
+          body={"message":"Publish authenticated recent research records","branch":branch,"content":base64.b64encode(raw).decode()}
+          if old:body["sha"]=old["sha"]
+          subprocess.run(["gh","api",endpoint,"--method","PUT","--input","-","--jq",".commit.sha"],input=json.dumps(body).encode(),check=True)
+          print(json.dumps({"authenticated_recent":len(races),"race_ids":[r["race_id"] for r in races],"exclusions":dict(failures)},ensure_ascii=False))
+          PY
