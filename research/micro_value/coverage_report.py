@@ -98,8 +98,25 @@ def build(root,plans,details,at,records=None):
             "run_evidence_available":records is not None,"generation_steps":records or [],"races":rows,
             "limitations":["Catalog is known frozen Micro snapshots, not all scheduled races.","A generation step is not proof of per-race generation. Unauthenticated generation count and exact missing-odds cause are unknown.","External/manual actor does not alone prove Railway origin."]}
 
+def clock_status():
+    """Read-only sanitized operational telemetry. Never contacts an action endpoint."""
+    import json
+    from urllib.request import urlopen
+    try:
+        with urlopen("https://micro-value-clock-production.up.railway.app/status",timeout=8) as response:
+            raw=response.read(16385)
+        if len(raw)>16384:raise ValueError("status_size")
+        data=json.loads(raw)
+        if data.get("schema")!="micro-value-clock-status-v1":raise ValueError("status_schema")
+        allowed=("live","ready","enabled","evaluation_accepted","last_tick","error_stage","http_status","auth_state","last_auth_ok","last_evaluation_dispatch","last_producer_dispatch","catalog_state","known","due")
+        return {"available":True,**{k:data[k] for k in allowed if k in data}}
+    except (ValueError,KeyError,TypeError,OSError):
+        return {"available":False}
+
 def today(root,plans,details,api):
     at=datetime.now(timezone.utc)
     try:records=evidence_for_day(api,at.astimezone(JST).strftime("%Y%m%d"))
     except Exception:records=None
-    return build(root,plans,details,at,records)
+    report=build(root,plans,details,at,records)
+    report["clock"]=clock_status()
+    return report
