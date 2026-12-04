@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Micro Value | TK KEIRIN LAB</title>
+<style>
+:root{color-scheme:light dark;font:15px system-ui;background:Canvas;color:CanvasText}body{max-width:760px;margin:auto;padding:22px 16px 48px}h1{font-size:28px;margin:8px 0}h2{font-size:18px;margin-top:26px}p{line-height:1.6}small{opacity:.75}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid div{padding:14px;border:1px solid #8886;border-radius:12px}.grid strong{display:block;font-size:28px;font-variant-numeric:tabular-nums}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 6px;text-align:right;border-bottom:1px solid #8885;white-space:nowrap}th:first-child{text-align:left}.scroll{overflow:auto}button{font:inherit;padding:9px 14px;border:1px solid #8888;border-radius:8px;background:Canvas;color:CanvasText}a{color:inherit}footer{margin-top:28px;font-size:12px;opacity:.8}
+</style></head><body>
+<small>TK KEIRIN LAB / RESEARCH</small><h1>Micro Value</h1><p>独立シャドウ検証・読み取り専用</p>
+<p id="status" role="status">集計データ取得中</p><button id="refresh">更新</button>
+<h2>独立実績</h2><div class="grid"><div><small>認証済み予測</small><strong id="published">未集計</strong></div><div><small>確定結果照合</small><strong id="settled">未集計</strong></div></div>
+<h2>確率精度</h2><div class="scroll"><table><thead><tr><th>モデル</th><th>Log Loss</th><th>Brier</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<h2>仮想実績</h2><div class="scroll"><table><thead><tr><th>モデル</th><th>対象R</th><th>回収率</th><th>収支</th></tr></thead><tbody id="paper"></tbody></table></div>
+<h2>日別成績</h2><div class="scroll"><table><thead><tr><th>日付</th><th>照合R</th><th>VALUE LL</th><th>市場 LL</th></tr></thead><tbody id="daily"></tbody></table></div>
+<h2>未照合・除外理由</h2><ul id="exclusions"></ul><p><a id="source" href="https://github.com/takashikamei2504-sys/tk-keirin-lab/actions">実行記録</a></p><footer>仮想評価のみ。実際の購入・自動採用なし。過去研究成績とは別集計。収益性を保証しません。</footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),base="https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/refs/heads/research/micro-value-public/micro-value-summary.json", models=[["market","市場"],["value_fusion","VALUE FUSION"],["two_stage_fusion","TWO-STAGE FUSION"]];
+const num=(v,n=0,s="")=>typeof v==="number"&&Number.isFinite(v)?v.toLocaleString("ja-JP",{minimumFractionDigits:n,maximumFractionDigits:n})+s:"未集計";
+let busy=false, last=null;
+function rows(id,data){const b=$(id);b.replaceChildren();for(const record of data){const tr=document.createElement("tr");record.forEach((v,i)=>{const cell=document.createElement(i===0?"th":"td");cell.textContent=v;tr.append(cell)});b.append(tr)}}
+function render(d){
+ if(d.schema!=="micro-value-public-v1"||d.paper_only!==true||d.automatic_promotion!==false)throw Error("invalid_schema");
+ const t=d.total||{},m=t.metrics||{},p=t.paper||{};
+ $("published").textContent=num(d.authenticated_publications,0,"R");$("settled").textContent=num(t.races,0,"R");
+ rows("metrics",models.map(([k,l])=>[l,num(m[k]?.log_loss,5),num(m[k]?.brier,5)]));
+ rows("paper",models.slice(1).map(([k,l])=>[l,num(p[k]?.eligible_races),num(p[k]?.roi_percent,2,"%"),num(p[k]?.net_yen,0,"円")]));
+ rows("daily",Object.entries(d.by_date||{}).sort((a,b)=>b[0].localeCompare(a[0])).map(([day,v])=>[day,num(v.races),num(v.metrics?.value_fusion?.log_loss,5),num(v.metrics?.market?.log_loss,5)]));
+ $("exclusions").replaceChildren();for(const [k,v] of Object.entries(d.exclusions||{})){const li=document.createElement("li");li.textContent=k+": "+v;$("exclusions").append(li)}
+ if(!$("exclusions").children.length){const li=document.createElement("li");li.textContent="記録なし";$("exclusions").append(li)}
+ if(/^\d+$/.test(String(d.source_run_id)))$("source").href="https://github.com/takashikamei2504-sys/tk-keirin-lab/actions/runs/"+d.source_run_id;
+ const date=d.generated_at?new Date(d.generated_at):null;
+ $("status").textContent=date&&Number.isFinite(date.getTime())?"最終集計："+date.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"})+" JST"+(Date.now()-date.getTime()>2*3600000?"（更新遅延）":""):"初回公開集計待ち";
+}
+async function refresh(){if(busy)return;busy=true;$("refresh").disabled=true;try{const r=await fetch(base+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const d=await r.json();render(d);last=d}catch(e){$("status").textContent="取得失敗"+(last?"。前回取得値を表示中。":"。未集計。")}finally{busy=false;$("refresh").disabled=false}}
+$("refresh").addEventListener("click",refresh);refresh();setInterval(refresh,300000);
+</script></body></html>
