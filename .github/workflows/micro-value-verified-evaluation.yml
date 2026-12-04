@@ -83,7 +83,7 @@ jobs:
           d=json.loads(Path("verified/micro-value-evaluation.json").read_text())
           if d.get("paper_only") is not True or d.get("automatic_promotion") is not False:
               raise ValueError("invalid_report")
-          public={k:d[k] for k in ("paper_only","automatic_promotion","authenticated_publications","total","exclusions","by_date","result_sources")}
+          public={k:d[k] for k in ("paper_only","automatic_promotion","authenticated_publications","total","exclusions","by_date","result_sources","coverage")}
           public.update(schema="micro-value-public-v1",state="evaluated",generated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),source_run_id=os.environ["GH_RUN_ID"])
           branch="research/micro-value-public"
           repo="repos/"+os.environ["GH_REPO"]
