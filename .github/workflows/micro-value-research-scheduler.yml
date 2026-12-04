@@ -4,6 +4,9 @@ on:
     - cron: '*/5 23,0-14 * * *'
     - cron: '17 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/micro-value-research-scheduler.yml']
 permissions:
   contents: read
   actions: write
@@ -23,7 +26,7 @@ jobs:
       RELEASE_SHA: 99c0ac8230e3fb2a111abb2d6ca786a559093e97
     steps:
       - uses: actions/checkout@v4
-        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '*/5 23,0-14 * * *'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.schedule == '*/5 23,0-14 * * *'
         with:
           ref: main
           persist-credentials: false
@@ -31,7 +34,7 @@ jobs:
             research/micro_value
             data/mrt_research/micro_forward/snapshots
       - name: Verify exact approved release and dispatch research only
-        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '*/5 23,0-14 * * *'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.schedule == '*/5 23,0-14 * * *'
         run: |
           actual="$(gh api "repos/$GH_REPO/git/ref/heads/$RELEASE_REF" --jq .object.sha)"
           test "$actual" = "$RELEASE_SHA"
@@ -44,5 +47,5 @@ jobs:
             exit 1
           fi
       - name: Dispatch read-only independent evaluation
-        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 * * * *'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.schedule == '17 * * * *'
         run: gh workflow run micro-value-verified-evaluation.yml --repo "$GH_REPO" --ref research/micro-value-calibration
