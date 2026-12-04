@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime,timedelta,timezone
-from clock import window,due,dispatch,PROBE,RELEASE,SHA,API,EVALUATOR,EVAL,readiness
+from clock import window,due,dispatch,PROBE,RELEASE,SHA,API,EVALUATOR,EVAL,readiness,probe_auth,verified_saved,classify,fresh
 class ClockTest(unittest.TestCase):
     def setUp(self):
         self.at=datetime(2026,12,4,1,0,tzinfo=timezone.utc)
@@ -42,6 +42,22 @@ class ClockTest(unittest.TestCase):
         self.assertFalse(readiness(state,self.at+timedelta(seconds=180)))
         state["enabled"]=False
         self.assertFalse(readiness(state,self.at))
+    def test_auth_checks_identity_not_public_repo(self):
+        def fake(url,*args):
+            if url.endswith("/user"):return {"id":1}
+            if url.endswith(EVALUATOR):return {"state":"active"}
+            self.fail("unexpected request")
+        self.assertTrue(probe_auth("fake",fake))
+        with self.assertRaisesRegex(ValueError,"identity_unverified"):
+            probe_auth("fake",lambda *a:{})
+    def test_verified_saved_only_manifest(self):
+        day="20261204"
+        def fake(url,*args):
+            if url.endswith("micro-value-summary.json"):
+                return {"schema":"micro-value-public-v1","paper_only":True,"race_days":{day:{"revision":"a"*40,"count":1}}}
+            return {"schema":"micro-value-races-v1","date":day,"paper_only":True,"races":[{"race_id":self.rid}]}
+        self.assertEqual(verified_saved(day,fake),{self.rid})
+        self.assertFalse(fresh(self.at.isoformat(),self.at-timedelta(seconds=1),180))
     def test_invalid_snapshot(self):
         self.snapshot["frozen"]=False
         with self.assertRaisesRegex(ValueError,"snapshot_identity"):window(self.rid,self.snapshot)
