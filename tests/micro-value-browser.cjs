@@ -5,7 +5,7 @@ const {webkit,chromium}=require('playwright');
 const base='https://takashikamei2504-sys.github.io/tk-keirin-lab/';
 const data='https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/refs/heads/research/micro-value-public/micro-value-summary.json';
 const revision="a".repeat(40);
-const sample={schema:"micro-value-races-v1",paper_only:true,automatic_promotion:false,date:"20261204",races:[{race_id:"202612047402",status:"pending",published_at:"2026-12-03T23:47:00Z",quote_published_at:"2026-12-03T23:45:00Z",training_races:596,candidates:[{cars:"1-2-3",quoted_odds:50,value_fusion:.03,two_stage_fusion:.02}],outside:{value_fusion:.97,two_stage_fusion:.98}}]};
+const sample={schema:"micro-value-races-v1",paper_only:true,automatic_promotion:false,date:"20261204",races:[{race_id:"202612047402",status:"pending",paper_protocol:"micro-value-paper-v1",published_at:"2026-12-03T23:47:00Z",quote_published_at:"2026-12-03T23:45:00Z",training_races:596,candidates:[{cars:"1-2-3",quoted_odds:50,value_fusion:.03,two_stage_fusion:.02}],outside:{value_fusion:.97,two_stage_fusion:.98}}]};
 const fixture={schema:'micro-value-public-v1',paper_only:true,automatic_promotion:false,generated_at:new Date().toISOString(),authenticated_publications:1,total:{races:0,metrics:{},paper:{}},exclusions:{result_missing:1},by_date:{}};
 (async()=>{
  const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync('micro-value.html'));});
@@ -27,6 +27,8 @@ const fixture={schema:'micro-value-public-v1',paper_only:true,automatic_promotio
     assert.equal(await page.locator("#race-number").inputValue(),"202612047402");
     assert.match(await page.locator("#race-candidates").textContent(),/1-2-3/);
     assert.match(await page.locator("#race-candidates").textContent(),/1.50/);
+    assert.match(await page.locator("#value-selection").textContent(),/1-2-3/);
+    assert.equal(await page.locator("#two-stage-selection").textContent(),"該当なし");
     assert.match(await page.locator("#race-result").textContent(),/未確認/);
     assert.match(await page.locator('#paper').textContent(),/未集計/);
     const nextRevision="b".repeat(40);
