@@ -14,7 +14,9 @@ RELEASE = "research/micro-value-shadow-v2"
 SHA = "99c0ac8230e3fb2a111abb2d6ca786a559093e97"
 EVAL = "research/micro-value-calibration"
 PROBE = "micro-value-shadow-probe.yml"
+PROBE_ID = "440210074"
 EVALUATOR = "micro-value-verified-evaluation.yml"
+EVALUATOR_ID = "440212619"
 JST = timezone(timedelta(hours=9))
 
 def now():
@@ -82,72 +84,118 @@ def dispatch(workflow, ref, token, fetch=request):
     fetch(API+"actions/workflows/"+workflow+"/dispatches",token,{"ref":ref})
     return True
 
-STATE={"enabled":False,"evaluation_accepted":False,"last_tick":None,"error_stage":None,"http_status":None}
+STATE={"enabled":False,"evaluation_accepted":False,"last_tick":None,"error_stage":None,"http_status":None,"auth_state":"unchecked","last_auth_ok":None,"last_evaluation_dispatch":None,"last_producer_dispatch":None,"catalog_state":"unchecked","known":0,"due":0}
+LOCK=threading.Lock()
+def update(**values):
+    with LOCK:
+        STATE.update(values)
+def view():
+    with LOCK:
+        return dict(STATE)
+def fresh(value,at,seconds):
+    return bool(value and 0<=(at-stamp(value)).total_seconds()<seconds)
 def readiness(state,at):
-    tick=state.get("last_tick")
-    return bool(state.get("enabled") and state.get("evaluation_accepted") and tick and (at-stamp(tick)).total_seconds()<180)
-
+    return bool(state.get("enabled") and state.get("evaluation_accepted") and fresh(state.get("last_tick"),at,180))
+def classify(exc):
+    status=getattr(exc,"code",None)
+    return {401:"invalid_token",403:"permission_or_rate_limit",404:"resource_or_permission",422:"invalid_dispatch",429:"rate_limited"}.get(status,"network_or_api_error")
+def probe_auth(token,fetch=request):
+    # Verify the credential itself, not merely anonymous access to a public repo.
+    user=fetch("https://api.github.com/user",token)
+    if not isinstance(user,dict) or not user.get("id"):raise ValueError("identity_unverified")
+    workflows=fetch(API+"actions/workflows/"+EVALUATOR,token)
+    if workflows.get("state")!="active":raise ValueError("workflow_inactive")
+    return True
 class Health(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path!="/health":
-            self.send_error(404)
-            return
-        snapshot=dict(STATE)
-        good=readiness(snapshot,now())
-        body=json.dumps({"ready":good,"enabled":snapshot["enabled"],"evaluation_accepted":snapshot["evaluation_accepted"],"last_tick":snapshot["last_tick"],"error_stage":snapshot["error_stage"],"http_status":snapshot["http_status"]}).encode()
-        self.send_response(200 if good else 503)
+        if self.path not in ("/health","/status"):
+            self.send_error(404);return
+        s=view()
+        at=now()
+        live=fresh(s.get("last_tick"),at,180)
+        # Platform startup health is local liveness, not an external dependency.
+        # The independent status endpoint never returns token, identity or URLs.
+        if self.path=="/health":
+            body={"live":live}
+            code=200 if live else 503
+        else:
+            body={"schema":"micro-value-clock-status-v1","live":live,"ready":readiness(s,at),**s}
+            code=200
+        raw=json.dumps(body).encode()
+        self.send_response(code)
         self.send_header("Content-Type","application/json")
         self.send_header("Cache-Control","no-store")
         self.end_headers()
-        self.wfile.write(body)
-    def log_message(self,*args):
-        pass
-
+        self.wfile.write(raw)
+    def log_message(self,*args):pass
 def error(stage,exc):
-    STATE.update(error_stage=stage,http_status=getattr(exc,"code",None))
+    update(error_stage=stage,http_status=getattr(exc,"code",None))
     print(json.dumps({"event":"clock_error","stage":stage,"type":type(exc).__name__,"http_status":getattr(exc,"code",None)}),flush=True)
 
+def verified_saved(day,fetch=request):
+    # Use the independently published day manifest; never equate dispatch with save.
+    public="https://raw.githubusercontent.com/"+REPO+"/refs/heads/research/micro-value-public/micro-value-summary.json"
+    d=fetch(public)
+    if d.get("schema")!="micro-value-public-v1" or d.get("paper_only") is not True:raise ValueError("manifest")
+    entry=d.get("race_days",{}).get(day)
+    if not entry:return set()
+    revision=entry["revision"]
+    if not re.fullmatch("[a-f0-9]{40}",revision):raise ValueError("revision")
+    data=fetch("https://raw.githubusercontent.com/"+REPO+"/"+revision+"/micro-value-races/"+day+".json")
+    if data.get("schema")!="micro-value-races-v1" or data.get("date")!=day or data.get("paper_only") is not True or len(data["races"])!=entry["count"]:raise ValueError("day_manifest")
+    return {r["race_id"] for r in data["races"] if re.fullmatch(day+r"\d{4}",r["race_id"])}
 def loop():
     token=os.environ.get("MICRO_VALUE_GITHUB_TOKEN","").strip()
     enabled=os.environ.get("MICRO_VALUE_CLOCK_ENABLED","").strip()=="1" and bool(token)
-    STATE["enabled"]=enabled
+    update(enabled=enabled,auth_state="unchecked" if enabled else "disabled_or_missing",last_tick=now().isoformat())
     server=ThreadingHTTPServer(("0.0.0.0",int(os.environ.get("PORT","8080"))),Health)
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    windows={};attempts={};day="";last_refresh=None;last_eval=None
+    windows={};attempts={};day="";last_refresh=None;last_eval=None;last_auth=None;last_saved=None;saved=set()
     while True:
         started=time.monotonic()
         at=now();today=at.astimezone(JST).strftime("%Y%m%d")
-        STATE.update(last_tick=at.isoformat(),error_stage=None,http_status=None)
-        # Evaluation and write-authentication proof are independent of catalog availability.
+        update(last_tick=at.isoformat())
+        if today!=day:
+            day=today;windows={};attempts={};last_refresh=None;last_saved=None;saved=set()
+        if enabled and (last_auth is None or at-last_auth>=timedelta(minutes=5)):
+            last_auth=at
+            try:
+                probe_auth(token);update(auth_state="read_authenticated",last_auth_ok=now().isoformat())
+            except Exception as exc:
+                update(auth_state=classify(exc),evaluation_accepted=False);error("auth",exc)
+        # Keep independent result verification moving even if race data is unavailable.
         if enabled and (last_eval is None or at-last_eval>=timedelta(minutes=30)):
             try:
                 if dispatch(EVALUATOR,EVAL,token):
                     last_eval=at
-                    STATE["evaluation_accepted"]=True
+                    update(evaluation_accepted=True,last_evaluation_dispatch=now().isoformat(),auth_state="dispatch_accepted",error_stage=None,http_status=None)
                     print(json.dumps({"event":"evaluation_dispatched"}),flush=True)
             except Exception as exc:
-                error("evaluation_dispatch",exc)
-        try:
-            if today!=day:
-                day=today;windows={};attempts={};last_refresh=None
-            active=8<=at.astimezone(JST).hour<=23
-            if active and (last_refresh is None or at-last_refresh>=timedelta(minutes=5)):
+                update(auth_state=classify(exc),evaluation_accepted=False);error("evaluation_dispatch",exc)
+        active=8<=at.astimezone(JST).hour<=23
+        if active and (last_refresh is None or at-last_refresh>=timedelta(minutes=3)):
+            last_refresh=at
+            try:
                 count=refresh(day,windows)
-                last_refresh=now()
-                print(json.dumps({"event":"catalog","day":day,"available":len(windows),"expected":count}),flush=True)
-        except Exception as exc:
-            error("catalog",exc)
+                update(catalog_state="ok" if len(windows)==count else "partial",known=count)
+            except Exception as exc:
+                update(catalog_state="unavailable");error("catalog",exc)
+        if active and (last_saved is None or at-last_saved>=timedelta(minutes=3)):
+            last_saved=at
+            try:saved|=verified_saved(day)
+            except Exception as exc:error("saved_manifest",exc)
         at=now()
-        candidates=due(windows,at,attempts) if 8<=at.astimezone(JST).hour<=23 else []
+        candidates=[rid for rid in due(windows,at,attempts) if rid not in saved] if active else []
+        update(due=len(candidates),last_tick=at.isoformat())
         if enabled and candidates:
             try:
                 if dispatch(PROBE,RELEASE,token):
-                    for rid in candidates:
-                        attempts[rid]=(attempts.get(rid,(0,None))[0]+1,at)
+                    for rid in candidates:attempts[rid]=(attempts.get(rid,(0,None))[0]+1,at)
+                    update(last_producer_dispatch=now().isoformat(),auth_state="dispatch_accepted")
                     print(json.dumps({"event":"producer_dispatched","races":len(candidates)}),flush=True)
             except Exception as exc:
-                error("producer_dispatch",exc)
-        STATE["last_tick"]=now().isoformat()
+                update(auth_state=classify(exc));error("producer_dispatch",exc)
+        update(last_tick=now().isoformat())
         print(json.dumps({"event":"heartbeat","at":at.isoformat(),"enabled":enabled,"catalog":len(windows),"due":len(candidates)}),flush=True)
         time.sleep(max(1,60-(time.monotonic()-started)))
 
