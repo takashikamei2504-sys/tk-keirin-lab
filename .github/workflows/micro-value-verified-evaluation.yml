@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python research-code/research/micro_value/verified_evaluation.py --root source-data --out "$RUNNER_TEMP/micro-value-evaluation.json" --allowed-commit 99c0ac8230e3fb2a111abb2d6ca786a559093e97 --live-results
+          python research-code/research/micro_value/verified_evaluation.py --root source-data --out "$RUNNER_TEMP/micro-value-evaluation.json" --allowed-commit 99c0ac8230e3fb2a111abb2d6ca786a559093e97 --live-results --canonical-results
       - name: Write evaluation status to job summary
         run: |
           python - <<'PY'
