@@ -24,8 +24,21 @@ def check(root,now):
     result["next_windows"]=sorted([r for r in result["races"] if r["state"]=="upcoming"],key=lambda r:r["window_start"])[:5]
     return result
 
+def should_dispatch(report,now):
+    # Allow the producer a small startup lead, but never dispatch after the
+    # generation window is closed. This gate is not a prediction rule.
+    lead=timedelta(minutes=3)
+    return any(timestamp(r["window_start"])<=now+lead and now<=timestamp(r["window_end"])
+               for r in report["races"])
+
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--root",type=Path,required=True)
+    p.add_argument("--dispatch",action="store_true")
     a=p.parse_args()
-    print(json.dumps(check(a.root,datetime.now(timezone.utc)),ensure_ascii=False,indent=2))
+    now=datetime.now(timezone.utc)
+    report=check(a.root,now)
+    if a.dispatch:
+        print("true" if should_dispatch(report,now) else "false")
+    else:
+        print(json.dumps(report,ensure_ascii=False,indent=2))
