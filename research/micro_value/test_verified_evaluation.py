@@ -85,6 +85,28 @@ class VerifiedEvaluationTest(unittest.TestCase):
                 raise AssertionError("unexpected live request")
             r=evaluate(Path(tmp),plans,failures,unexpected)
         self.assertEqual(r["result_sources"],{"github":1})
+    def test_canonical_result_fallback(self):
+        plans,failures=authenticated_plans({SHA},self.request)
+        with TemporaryDirectory() as tmp:
+            r=evaluate(Path(tmp),plans,failures,lambda day:None,
+                       lambda root,plan:self.live_fixture()["results"][0])
+        self.assertEqual(r["total"]["races"],1)
+        self.assertEqual(r["result_sources"],{"canonical":1})
+    def test_canonical_pending_not_settled(self):
+        plans,failures=authenticated_plans({SHA},self.request)
+        with TemporaryDirectory() as tmp:
+            r=evaluate(Path(tmp),plans,failures,lambda day:None,
+                       lambda root,plan:{"status":"pending"})
+        self.assertEqual(r["total"]["races"],0)
+        self.assertEqual(r["exclusions"]["result_not_final"],1)
+    def test_canonical_invalid_identity(self):
+        plans,failures=authenticated_plans({SHA},self.request)
+        result=self.live_fixture()["results"][0]
+        result["race_id"]="202612040001"
+        with TemporaryDirectory() as tmp:
+            r=evaluate(Path(tmp),plans,failures,lambda day:None,lambda root,plan:result)
+        self.assertEqual(r["total"]["races"],0)
+        self.assertEqual(r["exclusions"]["result_identity"],1)
     def test_empty_allowlist(self):
         with self.assertRaisesRegex(ValueError,"invalid_commit_allowlist"):
             authenticated_plans(set(),self.request)
