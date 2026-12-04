@@ -140,11 +140,43 @@ def canonical_result(root,plan):
     payload={"race_id":rid,"start_at":s["start_at"],"input":{"entry":{"players":{c:{"rider_id":v} for c,v in s["roster"].items()}}}}
     return parse_result(raw.decode("utf-8"),payload)
 
+def public_race(plan,receipt):
+    """Allowlisted race-level research view of independently authenticated data."""
+    candidates=[]
+    for c in plan["candidates"]:
+        candidates.append({"cars":c["cars"],"quoted_odds":c["quoted_odds"],
+                           "market":c["market"],"value_fusion":c["value_fusion"],
+                           "two_stage_fusion":c["two_stage_fusion"]})
+    return {"race_id":plan["race_id"],"generated_at":plan["generated_at"],
+            "published_at":receipt["published_at"],"decision_cutoff":plan["decision_cutoff"],
+            "quote_published_at":plan.get("quote_published_at"),"paper_protocol":plan.get("paper_protocol"),
+            "training_races":plan["training_races"],"candidates":candidates,
+            "outside":{m:plan["outside"][m] for m in MODELS},"status":"pending"}
+
+def baseline(root,plan,result):
+    """Original Micro on the identical authenticated snapshot, not another cohort."""
+    from shadow import digest
+    p=root/"data/mrt_research/micro_forward/snapshots"/(plan["race_id"]+".json")
+    if not p.exists():
+        return None
+    s=read(p)
+    if digest(s)!=plan["snapshot_sha256"] or s.get("race_id")!=plan["race_id"]:
+        return None
+    tickets=s["methods"]["A_original"]
+    if not tickets or any(type(t.get("yen")) is not int or t["yen"]<=0 or t["yen"]%100 for t in tickets):
+        return None
+    stake=sum(t["yen"] for t in tickets)
+    pay=sum(t["yen"]//100*result["payouts"].get("-".join(map(str,t["cars"])),0) for t in tickets)
+    return {"stake_yen":stake,"payout_yen":pay,"net_yen":pay-stake,"hit":pay>0}
+
 def evaluate(root,plans,failures,fetch_live=None,fetch_canonical=None):
     rows=[]
+    race_details=[]
     cache={}
     live_cache={}
     for rid,(plan,receipt) in sorted(plans.items()):
+        detail=public_race(plan,receipt)
+        race_details.append(detail)
         try:
             day=rid[:4]+"-"+rid[4:6]+"-"+rid[6:8]
             if day not in cache:
@@ -180,8 +212,16 @@ def evaluate(root,plans,failures,fetch_live=None,fetch_canonical=None):
             row=settle(plan,result,receipt)
             row["result_source"]=source
             rows.append(row)
+            detail.update(status="settled",result_source=source,winning=next(iter(result["payouts"])),payout_yen=next(iter(result["payouts"].values())),paper=row.get("paper",{}))
+            try:
+                original=baseline(root,plan,result)
+                if original is not None:detail["original_micro"]=original
+            except (ValueError,KeyError,TypeError,OSError):
+                pass
         except (ValueError,KeyError,TypeError,OSError) as e:
-            failures[str(e) if type(e) is ValueError else type(e).__name__]+=1
+            reason=str(e) if type(e) is ValueError else type(e).__name__
+            failures[reason]+=1
+            detail.update(status="pending" if reason in ("result_missing","result_not_final") else "excluded",reason=reason)
     def paper_summary(rs):
         output={}
         for model in ("value_fusion","two_stage_fusion"):
@@ -203,7 +243,7 @@ def evaluate(root,plans,failures,fetch_live=None,fetch_canonical=None):
                 "metrics":{m:{k:sum(r["metrics"][m][k] for r in rs)/n for k in ("log_loss","brier")} for m in MODELS} if n else {}}
     return {"paper_only":True,"automatic_promotion":False,"authenticated_publications":len(plans),
             "total":summary(rows),"result_sources":dict(Counter(r["result_source"] for r in rows)),"exclusions":dict(failures),
-            "by_date":{d:summary([r for r in rows if r["date"]==d]) for d in sorted({r["date"] for r in rows})},"rows":rows}
+            "by_date":{d:summary([r for r in rows if r["date"]==d]) for d in sorted({r["date"] for r in rows})},"rows":rows,"race_details":race_details}
 
 def main():
     p=argparse.ArgumentParser()
@@ -216,7 +256,7 @@ def main():
     plans,failures=authenticated_plans(set(a.allowed_commit))
     report=evaluate(a.root,plans,failures,live_day if a.live_results else None,canonical_result if a.canonical_results else None)
     a.out.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
-    print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
+    print(json.dumps({k:v for k,v in report.items() if k not in ("rows","race_details")},ensure_ascii=False))
 
 if __name__=="__main__":
     main()
