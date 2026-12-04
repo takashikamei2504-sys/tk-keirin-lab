@@ -1,5 +1,6 @@
 """Independent paper-research clock. Never places bets or changes the model."""
-import json, os, re, time
+import json, os, re, time, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request, urlopen
@@ -81,13 +82,51 @@ def dispatch(workflow, ref, token, fetch=request):
     fetch(API+"actions/workflows/"+workflow+"/dispatches",token,{"ref":ref})
     return True
 
+STATE={"enabled":False,"evaluation_accepted":False,"last_tick":None,"error_stage":None,"http_status":None}
+def readiness(state,at):
+    tick=state.get("last_tick")
+    return bool(state.get("enabled") and state.get("evaluation_accepted") and tick and (at-stamp(tick)).total_seconds()<180)
+
+class Health(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path!="/health":
+            self.send_error(404)
+            return
+        snapshot=dict(STATE)
+        good=readiness(snapshot,now())
+        body=json.dumps({"ready":good,"enabled":snapshot["enabled"],"evaluation_accepted":snapshot["evaluation_accepted"],"last_tick":snapshot["last_tick"],"error_stage":snapshot["error_stage"],"http_status":snapshot["http_status"]}).encode()
+        self.send_response(200 if good else 503)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Cache-Control","no-store")
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self,*args):
+        pass
+
+def error(stage,exc):
+    STATE.update(error_stage=stage,http_status=getattr(exc,"code",None))
+    print(json.dumps({"event":"clock_error","stage":stage,"type":type(exc).__name__,"http_status":getattr(exc,"code",None)}),flush=True)
+
 def loop():
-    token=os.environ.get("MICRO_VALUE_GITHUB_TOKEN")
-    enabled=os.environ.get("MICRO_VALUE_CLOCK_ENABLED")=="1" and bool(token)
+    token=os.environ.get("MICRO_VALUE_GITHUB_TOKEN","").strip()
+    enabled=os.environ.get("MICRO_VALUE_CLOCK_ENABLED","").strip()=="1" and bool(token)
+    STATE["enabled"]=enabled
+    server=ThreadingHTTPServer(("0.0.0.0",int(os.environ.get("PORT","8080"))),Health)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
     windows={};attempts={};day="";last_refresh=None;last_eval=None
     while True:
         started=time.monotonic()
         at=now();today=at.astimezone(JST).strftime("%Y%m%d")
+        STATE.update(last_tick=at.isoformat(),error_stage=None,http_status=None)
+        # Evaluation and write-authentication proof are independent of catalog availability.
+        if enabled and (last_eval is None or at-last_eval>=timedelta(minutes=30)):
+            try:
+                if dispatch(EVALUATOR,EVAL,token):
+                    last_eval=at
+                    STATE["evaluation_accepted"]=True
+                    print(json.dumps({"event":"evaluation_dispatched"}),flush=True)
+            except Exception as exc:
+                error("evaluation_dispatch",exc)
         try:
             if today!=day:
                 day=today;windows={};attempts={};last_refresh=None
@@ -96,20 +135,20 @@ def loop():
                 count=refresh(day,windows)
                 last_refresh=now()
                 print(json.dumps({"event":"catalog","day":day,"available":len(windows),"expected":count}),flush=True)
-            at=now()
-            candidates=due(windows,at,attempts) if active else []
-            if enabled and candidates and dispatch(PROBE,RELEASE,token):
-                for rid in candidates:
-                    attempts[rid]=(attempts.get(rid,(0,None))[0]+1,at)
-                print(json.dumps({"event":"producer_dispatched","races":len(candidates)}),flush=True)
-            if enabled and (last_eval is None or at-last_eval>=timedelta(minutes=30)):
-                if dispatch(EVALUATOR,EVAL,token):
-                    last_eval=at
-                    print(json.dumps({"event":"evaluation_dispatched"}),flush=True)
-            print(json.dumps({"event":"heartbeat","at":at.isoformat(),"enabled":enabled,"catalog":len(windows),"due":len(candidates)}),flush=True)
         except Exception as exc:
-            # Do not print URLs, request headers, credentials or response bodies.
-            print(json.dumps({"event":"clock_error","type":type(exc).__name__,"http_status":getattr(exc,"code",None)}),flush=True)
+            error("catalog",exc)
+        at=now()
+        candidates=due(windows,at,attempts) if 8<=at.astimezone(JST).hour<=23 else []
+        if enabled and candidates:
+            try:
+                if dispatch(PROBE,RELEASE,token):
+                    for rid in candidates:
+                        attempts[rid]=(attempts.get(rid,(0,None))[0]+1,at)
+                    print(json.dumps({"event":"producer_dispatched","races":len(candidates)}),flush=True)
+            except Exception as exc:
+                error("producer_dispatch",exc)
+        STATE["last_tick"]=now().isoformat()
+        print(json.dumps({"event":"heartbeat","at":at.isoformat(),"enabled":enabled,"catalog":len(windows),"due":len(candidates)}),flush=True)
         time.sleep(max(1,60-(time.monotonic()-started)))
 
 if __name__=="__main__":
