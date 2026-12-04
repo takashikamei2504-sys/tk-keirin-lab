@@ -39,6 +39,9 @@ jobs:
           actual="$(gh api "repos/$GH_REPO/git/ref/heads/$RELEASE_REF" --jq .object.sha)"
           test "$actual" = "$RELEASE_SHA"
           due="$(python3 research/micro_value/check_schedule.py --root . --dispatch)"
+          # A configuration-change/manual smoke run exercises dispatch even in a quiet window.
+          # The producer itself still enforces all original capture and publication deadlines.
+          if [ "$GITHUB_EVENT_NAME" = push ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then due=true; fi
           if [ "$due" = true ]; then
             gh workflow run micro-value-shadow-probe.yml --repo "$GH_REPO" --ref "$RELEASE_REF"
           elif [ "$due" = false ]; then
