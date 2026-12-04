@@ -255,8 +255,10 @@ def main():
     a=p.parse_args()
     plans,failures=authenticated_plans(set(a.allowed_commit))
     report=evaluate(a.root,plans,failures,live_day if a.live_results else None,canonical_result if a.canonical_results else None)
+    from coverage_report import today
+    report["coverage"]=today(a.root,plans,report["race_details"],api)
     a.out.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
-    print(json.dumps({k:v for k,v in report.items() if k not in ("rows","race_details")},ensure_ascii=False))
+    print(json.dumps({k:v for k,v in report.items() if k not in ("rows","race_details","coverage")},ensure_ascii=False))
 
 if __name__=="__main__":
     main()
