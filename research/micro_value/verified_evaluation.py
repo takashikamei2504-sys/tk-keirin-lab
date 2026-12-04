@@ -113,7 +113,34 @@ def result_index(payload,day):
         raise ValueError("result_date_mismatch")
     return index
 
-def evaluate(root,plans,failures,fetch_live=None):
+def canonical_result(root,plan):
+    """Read-only last resort, using the existing canonical result verifier."""
+    import sys
+    from datetime import datetime, timedelta, timezone
+    rid=plan["race_id"]
+    if not re.fullmatch(r"\d{12}",rid):
+        raise ValueError("race_id")
+    snapshot=root/"data/mrt_research/micro_forward/snapshots"/(rid+".json")
+    if not snapshot.exists():
+        return None
+    from shadow import digest
+    s=read(snapshot)
+    if digest(s)!=plan["snapshot_sha256"] or s["race_id"]!=rid:
+        raise ValueError("snapshot_identity")
+    if datetime.now(timezone.utc)<timestamp(s["start_at"])+timedelta(minutes=5):
+        return None
+    sys.path.insert(0,str(root.resolve()))
+    from mrt.result_parse import parse_result
+    from urllib.request import Request
+    url="https://keirin.netkeiba.com/race/result/?race_id="+rid
+    with urlopen(Request(url,headers={"User-Agent":"TK-KEIRIN-LAB/1.0 (public result research)"}),timeout=20) as response:
+        raw=response.read(2_000_001)
+    if len(raw)>2_000_000:
+        raise ValueError("result_too_large")
+    payload={"race_id":rid,"start_at":s["start_at"],"input":{"entry":{"players":{c:{"rider_id":v} for c,v in s["roster"].items()}}}}
+    return parse_result(raw.decode("utf-8"),payload)
+
+def evaluate(root,plans,failures,fetch_live=None,fetch_canonical=None):
     rows=[]
     cache={}
     live_cache={}
@@ -138,6 +165,16 @@ def evaluate(root,plans,failures,fetch_live=None):
                     if live and live.get("status")=="final":
                         result=live
                         source="railway"
+            if (not result or result.get("status") not in ("final","excluded")) and fetch_canonical is not None:
+                try:
+                    direct=fetch_canonical(root,plan)
+                    if direct and direct.get("status") in ("final","excluded"):
+                        result=direct
+                        source="canonical"
+                    elif direct and result is None:
+                        result=direct
+                except (ValueError,KeyError,TypeError,OSError) as e:
+                    failures["canonical_result_"+(str(e) if type(e) is ValueError else type(e).__name__)]+=1
             if result is None:
                 raise ValueError("result_missing")
             row=settle(plan,result,receipt)
@@ -174,9 +211,10 @@ def main():
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--allowed-commit",action="append",required=True)
     p.add_argument("--live-results",action="store_true")
+    p.add_argument("--canonical-results",action="store_true")
     a=p.parse_args()
     plans,failures=authenticated_plans(set(a.allowed_commit))
-    report=evaluate(a.root,plans,failures,live_day if a.live_results else None)
+    report=evaluate(a.root,plans,failures,live_day if a.live_results else None,canonical_result if a.canonical_results else None)
     a.out.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps({k:v for k,v in report.items() if k!="rows"},ensure_ascii=False))
 
