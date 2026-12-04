@@ -1,0 +1,62 @@
+name: Micro Value verified forward evaluation
+on:
+  push:
+    branches: ['research/micro-value-calibration']
+    paths:
+      - '.github/workflows/micro-value-verified-evaluation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: micro-value-verified-evaluation
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: research-code
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          path: source-data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests
+        run: python -m unittest discover -s research-code/research/micro_value -p 'test_*.py' -v
+      - name: Evaluate authenticated published predictions only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python research-code/research/micro_value/verified_evaluation.py --root source-data --out "$RUNNER_TEMP/micro-value-evaluation.json" --allowed-commit 99c0ac8230e3fb2a111abb2d6ca786a559093e97 --live-results
+      - name: Write evaluation status to job summary
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          d = json.loads((Path(os.environ['RUNNER_TEMP'])/'micro-value-evaluation.json').read_text())
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              print('## Micro Value — independent research', file=f)
+              print('Authenticated publications:', d['authenticated_publications'], file=f)
+              print('Settled races:', d['total']['races'], file=f)
+              print('Pending / excluded:', json.dumps(d['exclusions'],ensure_ascii=False), file=f)
+              print('Paper only; no automatic promotion.', file=f)
+          PY
+      - name: Render read-only mobile report
+        run: python research-code/research/micro_value/render_report.py --report "$RUNNER_TEMP/micro-value-evaluation.json" --out "$RUNNER_TEMP/micro-value-report.html"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: micro-value-mobile-report
+          path: ${{ runner.temp }}/micro-value-report.html
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: micro-value-verified-evaluation
+          path: ${{ runner.temp }}/micro-value-evaluation.json
+          retention-days: 90

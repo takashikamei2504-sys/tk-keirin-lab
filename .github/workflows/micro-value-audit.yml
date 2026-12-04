@@ -1,0 +1,31 @@
+name: Micro Value calibration audit
+on:
+  push:
+    branches: ['research/micro-value-calibration']
+    paths:
+      - 'research/micro_value/**'
+      - '.github/workflows/micro-value-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile and audit saved data
+        run: |
+          python -m py_compile research/micro_value/audit.py research/micro_value/shadow.py
+          python -m unittest discover -s research/micro_value -p 'test_*.py' -v
+          python research/micro_value/audit.py --out /tmp/micro_value_audit.json
+          python -c 'import json; d=json.load(open("/tmp/micro_value_audit.json")); assert d["total"]["races"]>0; assert d["paper_only"] and not d["automatic_promotion"]; print(json.dumps(d,ensure_ascii=False,indent=2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: micro-value-audit
+          path: /tmp/micro_value_audit.json
+          retention-days: 7

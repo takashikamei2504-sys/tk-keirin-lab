@@ -1,0 +1,58 @@
+name: Micro Value shadow integration probe
+on:
+  push:
+    branches: ['research/micro-value-calibration']
+    paths:
+      - '.github/workflows/micro-value-shadow-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: micro-value-shadow-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: research-code
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source-data
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate research code
+        run: python -m unittest discover -s research-code/research/micro_value -p 'test_*.py' -v
+      - name: Record data source revision
+        run: git -C source-data rev-parse HEAD
+      - name: Read today's live odds archive from Railway
+        working-directory: source-data
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          from urllib.request import urlopen
+          from scripts.micro_odds_backup import BASE, restore
+          day = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
+          with urlopen(BASE + '/api/archive/' + day, timeout=30) as response:
+              raw = response.read(60_000_001)
+          if len(raw) > 60_000_000:
+              raise ValueError('archive_too_large')
+          print('live_archive_day', day, 'restored_files', restore(raw, Path('.'), day))
+          PY
+      - name: Audit capture windows
+        run: python research-code/research/micro_value/check_schedule.py --root source-data
+      - name: Generate only within pre-close capture window
+        run: python research-code/research/micro_value/shadow.py --root source-data --output "$RUNNER_TEMP/micro-value-shadow"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: micro-value-shadow-${{ github.run_id }}
+          path: ${{ runner.temp }}/micro-value-shadow/*.json
+          retention-days: 90
+          if-no-files-found: ignore
