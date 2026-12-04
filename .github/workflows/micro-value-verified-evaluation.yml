@@ -71,7 +71,7 @@ jobs:
         with:
           name: micro-value-verified-evaluation
           path: verified
-      - name: Publish aggregate-only report to isolated data branch
+      - name: Publish verified report and race-day files to isolated data branch
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: takashikamei2504-sys/tk-keirin-lab
@@ -86,11 +86,46 @@ jobs:
           public={k:d[k] for k in ("paper_only","automatic_promotion","authenticated_publications","total","exclusions","by_date","result_sources")}
           public.update(schema="micro-value-public-v1",state="evaluated",generated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),source_run_id=os.environ["GH_RUN_ID"])
           branch="research/micro-value-public"
-          endpoint="repos/"+os.environ["GH_REPO"]+"/contents/micro-value-summary.json"
+          repo="repos/"+os.environ["GH_REPO"]
+          endpoint=repo+"/contents/micro-value-summary.json"
           current=json.loads(subprocess.check_output(["gh","api",endpoint,"--method","GET","-f","ref="+branch]))
           old=json.loads(base64.b64decode(current["content"]))
           if old.get("source_run_id") and int(old["source_run_id"])>int(public["source_run_id"]):
               raise ValueError("stale_run")
-          payload={"message":"Update independent Micro Value aggregate","branch":branch,"sha":current["sha"],"content":base64.b64encode((json.dumps(public,ensure_ascii=False,allow_nan=False)+"\n").encode()).decode()}
+          # Publish daily files first, then publish the manifest pointing to their
+          # exact immutable commit revisions. Existing readers retain their generation.
+          groups={}
+          for race in d["race_details"]:
+              rid=race["race_id"]
+              if len(rid)!=12 or not rid.isdigit():
+                  raise ValueError("invalid_race_id")
+              groups.setdefault(rid[:8],[]).append(race)
+          public["race_days"]={}
+          import re
+          for day,rs in sorted(groups.items()):
+              daypath="micro-value-races/"+day+".json"
+              data={"schema":"micro-value-races-v1","paper_only":True,"automatic_promotion":False,"date":day,"races":rs}
+              raw=(json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(",",":"))+"\n").encode()
+              if len(raw)>850000:
+                  raise ValueError("day_file_too_large")
+              prev=old.get("race_days",{}).get(day,{})
+              # Preserve old pinned revisions when the day is unchanged.
+              import hashlib
+              checksum=hashlib.sha256(raw).hexdigest()
+              if prev.get("sha256")==checksum and re.fullmatch(r"[0-9a-f]{40}",prev.get("revision","")):
+                  public["race_days"][day]=prev
+                  continue
+              ep=repo+"/contents/"+daypath
+              # A GET is required for safe replacement, even if an earlier publish
+              # was interrupted before committing the summary manifest.
+              got=subprocess.run(["gh","api",ep,"--method","GET","-f","ref="+branch],capture_output=True)
+              body={"message":"Publish authenticated Micro Value race day "+day,"branch":branch,"content":base64.b64encode(raw).decode()}
+              if got.returncode==0:
+                  body["sha"]=json.loads(got.stdout)["sha"]
+              elif b"HTTP 404" not in got.stderr:
+                  raise RuntimeError("race_day_lookup_failed")
+              saved=json.loads(subprocess.check_output(["gh","api",ep,"--method","PUT","--input","-"],input=json.dumps(body).encode()))
+              public["race_days"][day]={"count":len(rs),"revision":saved["commit"]["sha"],"sha256":checksum}
+          payload={"message":"Update independent Micro Value aggregate and day index","branch":branch,"sha":current["sha"],"content":base64.b64encode((json.dumps(public,ensure_ascii=False,allow_nan=False)+"\n").encode()).decode()}
           subprocess.run(["gh","api",endpoint,"--method","PUT","--input","-","--jq",".commit.sha"],input=json.dumps(payload).encode(),check=True)
           PY
