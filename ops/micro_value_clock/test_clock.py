@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime,timedelta,timezone
-from clock import window,due,dispatch,PROBE,RELEASE,SHA,API,EVALUATOR,EVAL
+from clock import window,due,dispatch,PROBE,RELEASE,SHA,API,EVALUATOR,EVAL,readiness
 class ClockTest(unittest.TestCase):
     def setUp(self):
         self.at=datetime(2026,12,4,1,0,tzinfo=timezone.utc)
@@ -34,6 +34,14 @@ class ClockTest(unittest.TestCase):
             if "runs?" in url:return {"workflow_runs":[]}
         self.assertTrue(dispatch(PROBE,RELEASE,"fake",fetch))
         self.assertEqual(calls[-1],(API+"actions/workflows/"+PROBE+"/dispatches",("fake",{"ref":RELEASE})))
+    def test_readiness_needs_real_dispatch(self):
+        state={"enabled":True,"evaluation_accepted":False,"last_tick":self.at.isoformat()}
+        self.assertFalse(readiness(state,self.at))
+        state["evaluation_accepted"]=True
+        self.assertTrue(readiness(state,self.at))
+        self.assertFalse(readiness(state,self.at+timedelta(seconds=180)))
+        state["enabled"]=False
+        self.assertFalse(readiness(state,self.at))
     def test_invalid_snapshot(self):
         self.snapshot["frozen"]=False
         with self.assertRaisesRegex(ValueError,"snapshot_identity"):window(self.rid,self.snapshot)
