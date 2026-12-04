@@ -6,7 +6,8 @@ const base='https://takashikamei2504-sys.github.io/tk-keirin-lab/';
 const data='https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/refs/heads/research/micro-value-public/micro-value-summary.json';
 const revision="a".repeat(40);
 const sample={schema:"micro-value-races-v1",paper_only:true,automatic_promotion:false,date:"20261204",races:[{race_id:"202612047402",status:"pending",paper_protocol:"micro-value-paper-v1",published_at:"2026-12-03T23:47:00Z",quote_published_at:"2026-12-03T23:45:00Z",training_races:596,candidates:[{cars:"1-2-3",quoted_odds:50,value_fusion:.03,two_stage_fusion:.02}],outside:{value_fusion:.97,two_stage_fusion:.98}}]};
-const fixture={schema:'micro-value-public-v1',paper_only:true,automatic_promotion:false,generated_at:new Date().toISOString(),authenticated_publications:1,total:{races:0,metrics:{},paper:{}},exclusions:{result_missing:1},by_date:{}};
+const coverage={schema:'micro-value-coverage-v1',date:'20261204',checked_at:'2026-12-04T01:00:00Z',scope:'catalog_and_local_snapshots',known_races:3,closed_windows:2,saved_closed:1,authenticated_saved:1,settled:0,verified_save_rate:50,generation_lower_bound:1,paper_no_selection:{value_fusion:0,two_stage_fusion:1},run_evidence_available:true,counts:{saved:1,expired_no_generation_step:1,upcoming:1},races:[{race_id:'202612047402',cutoff:'2026-12-04T00:00:00Z',state:'expired_no_generation_step'}],generation_steps:[]};
+const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic_promotion:false,generated_at:new Date().toISOString(),authenticated_publications:1,total:{races:0,metrics:{},paper:{}},exclusions:{result_missing:1},by_date:{}};
 (async()=>{
  const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync('micro-value.html'));});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -22,6 +23,10 @@ const fixture={schema:'micro-value-public-v1',paper_only:true,automatic_promotio
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.waitForFunction(()=>document.getElementById('published').textContent==='1R');
     assert.equal(await page.locator('#settled').textContent(),'0R');
+    assert.equal(await page.locator('#coverage-rate').textContent(),'50.0%');
+    assert.equal(await page.locator('#coverage-saved').textContent(),'1/2R');
+    assert.match(await page.locator('#coverage-counts').textContent(),/生成工程の記録なし/);
+    assert.match(await page.locator('#coverage-skips').textContent(),/TWO-STAGE 1R/);
     await page.waitForFunction(()=>document.getElementById("race-status").textContent==="確定結果待ち");
     assert.equal(await page.locator("#race-venue").inputValue(),"74");
     assert.equal(await page.locator("#race-number").inputValue(),"202612047402");
