@@ -40,15 +40,15 @@ jobs:
           test "$actual" = "$RELEASE_SHA"
           due="$(python3 research/micro_value/check_schedule.py --root . --dispatch)"
           # Railway is primary. A backup never interrupts an active producer.
-          # A recent successful external dispatch is evidence that the primary clock
-          # has serviced this window; otherwise retain the original due gate.
+          # A successful workflow with zero artifacts is NOT evidence of a save.
+          # Keep the backup available inside the original capture window.
+          # The producer/evaluator independently reject late and duplicate publications.
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then due=true; fi
           if [ "$due" = true ]; then
             runs="$(gh api --method GET "repos/$GH_REPO/actions/workflows/micro-value-shadow-probe.yml/runs" -f branch="$RELEASE_REF" -f per_page=20)"
             active="$(jq '[.workflow_runs[] | select(.status != "completed")] | length' <<< "$runs")"
-            recent="$(jq '[.workflow_runs[] | select(.event=="workflow_dispatch" and .actor.login!="github-actions[bot]" and .conclusion=="success" and ((.created_at|fromdateiso8601) >= (now-180)))] | length' <<< "$runs")"
-            if [ "$active" -gt 0 ] || [ "$recent" -gt 0 ]; then
-              echo 'Primary/recent producer run exists; backup suppressed.'
+            if [ "$active" -gt 0 ]; then
+              echo 'Producer already active; backup suppressed.'
             else
               gh workflow run micro-value-shadow-probe.yml --repo "$GH_REPO" --ref "$RELEASE_REF"
             fi
