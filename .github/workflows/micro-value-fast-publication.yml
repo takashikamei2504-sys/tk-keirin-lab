@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b06aa2f9664272475b645e69045c05e553244e94
+          ref: 4a9afe6f8ef47f77e02ef2f508a601267b44ef2f
           persist-credentials: false
           sparse-checkout: research/micro_value
           path: trusted
@@ -48,7 +48,9 @@ jobs:
               if path.startswith("actions/runs?"):
                   path+="&created="+quote(">="+since,safe="")
               return api(path,paginate=paginate,binary=binary)
-          plans,failures=authenticated_plans(allowed,request=recent)
+          plans,failures=authenticated_plans(allowed,request=recent,branches=("research/micro-value-shadow-v2",))
+          if any(failures.get(k) for k in ("CalledProcessError","TimeoutExpired")):
+              raise RuntimeError("incomplete_artifact_retrieval")
           branch="research/micro-value-public"
           endpoint="repos/"+os.environ["GH_REPO"]+"/contents/micro-value-fast.json"
           got=subprocess.run(["gh","api",endpoint,"--method","GET","-f","ref="+branch],capture_output=True)
