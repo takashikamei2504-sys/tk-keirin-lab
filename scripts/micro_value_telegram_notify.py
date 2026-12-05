@@ -84,8 +84,22 @@ def save_state(states,sha):
     if p.returncode:raise RuntimeError("notification_state_write_failed")
     return json.loads(p.stdout)["content"]["sha"]
 
+def pinned_feed():
+    # Resolve the branch once and read that exact immutable revision.
+    ep="repos/"+REPO
+    rev=subprocess.check_output(["gh","api",ep+"/git/ref/heads/"+BRANCH,"--jq",".object.sha"],timeout=30,text=True).strip()
+    if not re.fullmatch(r"[a-f0-9]{40}",rev):
+        raise ValueError("invalid_feed_revision")
+    encoded=subprocess.check_output(["gh","api",ep+"/contents/"+FEED,"--method","GET","-f","ref="+rev,"--jq",".content"],timeout=30)
+    raw=base64.b64decode(encoded)
+    if len(raw)>850000:raise ValueError("feed_oversize")
+    return json.loads(raw),rev
+
+def race_text(row,rev):
+    return text_for(row).replace("micro-value.html","micro-value.html?race="+row["race_id"]+"&feed="+rev+"#race-section")
+
 def notify(token,cid):
-    feed,_=get_file(FEED)
+    feed,rev=pinned_feed()
     state,sha=get_file(STATE,missing_ok=True)
     if state is None:state={"schema":SCHEMA,"sent":{}}
     if state.get("schema")!=SCHEMA or not isinstance(state.get("sent"),dict):
@@ -104,7 +118,7 @@ def notify(token,cid):
         states[rid]="reserved"
         sha=save_state(states,sha)
         try:
-            api(token,"sendMessage",{"chat_id":cid,"text":text_for(row),"link_preview_options":{"is_disabled":True},"allow_paid_broadcast":False})
+            api(token,"sendMessage",{"chat_id":cid,"text":race_text(row,rev),"link_preview_options":{"is_disabled":True},"allow_paid_broadcast":False})
         except RuntimeError:
             states[rid]="uncertain"
             sha=save_state(states,sha)
