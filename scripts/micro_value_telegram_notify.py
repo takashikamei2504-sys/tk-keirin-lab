@@ -108,13 +108,41 @@ def save_state(states,sha):
     if p.returncode:raise RuntimeError("notification_state_write_failed")
     return json.loads(p.stdout)["content"]["sha"]
 
+def github_read(args,missing_ok=False):
+    for attempt in range(3):
+        try:
+            p=subprocess.run(["gh","api",*args],capture_output=True,timeout=30)
+            if p.returncode==0:
+                return p.stdout
+            m=re.search(rb"HTTP (\d{3})",p.stderr)
+            code=int(m.group(1)) if m else None
+            if missing_ok and code==404:
+                return None
+            retry=code is None or code in (403,408,429,500,502,503,504)
+            reason="http_"+str(code) if code is not None else "command_failed"
+        except subprocess.TimeoutExpired:
+            retry=True
+            reason="timeout"
+        print("github_notification_read_error",reason,"attempt",attempt+1)
+        if not retry or attempt==2:
+            raise RuntimeError("github_notification_read_"+reason)
+        time.sleep(3*(2**attempt))
+
+def read_notification_state():
+    raw=github_read(["repos/"+REPO+"/contents/"+STATE,"--method","GET","-f","ref="+BRANCH],missing_ok=True)
+    if raw is None:return None,None
+    doc=json.loads(raw)
+    content=base64.b64decode(doc["content"])
+    if len(content)>850000:raise ValueError("notification_state_oversize")
+    return json.loads(content),doc["sha"]
+
 def pinned_feed():
     # Resolve the branch once and read that exact immutable revision.
     ep="repos/"+REPO
-    rev=subprocess.check_output(["gh","api",ep+"/git/ref/heads/"+BRANCH,"--jq",".object.sha"],timeout=30,text=True).strip()
+    rev=github_read([ep+"/git/ref/heads/"+BRANCH,"--jq",".object.sha"]).decode().strip()
     if not re.fullmatch(r"[a-f0-9]{40}",rev):
         raise ValueError("invalid_feed_revision")
-    encoded=subprocess.check_output(["gh","api",ep+"/contents/"+FEED,"--method","GET","-f","ref="+rev,"--jq",".content"],timeout=30)
+    encoded=github_read([ep+"/contents/"+FEED,"--method","GET","-f","ref="+rev,"--jq",".content"])
     raw=base64.b64decode(encoded)
     if len(raw)>850000:raise ValueError("feed_oversize")
     return json.loads(raw),rev
@@ -124,7 +152,7 @@ def race_text(row,rev):
 
 def notify(token,cid):
     feed,rev=pinned_feed()
-    state,sha=get_file(STATE,missing_ok=True)
+    state,sha=read_notification_state()
     if state is None:state={"schema":SCHEMA,"sent":{}}
     if state.get("schema")!=SCHEMA or not isinstance(state.get("sent"),dict):
         raise ValueError("notification_state_schema")
