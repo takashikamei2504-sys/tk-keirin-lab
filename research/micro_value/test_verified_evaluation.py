@@ -9,7 +9,9 @@ from collections import Counter
 from datetime import timedelta
 import test_shadow
 from shadow import predict,digest
-from verified_evaluation import authenticated_plans,evaluate,PRODUCER,BRANCH,REPO_ID
+from verified_evaluation import authenticated_plans,evaluate,api,PRODUCER,BRANCH,REPO_ID
+from unittest.mock import patch
+import subprocess
 
 SHA="a"*40
 
@@ -41,6 +43,21 @@ class VerifiedEvaluationTest(unittest.TestCase):
         plans,failures=authenticated_plans({SHA},self.request)
         self.assertEqual(len(plans),1)
         self.assertFalse(failures)
+    def test_explicit_branch_filter(self):
+        plans,_=authenticated_plans({SHA},self.request,branches=("research/micro-value-shadow-v2",))
+        self.assertFalse(plans)
+    def test_retry_transient_read(self):
+        response=subprocess.CompletedProcess([],0,stdout=b'{"ok":true}',stderr=b'')
+        err=subprocess.CalledProcessError(1,[],stderr=b'HTTP 503')
+        with patch("verified_evaluation.subprocess.run",side_effect=[err,response]) as run,patch("verified_evaluation.time.sleep"):
+            self.assertEqual(api("actions/runs?branch=fixture"),{"ok":True})
+        self.assertEqual(run.call_count,2)
+        self.assertIn("actions/workflows/micro-value-shadow-probe.yml/runs?",run.call_args.args[0][2])
+    def test_no_retry_permanent_read(self):
+        with patch("verified_evaluation.subprocess.run",side_effect=subprocess.CalledProcessError(1,[],stderr=b'HTTP 401')) as run,patch("verified_evaluation.time.sleep"):
+            with self.assertRaises(subprocess.CalledProcessError):
+                api("actions/runs?branch=fixture")
+        self.assertEqual(run.call_count,1)
     def test_unknown_workflow(self):
         self.run["path"]=".github/workflows/untrusted.yml"
         plans,_=authenticated_plans({SHA},self.request)
