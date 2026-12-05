@@ -1,28 +1,33 @@
 {
   "date": "2026-12-06",
-  "checked_at": "2026-12-05T18:59:53.623401+00:00",
-  "index_updated_at": "2026-12-05T18:59:36.406431+00:00",
+  "checked_at": "2026-12-05T22:15:33.798549+00:00",
+  "index_updated_at": "2026-12-05T22:15:16.294299+00:00",
   "listed": 79,
-  "mrt_saved": 73,
-  "mrt_open": 73,
+  "mrt_saved": 72,
+  "mrt_open": 72,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
-  "micro_saved": 73,
-  "fusion_saved": 73,
+  "entry_integrity_issues": 1,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612062304",
+      "reason": "entry_identity_unverified"
+    }
+  ],
+  "micro_saved": 72,
+  "fusion_saved": 72,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-05T18:59:42.589794+00:00",
+  "micro_updated_at": "2026-12-05T22:15:22.856232+00:00",
   "micro_date": "2026-12-06",
-  "fusion_updated_at": "2026-12-05T18:59:43.474079+00:00",
+  "fusion_updated_at": "2026-12-05T22:15:23.763080+00:00",
   "fusion_date": "2026-12-06",
   "collection_errors": 0,
-  "entry_errors": 6,
+  "entry_errors": 7,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -32,5 +37,5 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "status": "ok"
+  "status": "degraded"
 }
