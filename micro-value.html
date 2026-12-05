@@ -30,15 +30,18 @@ let busy=false, last=null;
 function rows(id,data){const b=$(id);b.replaceChildren();for(const record of data){const tr=document.createElement("tr");record.forEach((v,i)=>{const cell=document.createElement(i===0?"th":"td");cell.textContent=v;tr.append(cell)});b.append(tr)}}
 const venueNames={"11":"函館","12":"青森","13":"いわき平","21":"弥彦","22":"前橋","23":"取手","24":"宇都宮","25":"大宮","26":"西武園","27":"京王閣","28":"立川","31":"松戸","32":"千葉","33":"花月園","34":"川崎","35":"平塚","36":"小田原","37":"伊東温泉","38":"静岡","41":"一宮","42":"名古屋","43":"岐阜","44":"大垣","45":"豊橋","46":"富山","47":"松阪","48":"四日市","51":"福井","52":"奈良","53":"京都向日町","54":"和歌山","55":"岸和田","61":"玉野","62":"広島","63":"防府","71":"高松","72":"小松島","73":"高知","74":"松山","81":"小倉","83":"久留米","84":"武雄","85":"佐世保","86":"別府","87":"熊本"};
 const fmtDate=d=>d.slice(0,4)+"/"+d.slice(4,6)+"/"+d.slice(6,8),pct=v=>num(typeof v==="number"?v*100:null,2,"%"),jst=s=>s?new Date(s).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"}):"不明";
-let dayManifest={},dayRows=[],dayKey="",raceLoad=0,fastFeed=null,coverageDay=null,dayCache=new Map();
+let dayManifest={},dayRows=[],dayKey="",raceLoad=0,fastFeed=null,coverageDay=null,dayCache=new Map(),pinnedRace=null;
+const params=new URLSearchParams(location.search),requested=params.get("race")||"",revisionHint=params.get("feed")||"";
+let requestedRace=/^\d{12}$/.test(requested)?requested:"";
 const fastUrl=base.replace("micro-value-summary.json","micro-value-fast.json");
-function fastRows(day){return (fastFeed?.races||[]).filter(r=>r.race_id.startsWith(day))}
+function fastRows(day){const m=new Map((fastFeed?.races||[]).filter(r=>r.race_id.startsWith(day)).map(r=>[r.race_id,r]));if(pinnedRace?.race_id.startsWith(day)&&!m.has(pinnedRace.race_id))m.set(pinnedRace.race_id,pinnedRace);return [...m.values()]}
 function mergedRows(day,settled){const m=new Map(fastRows(day).map(r=>[r.race_id,r]));for(const r of settled)m.set(r.race_id,r);return [...m.values()].sort((a,b)=>a.race_id.localeCompare(b.race_id))}
 function validateFast(d){if(d.schema!=="micro-value-fast-v1"||d.paper_only!==true||d.automatic_promotion!==false||!Number.isFinite(Date.parse(d.generated_at))||!Array.isArray(d.races)||new Set(d.races.map(r=>r.race_id)).size!==d.races.length||d.races.some(r=>!/^\d{12}$/.test(r.race_id)||r.status!=="pending"||!Array.isArray(r.candidates)||![r.generated_at,r.published_at,r.decision_cutoff].every(t=>Number.isFinite(Date.parse(t)))||Date.parse(r.generated_at)>Date.parse(r.published_at)||Date.parse(r.published_at)>Date.parse(r.decision_cutoff)))throw Error("invalid_fast_feed");return d}
 function options(id,entries,selected){const el=$(id);el.replaceChildren();for(const [v,label] of entries){const op=document.createElement("option");op.value=v;op.textContent=label;el.append(op)}el.disabled=!entries.length;if(entries.some(x=>x[0]===selected))el.value=selected}
 function showRace(){
  const r=dayRows.find(x=>x.race_id===$("race-number").value);
  $("race-detail").hidden=!r;if(!r)return;
+ if(requestedRace&&r.race_id!==requestedRace){$("race-detail").hidden=true;$("race-status").textContent="指定レースの速報取得待ち";return;}
  $("race-status").textContent=r.status==="settled"?"確定結果照合済み":r.status==="excluded"?"集計対象外："+(r.reason||"未確認"):"確定結果待ち";
  $("race-meta").textContent="保存認証："+jst(r.published_at)+" JST ／ オッズ公開："+jst(r.quote_published_at)+" JST ／ 学習："+num(r.training_races,0,"R");
  $("race-result").textContent=r.status==="settled"?"確定三連単："+r.winning+" ／ 100円払戻："+num(r.payout_yen,0,"円"):"確定着順・払戻は未確認";
@@ -68,17 +71,20 @@ function renderVenuePerformance(){
 function selectVenue(preferred){const venue=$("race-venue").value;options("race-number",dayRows.filter(r=>r.race_id.slice(8,10)===venue).map(r=>[r.race_id,Number(r.race_id.slice(10))+"R"]),preferred);showRace();renderVenuePerformance();if(!$("race-number").value)$("race-status").textContent="この会場の認証済み記録はまだありません"}
 function selectDayRows(preferred){const venues=venueCodes($("race-date").value);options("race-venue",venues.map(v=>[v,venueNames[v]||"場コード "+v]),preferred?.slice(8,10)||$("race-venue").value);selectVenue(preferred)}
 async function loadRaceDay(){
- const day=$("race-date").value,entry=dayManifest[day],seq=++raceLoad,preferred=$("race-number").value;
+ const day=$("race-date").value,entry=dayManifest[day],seq=++raceLoad;
+ const preferred=requestedRace.startsWith(day)&&requestedRace?requestedRace:$("race-number").value;
  if(!entry){dayRows=[];dayKey="";options("race-venue",[]);options("race-number",[]);renderVenuePerformance();$("race-detail").hidden=true;$("race-status").textContent="認証済みレース記録の公開待ち";return}
- const key=day+":"+(entry.revision||"fast-only")+":"+(fastFeed?.generated_at||"");
- if(dayKey===key&&dayRows.length){showRace();renderVenuePerformance();return}
- $("race-status").textContent="レース別データ取得中";$("race-detail").hidden=true;
+ const key=day+":"+(entry.revision||"fast-only")+":"+(fastFeed?.generated_at||"")+":"+(pinnedRace?.race_id||"");
+ if(dayKey===key&&dayRows.length){if(requestedRace&&dayRows.some(r=>r.race_id===requestedRace))selectDayRows(requestedRace);else{showRace();renderVenuePerformance()}return}
+ // Show authenticated fresh records immediately; do not wait for the aggregate/day file.
+ dayRows=mergedRows(day,dayCache.get(day)||[]);selectDayRows(preferred);
+ if(!dayRows.length){$("race-status").textContent="レース別データ取得中";$("race-detail").hidden=true;}
  try{
   if(!/^\d{8}$/.test(day))throw Error("invalid_index");
   if(!entry.revision){if(seq!==raceLoad)return;dayRows=mergedRows(day,[]);dayKey=key;selectDayRows(preferred);return}
   if(!/^[a-f0-9]{40}$/.test(entry.revision))throw Error("invalid_index");
   const url="https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/"+entry.revision+"/micro-value-races/"+day+".json";
-  const res=await fetch(url,{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);
+  const res=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(12000)});if(!res.ok)throw Error("HTTP "+res.status);
   const raw=await res.arrayBuffer();if(raw.byteLength>850000)throw Error("oversize");
   if(entry.sha256&&globalThis.crypto?.subtle){const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",raw));if([...bytes].map(x=>x.toString(16).padStart(2,"0")).join("")!==entry.sha256)throw Error("integrity")}
   const d=JSON.parse(new TextDecoder().decode(raw));
@@ -88,8 +94,8 @@ async function loadRaceDay(){
   if(!dayRows.length)$("race-status").textContent="保存済みレースなし";
  }catch(e){if(seq!==raceLoad)return;dayRows=mergedRows(day,dayCache.get(day)||[]);dayKey="";selectDayRows(preferred);$("venue-performance-status").textContent+="（集計取得失敗・取得済みデータのみ）";$("race-status").textContent=dayRows.length?"集計データ取得失敗・取得済み記録を表示":"レース別データ取得失敗。更新をお試しください。"}
 }
-function updateRaceIndex(d){coverageDay=d?.coverage||coverageDay;dayManifest={...(d?.race_days||{})};if(/^\d{8}$/.test(coverageDay?.date||"")&&!dayManifest[coverageDay.date])dayManifest[coverageDay.date]={count:0};for(const r of fastFeed?.races||[]){const day=r.race_id.slice(0,8);if(!dayManifest[day])dayManifest[day]={count:0};}const days=Object.keys(dayManifest).filter(x=>/^\d{8}$/.test(x)).sort().reverse();options("race-date",days.map(day=>[day,fmtDate(day)+"（集計 "+dayManifest[day].count+"R / 速報 "+fastRows(day).length+"R）"]),$("race-date").value);loadRaceDay()}
-$("race-date").addEventListener("change",loadRaceDay);$("race-venue").addEventListener("change",()=>selectVenue());$("race-number").addEventListener("change",showRace);
+function updateRaceIndex(d){coverageDay=d?.coverage||coverageDay;dayManifest={...(d?.race_days||{})};if(requestedRace&&!dayManifest[requestedRace.slice(0,8)])dayManifest[requestedRace.slice(0,8)]={count:0};if(pinnedRace&&!dayManifest[pinnedRace.race_id.slice(0,8)])dayManifest[pinnedRace.race_id.slice(0,8)]={count:0};if(/^\d{8}$/.test(coverageDay?.date||"")&&!dayManifest[coverageDay.date])dayManifest[coverageDay.date]={count:0};for(const r of fastFeed?.races||[]){const day=r.race_id.slice(0,8);if(!dayManifest[day])dayManifest[day]={count:0};}const days=Object.keys(dayManifest).filter(x=>/^\d{8}$/.test(x)).sort().reverse();options("race-date",days.map(day=>[day,fmtDate(day)+"（集計 "+dayManifest[day].count+"R / 速報 "+fastRows(day).length+"R）"]),requestedRace?requestedRace.slice(0,8):$("race-date").value);loadRaceDay()}
+$("race-date").addEventListener("change",()=>{requestedRace="";loadRaceDay()});$("race-venue").addEventListener("change",()=>{requestedRace="";selectVenue()});$("race-number").addEventListener("change",()=>{requestedRace="";showRace()});
 const coverageNames={saved:"認証済み保存",upcoming:"生成時間帯前",window_open:"生成時間帯内",publication_buffer:"保存猶予時間内",expired_no_generation_step:"生成工程の記録なし",expired_attempt_unverified:"生成工程あり・認証保存なし",expired_run_evidence_unavailable:"期限経過・起動証跡不明",snapshot_missing:"元データ未取得",snapshot_invalid:"元データ不正",outside_holdout:"検証期間外"};
 function renderCoverage(c){
  if(!c||c.schema!=="micro-value-coverage-v1"){ $("coverage-status").textContent="検証集計待ち";return }
@@ -121,11 +127,16 @@ function render(d){
 }
 async function fetchJson(url){const r=await fetch(url+"?t="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error("HTTP "+r.status);return r.json()}
 async function refresh(){if(busy)return;busy=true;$("refresh").disabled=true;try{
- const [summary,fast]=await Promise.allSettled([fetchJson(base),fetchJson(fastUrl).then(validateFast)]);
- if(fast.status==="fulfilled"){if(!fastFeed||Date.parse(fast.value.generated_at)>=Date.parse(fastFeed.generated_at))fastFeed=fast.value;$("fast-status").textContent="認証済み速報："+jst(fastFeed.generated_at)+" JST ／ "+fastFeed.races.length+"R";}
- else $("fast-status").textContent="速報取得不可"+(fastFeed?"・前回取得値を保持":"・集計データのみ");
- try{if(summary.status!=="fulfilled")throw Error("summary_fetch");render(summary.value);last=summary.value}
- catch(e){$("status").textContent="取得失敗"+(last?"。前回取得値を表示中。":"。未集計。");if(fast.status==="fulfilled")updateRaceIndex(last)}
+ const summaryJob=fetchJson(base).then(d=>{render(d);last=d}).catch(()=>{$("status").textContent="取得失敗"+(last?"。前回取得値を表示中。":"。未集計。")});
+ const fastJob=fetchJson(fastUrl).then(validateFast).then(d=>{
+  if(!fastFeed||Date.parse(d.generated_at)>=Date.parse(fastFeed.generated_at))fastFeed=d;
+  $("fast-status").textContent="認証済み速報："+jst(fastFeed.generated_at)+" JST ／ "+fastFeed.races.length+"R";
+  updateRaceIndex(last);
+ }).catch(()=>{$("fast-status").textContent="速報取得不可"+(fastFeed?"・前回取得値を保持":"・集計データのみ")});
+ const pinJob=requestedRace&&!pinnedRace&&/^[a-f0-9]{40}$/.test(revisionHint)?fetchJson("https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/"+revisionHint+"/micro-value-fast.json").then(validateFast).then(d=>{
+  const row=d.races.find(r=>r.race_id===requestedRace);if(row){pinnedRace=row;updateRaceIndex(last)}
+ }).catch(()=>{}):Promise.resolve();
+ await Promise.allSettled([summaryJob,fastJob,pinJob]);
  }finally{busy=false;$("refresh").disabled=false}}
 $("refresh").addEventListener("click",refresh);refresh();setInterval(refresh,60000);
 </script></body></html>
