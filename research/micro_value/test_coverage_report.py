@@ -2,7 +2,7 @@ import json,unittest
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from coverage_report import build,evidence_for_day
+from coverage_report import build,evidence_for_day,run_evidence,SHA
 
 class CoverageTest(unittest.TestCase):
     def setUp(self):
@@ -18,6 +18,11 @@ class CoverageTest(unittest.TestCase):
             (self.folder/(self.ids[i]+".json")).write_text(json.dumps(d))
         self.plans={self.ids[0]:({"paper_protocol":"micro-value-paper-v1","candidates":[{"quoted_odds":10,"value_fusion":.01,"two_stage_fusion":.2}]},{})}
         self.details=[{"race_id":self.ids[0],"status":"settled"}]
+    def test_daily_pagination(self):
+        def request(path,paginate=False):
+            self.assertTrue(paginate)
+            return [{"total_count":2,"workflow_runs":[{"id":1,"head_sha":SHA}]},{"total_count":2,"workflow_runs":[{"id":2,"head_sha":SHA}]}]
+        self.assertEqual([r["id"] for r in run_evidence(request,"20261204")],[1,2])
     def test_states(self):
         result=build(self.root,self.plans,self.details,self.at,[])
         self.assertEqual(result["known_races"],6)
