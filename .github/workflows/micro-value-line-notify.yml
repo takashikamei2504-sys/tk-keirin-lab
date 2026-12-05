@@ -1,0 +1,68 @@
+name: Micro Value LINE notification
+on:
+  workflow_run:
+    workflows: ["Micro Value fast research publication"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/micro_value_line_notify.py'
+      - '.github/workflows/micro-value-line-notify.yml'
+permissions:
+  contents: read
+concurrency:
+  group: micro-value-line-notify
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/micro_value_line_notify.py
+          sparse-checkout-cone-mode: false
+      - name: Verify fresh publication, duplicates, stale data and monthly cap
+        run: |
+          python3 - <<'PY'
+          from scripts.micro_value_line_notify import *
+          at=stamp("2026-12-05T09:00:00Z")
+          row={"race_id":"202612058604","status":"pending","generated_at":"2026-12-05T08:58:00Z","published_at":"2026-12-05T08:58:01Z","decision_cutoff":"2026-12-05T09:05:00Z"}
+          feed={"schema":"micro-value-fast-v1","paper_only":True,"automatic_promotion":False,"generated_at":"2026-12-05T08:59:00Z","races":[row]}
+          assert candidates(feed,{},at)==[row]
+          assert not candidates(feed,{row["race_id"]:"202612"},at)
+          assert not candidates(feed,{},at+dt.timedelta(minutes=20))
+          assert not candidates(feed,{},at-dt.timedelta(minutes=2))
+          assert key_for(row["race_id"])==key_for(row["race_id"])
+          assert key_for(row["race_id"])!=key_for("202612058605")
+          assert "別府 4R" in text_for(row)
+          assert remaining({},at,200,{"type":"limited","value":200},{"totalUsage":199})==1
+          assert remaining({},at,200,{"type":"limited","value":200},{"totalUsage":200})==0
+          assert remaining({str(i):"202612" for i in range(200)},at,200,{"type":"none"},{"totalUsage":0})==0
+          print("Notification safety checks passed")
+          PY
+  notify:
+    needs: verify
+    if: vars.MICRO_VALUE_LINE_ENABLED == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/micro_value_line_notify.py
+          sparse-checkout-cone-mode: false
+      - name: Send personal LINE alerts for fresh authenticated research records
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MICRO_VALUE_LINE_TOKEN: ${{ secrets.MICRO_VALUE_LINE_TOKEN }}
+          MICRO_VALUE_LINE_USER_ID: ${{ secrets.MICRO_VALUE_LINE_USER_ID }}
+          MICRO_VALUE_LINE_ENABLED: ${{ vars.MICRO_VALUE_LINE_ENABLED }}
+          MICRO_VALUE_LINE_MAX_MONTHLY: ${{ vars.MICRO_VALUE_LINE_MAX_MONTHLY }}
+        run: python3 scripts/micro_value_line_notify.py
