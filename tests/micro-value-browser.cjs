@@ -26,6 +26,8 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.waitForFunction(()=>document.getElementById('published').textContent==='1R');
     assert.equal(await page.locator('#settled').textContent(),'0R');
+    await page.waitForFunction(()=>document.getElementById('venue-overview').textContent.includes('松山'));
+    assert.match(await page.locator('#venue-overview').textContent(),/松山1 \/ 0未集計/);
     assert.equal(await page.locator('#coverage-rate').textContent(),'50.0%');
     assert.equal(await page.locator('#coverage-saved').textContent(),'1/2R');
     assert.match(await page.locator('#coverage-counts').textContent(),/生成工程の記録なし/);
@@ -46,6 +48,8 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
     await page.locator('#race-venue').selectOption('86');
     assert.equal(await page.locator('#race-number').inputValue(),"202612048603");
     assert.match(await page.locator('#fast-status').textContent(),/認証済み速報/);
+    assert.match(await page.locator('#venue-selected-title').textContent(),/別府/);
+    assert.match(await page.locator('#venue-overview').textContent(),/別府1 \/ 0未集計/);
     assert.equal(await page.locator('#published').textContent(),'1R');
     await page.locator('#race-venue').selectOption('74');
     const nextRevision="b".repeat(40);
@@ -58,6 +62,11 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
     await page.waitForFunction(()=>document.getElementById("race-status").textContent==="確定結果照合済み");
     assert.match(await page.locator("#race-result").textContent(),/5,000円/);
     assert.match(await page.locator("#race-paper").textContent(),/4,900円/);
+    assert.match(await page.locator('#venue-detail').textContent(),/5,000\.0%/);
+    assert.match(await page.locator('#venue-detail').textContent(),/100\.0%/);
+    assert.match(await page.locator('#venue-overview').textContent(),/松山1 \/ 1未集計5,000\.0%/);
+    const modelTest=await page.evaluate(()=>aggregateVenue([{status:'settled',paper:{value_fusion:{stake_yen:100,payout_yen:200}}},{status:'settled',paper:{value_fusion:{stake_yen:900,payout_yen:0}}},{status:'settled',paper:{value_fusion:{stake_yen:0,payout_yen:0}}},{status:'pending',paper:{value_fusion:{stake_yen:100,payout_yen:10000}}}],r=>r.paper.value_fusion));
+    assert.deepEqual(modelTest,{n:3,bet:2,hits:1,stake:1000,pay:200,net:-800,roi:20,hitRate:50});
     fastPayload={...fastPayload,races:[early,{...early,race_id:'202612047402'}]};
     await page.locator('#refresh').click();
     await page.waitForFunction(()=>document.getElementById('fast-status').textContent.includes('2R'));
