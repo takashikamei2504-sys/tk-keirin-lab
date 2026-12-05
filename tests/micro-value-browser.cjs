@@ -76,6 +76,17 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
     assert.equal(await page.locator('#settled').textContent(),'1R');
     assert.match(await page.locator('#race-result').textContent(),/5,000円/);
     for(const width of [320,390]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+    // A notification link must open its race even if both moving feeds are stale/unavailable.
+    const direct=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const pin="c".repeat(40),target={...early,race_id:"202612042611"};
+    await direct.route(data+'?*',r=>r.fulfill({status:503,body:''}));
+    await direct.route(fastUrl+'?*',r=>r.fulfill({json:{...fastPayload,races:[]}}));
+    await direct.route("**/"+pin+"/micro-value-fast.json?*",r=>r.fulfill({json:{...fastPayload,races:[target]}}));
+    await direct.goto('http://127.0.0.1:'+server.address().port+'/?race='+target.race_id+'&feed='+pin);
+    await direct.waitForFunction(()=>document.getElementById('race-number').value==='202612042611'&&!document.getElementById('race-detail').hidden);
+    assert.equal(await direct.locator('#race-venue').inputValue(),'26');
+    assert.match(await direct.locator('#venue-selected-title').textContent(),/西武園/);
+    await direct.close();
     assert.deepEqual(errors,[]);
     console.log(engine.name()+': fixture rendering, refresh, failure retention, mobile widths passed');
    }finally{await browser.close();}
