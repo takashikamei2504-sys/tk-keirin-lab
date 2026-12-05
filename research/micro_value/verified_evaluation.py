@@ -8,6 +8,8 @@ import io
 import json
 import re
 import subprocess
+import time
+import sys
 import zipfile
 from urllib.request import urlopen
 from urllib.error import HTTPError
@@ -21,23 +23,40 @@ REPO="takashikamei2504-sys/tk-keirin-lab"
 PRODUCER=".github/workflows/micro-value-shadow-probe.yml"
 
 def api(path, paginate=False, binary=False):
+    if path.startswith("actions/runs?"):
+        path="actions/workflows/micro-value-shadow-probe.yml/runs?"+path.split("?",1)[1]
     args=["gh","api","repos/"+REPO+"/"+path]
     if paginate:
         args.extend(["--paginate","--slurp"])
-    response=subprocess.run(args,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=90)
+    # Reads are safe to retry; never print raw response, headers, or credentials.
+    for attempt in range(3):
+        try:
+            response=subprocess.run(args,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
+            break
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as exc:
+            err=getattr(exc,"stderr",b"") or b""
+            m=re.search(rb"HTTP (\d{3})",err)
+            status=int(m.group(1)) if m else None
+            retry=status is None or status in (403,408,429,500,502,503,504)
+            print("github_read_error",path.split("?")[0].split("/")[1],type(exc).__name__,"http",status,"attempt",attempt+1,file=sys.stderr)
+            if attempt==2 or not retry:
+                raise
+            time.sleep(3*(2**attempt) if status not in (403,429) else 15*(attempt+1))
     if binary:
         if len(response.stdout)>20_000_000:
             raise ValueError("artifact_too_large")
         return response.stdout
     return json.loads(response.stdout)
 
-def authenticated_plans(allowed,request=api):
+def authenticated_plans(allowed,request=api,branches=ALLOWED_BRANCHES):
     if not allowed or any(not re.fullmatch(r"[0-9a-f]{40}",x) for x in allowed):
         raise ValueError("invalid_commit_allowlist")
+    if not branches or not set(branches).issubset(ALLOWED_BRANCHES):
+        raise ValueError("invalid_producer_branches")
     failures=Counter()
     found={}
     from urllib.parse import quote
-    pages=[page for b in ALLOWED_BRANCHES for page in request("actions/runs?branch="+quote(b,safe="")+"&status=success&per_page=100",paginate=True)]
+    pages=[page for b in branches for page in request("actions/runs?branch="+quote(b,safe="")+"&status=success&per_page=100",paginate=True)]
     seen_runs=set()
     for page in pages:
         for run in page["workflow_runs"]:
@@ -46,7 +65,7 @@ def authenticated_plans(allowed,request=api):
             seen_runs.add(run["id"])
             if run.get("path","").split("@",1)[0]!=PRODUCER or run.get("head_sha") not in allowed:
                 continue
-            if run.get("conclusion")!="success" or run.get("head_branch") not in ALLOWED_BRANCHES or run.get("repository",{}).get("id")!=REPO_ID or run.get("head_repository",{}).get("id")!=REPO_ID:
+            if run.get("conclusion")!="success" or run.get("head_branch") not in branches or run.get("repository",{}).get("id")!=REPO_ID or run.get("head_repository",{}).get("id")!=REPO_ID:
                 failures["untrusted_run"]+=1
                 continue
             for ap in request("actions/runs/"+str(run["id"])+"/artifacts?per_page=100",paginate=True):
@@ -250,10 +269,14 @@ def main():
     p.add_argument("--root",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--allowed-commit",action="append",required=True)
+    p.add_argument("--producer-branch",action="append",choices=ALLOWED_BRANCHES)
     p.add_argument("--live-results",action="store_true")
     p.add_argument("--canonical-results",action="store_true")
     a=p.parse_args()
-    plans,failures=authenticated_plans(set(a.allowed_commit))
+    plans,failures=authenticated_plans(set(a.allowed_commit),branches=tuple(a.producer_branch or ALLOWED_BRANCHES))
+    # Do not replace a verified aggregate with partial results from transport errors.
+    if any(failures.get(k) for k in ("CalledProcessError","TimeoutExpired")):
+        raise RuntimeError("incomplete_artifact_retrieval")
     report=evaluate(a.root,plans,failures,live_day if a.live_results else None,canonical_result if a.canonical_results else None)
     from coverage_report import today
     report["coverage"]=today(a.root,plans,report["race_details"],api)
