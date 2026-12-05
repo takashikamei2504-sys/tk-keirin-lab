@@ -54,6 +54,30 @@ jobs:
               assert not candidates(feed,{row["race_id"]:s},at)
           assert not candidates(feed,{},at+dt.timedelta(minutes=20))
           assert "別府 4R" in text_for(row)
+          import io
+          from unittest.mock import patch,MagicMock
+          import micro_value_telegram_notify as mod
+          token="123456:"+("a"*32)
+          response=MagicMock()
+          response.__enter__.return_value.read.return_value=b'{"ok":true,"result":{}}'
+          with patch.object(mod,"urlopen",side_effect=[URLError("test"),response]) as op,patch.object(mod.time,"sleep"):
+              assert api(token,"getChat")=={}
+              assert op.call_count==2
+          with patch.object(mod,"urlopen",side_effect=TimeoutError("test")) as op,patch.object(mod.time,"sleep"):
+              try:api(token,"sendMessage")
+              except TelegramFailure as exc:assert not exc.rejected
+              else:raise AssertionError("uncertain send must fail")
+              assert op.call_count==1
+          rate=HTTPError("https://example.invalid",429,"rate",{},io.BytesIO(b'{"parameters":{"retry_after":1}}'))
+          with patch.object(mod,"urlopen",side_effect=[rate,response]) as op,patch.object(mod.time,"sleep"):
+              assert api(token,"sendMessage")=={}
+              assert op.call_count==2
+          rejected=HTTPError("https://example.invalid",403,"blocked",{},io.BytesIO(b'{}'))
+          with patch.object(mod,"urlopen",side_effect=rejected) as op,patch.object(mod.time,"sleep"):
+              try:api(token,"sendMessage")
+              except TelegramFailure as exc:assert exc.rejected
+              else:raise AssertionError("definite rejection must fail")
+              assert op.call_count==1
           print("Telegram safety checks passed")
           PY
   notify:
