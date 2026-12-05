@@ -1,0 +1,82 @@
+name: Micro Value Telegram notification
+on:
+  workflow_run:
+    workflows: ["Micro Value fast research publication"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "pair = private chat setup; test = connection test; notify = fresh publications"
+        type: choice
+        options: [pair, test, notify]
+        default: pair
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/micro_value_telegram_notify.py'
+      - '.github/workflows/micro-value-telegram-notify.yml'
+permissions:
+  contents: read
+concurrency:
+  group: micro-value-telegram-notify
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/micro_value_telegram_notify.py
+            scripts/micro_value_line_notify.py
+          sparse-checkout-cone-mode: false
+      - name: Test private chat pairing and fresh publication filtering
+        run: |
+          PYTHONPATH=scripts python3 - <<'PY'
+          from micro_value_telegram_notify import *
+          from micro_value_line_notify import stamp
+          at=stamp("2026-12-05T09:00:00Z")
+          code="example-test-code"
+          update={"message":{"chat":{"type":"private","id":123456},"from":{"is_bot":False,"id":123456},"text":"/pair "+code,"date":int(at.timestamp())}}
+          assert private_chat(update,code,at)=="123456"
+          assert private_chat(update,"different-code",at) is None
+          assert private_chat(update,code,at+dt.timedelta(minutes=16)) is None
+          update["message"]["chat"]["type"]="group"
+          assert private_chat(update,code,at) is None
+          row={"race_id":"202612058604","status":"pending","generated_at":"2026-12-05T08:58:00Z","published_at":"2026-12-05T08:58:01Z","decision_cutoff":"2026-12-05T09:05:00Z"}
+          feed={"schema":"micro-value-fast-v1","paper_only":True,"automatic_promotion":False,"generated_at":"2026-12-05T08:59:00Z","races":[row]}
+          assert candidates(feed,{},at)==[row]
+          for s in ("reserved","accepted","uncertain"):
+              assert not candidates(feed,{row["race_id"]:s},at)
+          assert not candidates(feed,{},at+dt.timedelta(minutes=20))
+          assert "別府 4R" in text_for(row)
+          print("Telegram safety checks passed")
+          PY
+  notify:
+    needs: verify
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/micro_value_telegram_notify.py
+            scripts/micro_value_line_notify.py
+          sparse-checkout-cone-mode: false
+      - name: Private Telegram setup or notification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MICRO_VALUE_TELEGRAM_TOKEN: ${{ secrets.MICRO_VALUE_TELEGRAM_TOKEN }}
+          MICRO_VALUE_TELEGRAM_CHAT_ID: ${{ secrets.MICRO_VALUE_TELEGRAM_CHAT_ID }}
+          MICRO_VALUE_TELEGRAM_PAIR_CODE: ${{ secrets.MICRO_VALUE_TELEGRAM_PAIR_CODE }}
+          MICRO_VALUE_TELEGRAM_MODE: ${{ inputs.mode || 'notify' }}
+        run: python3 scripts/micro_value_telegram_notify.py
