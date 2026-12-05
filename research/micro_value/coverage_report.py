@@ -13,11 +13,14 @@ MODELS=("value_fusion","two_stage_fusion")
 
 def run_evidence(api,day):
     iso=day[:4]+"-"+day[4:6]+"-"+day[6:]
-    data=api("actions/workflows/"+PRODUCER+"/runs?branch="+quote(REF,safe="")+"&created="+quote(iso,safe="")+"&per_page=100")
-    if data.get("total_count",0)>len(data["workflow_runs"]):
+    pages=api("actions/workflows/"+PRODUCER+"/runs?branch="+quote(REF,safe="")+"&created="+quote(iso,safe="")+"&per_page=100",paginate=True)
+    if not isinstance(pages,list) or not pages:
+        raise ValueError("run_listing_invalid")
+    runs={r["id"]:r for p in pages for r in p["workflow_runs"]}
+    if max(p.get("total_count",0) for p in pages)>len(runs):
         raise ValueError("run_listing_truncated")
     # UTC date queries alone omit the first nine JST hours. Caller requests both.
-    return [r for r in data["workflow_runs"] if r.get("head_sha")==SHA]
+    return [r for r in runs.values() if r.get("head_sha")==SHA]
 
 def evidence_for_day(api,day):
     at=datetime.strptime(day,"%Y%m%d").replace(tzinfo=JST)
