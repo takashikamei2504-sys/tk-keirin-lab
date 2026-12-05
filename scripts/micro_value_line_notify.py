@@ -131,6 +131,7 @@ def main():
     at=now()
     # Verify credentials without logging identity or API response.
     line_json("info",token)
+    line_json("profile/"+user,token)
     quota=line_json("message/quota",token)
     consumption=line_json("message/quota/consumption",token)
     count=remaining(sent,at,cap,quota,consumption)
