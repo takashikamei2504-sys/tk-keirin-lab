@@ -12,34 +12,58 @@ import os
 import re
 import subprocess
 import time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from micro_value_line_notify import REPO, BRANCH, FEED, candidates, get_file, now, text_for, JST
 
 STATE = "micro-value-telegram-notified.json"
 SCHEMA = "micro-value-telegram-notified-v1"
 
+class TelegramFailure(RuntimeError):
+    def __init__(self, method, reason, rejected=False):
+        super().__init__("telegram_"+method+"_"+reason)
+        self.rejected=rejected
+
 def api(token, method, data=None):
     if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]{20,}", token):
         raise ValueError("telegram_token_format")
     if method not in {"getMe","getUpdates","getChat","sendMessage"}:
         raise ValueError("telegram_method")
-    try:
-        req=Request("https://api.telegram.org/bot"+token+"/"+method,
-                    data=json.dumps(data or {},ensure_ascii=False).encode(),
-                    headers={"Content-Type":"application/json"})
-        with urlopen(req,timeout=15) as response:
-            raw=response.read(1000001)
-        if len(raw)>1000000:
-            raise ValueError("telegram_response_size")
-        result=json.loads(raw)
-        if result.get("ok") is not True:
-            raise RuntimeError("telegram_rejected")
-        return result["result"]
-    except HTTPError as e:
-        raise RuntimeError("telegram_http_"+str(e.code)) from None
-    except Exception:
-        raise RuntimeError("telegram_request_failed") from None
+    for attempt in range(3):
+        retry_after=2**attempt
+        try:
+            req=Request("https://api.telegram.org/bot"+token+"/"+method,
+                        data=json.dumps(data or {},ensure_ascii=False).encode(),
+                        headers={"Content-Type":"application/json"})
+            with urlopen(req,timeout=15) as response:
+                raw=response.read(1000001)
+            if len(raw)>1000000:
+                raise ValueError("response_size")
+            result=json.loads(raw)
+            if result.get("ok") is not True:
+                raise ValueError("invalid_response")
+            return result["result"]
+        except HTTPError as e:
+            code=e.code
+            # 429 explicitly rejected the request: retry is safe even for a send.
+            # For other send failures (including 5xx) delivery may be ambiguous.
+            retry=code==429 or (method!="sendMessage" and code in (408,500,502,503,504))
+            if code==429:
+                try:
+                    reply=json.loads(e.read(16384))
+                    retry_after=max(1,int(reply.get("parameters",{}).get("retry_after",retry_after)))
+                except (ValueError,TypeError,OSError):
+                    pass
+            failure=TelegramFailure(method,"http_"+str(code),rejected=code in (400,401,403,404,429))
+        except (URLError,TimeoutError,OSError,ValueError,KeyError,TypeError) as e:
+            retry=method!="sendMessage"
+            failure=TelegramFailure(method,type(e).__name__)
+        # Never log URLs, API bodies, chat IDs, message text or token.
+        print("telegram_failure",str(failure),"attempt",attempt+1,"retry",retry and attempt<2 and retry_after<=20)
+        if not retry or attempt==2 or retry_after>20:
+            raise failure from None
+        time.sleep(retry_after)
+    raise RuntimeError("telegram_retry_exhausted")
 
 def private_chat(update, code, at):
     m=update.get("message",{})
@@ -111,6 +135,7 @@ def notify(token,cid):
     states={k:v for k,v in states.items() if k[:8]>=cutoff}
     eligible=candidates(feed,states,now())
     accepted=0
+    errors=[]
     for row in eligible:
         rid=row["race_id"]
         if not candidates({**feed,"races":[row]},states,now()):continue
@@ -119,15 +144,26 @@ def notify(token,cid):
         sha=save_state(states,sha)
         try:
             api(token,"sendMessage",{"chat_id":cid,"text":race_text(row,rev),"link_preview_options":{"is_disabled":True},"allow_paid_broadcast":False})
-        except RuntimeError:
-            states[rid]="uncertain"
+        except TelegramFailure as exc:
+            if exc.rejected:
+                # A definite rejection can safely be retried by a later trigger.
+                del states[rid]
+            else:
+                states[rid]="uncertain"
             sha=save_state(states,sha)
-            raise
+            errors.append(str(exc))
+            print("notification_not_accepted",rid,"rejected" if exc.rejected else "uncertain")
+            # Permanent/limit failures are likely to affect all remaining messages.
+            if exc.rejected:
+                break
+            continue
         states[rid]="accepted"
         sha=save_state(states,sha)
         accepted+=1
         time.sleep(1.1)
-    print(json.dumps({"eligible":len(eligible),"accepted":accepted}))
+    print(json.dumps({"eligible":len(eligible),"accepted":accepted,"errors":errors}))
+    if errors:
+        raise RuntimeError("telegram_delivery_incomplete")
 
 def main():
     mode=os.environ.get("MICRO_VALUE_TELEGRAM_MODE","notify")
