@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python research-code/research/micro_value/verified_evaluation.py --root source-data --out "$RUNNER_TEMP/micro-value-evaluation.json" --allowed-commit 99c0ac8230e3fb2a111abb2d6ca786a559093e97 --live-results --canonical-results
+          python research-code/research/micro_value/verified_evaluation.py --root source-data --out "$RUNNER_TEMP/micro-value-evaluation.json" --allowed-commit 99c0ac8230e3fb2a111abb2d6ca786a559093e97 --producer-branch research/micro-value-shadow-v2 --live-results --canonical-results
       - name: Write evaluation status to job summary
         run: |
           python - <<'PY'
@@ -92,6 +92,8 @@ jobs:
           old=json.loads(base64.b64decode(current["content"]))
           if old.get("source_run_id") and int(old["source_run_id"])>int(public["source_run_id"]):
               raise ValueError("stale_run")
+          if int(public["authenticated_publications"])<int(old.get("authenticated_publications",0)) or int(public["total"]["races"])<int(old.get("total",{}).get("races",0)):
+              raise ValueError("aggregate_regression_preserve_previous")
           # Publish daily files first, then publish the manifest pointing to their
           # exact immutable commit revisions. Existing readers retain their generation.
           groups={}
