@@ -1,33 +1,28 @@
 {
   "date": "2026-12-06",
-  "checked_at": "2026-12-06T08:48:19.472835+00:00",
-  "index_updated_at": "2026-12-06T08:47:53.919891+00:00",
+  "checked_at": "2026-12-06T12:09:50.842331+00:00",
+  "index_updated_at": "2026-12-06T12:09:13.150048+00:00",
   "listed": 79,
   "mrt_saved": 72,
-  "mrt_open": 29,
+  "mrt_open": 14,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
-  "entry_integrity_issues": 1,
-  "entry_integrity_details": [
-    {
-      "race_id": "202612062610",
-      "reason": "entry_identity_unverified"
-    }
-  ],
+  "entry_integrity_issues": 0,
+  "entry_integrity_details": [],
   "micro_saved": 72,
   "fusion_saved": 72,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-06T08:48:03.200170+00:00",
+  "micro_updated_at": "2026-12-06T12:09:22.230822+00:00",
   "micro_date": "2026-12-06",
-  "fusion_updated_at": "2026-12-06T08:48:04.575994+00:00",
+  "fusion_updated_at": "2026-12-06T12:09:23.557457+00:00",
   "fusion_date": "2026-12-06",
   "collection_errors": 0,
-  "entry_errors": 7,
+  "entry_errors": 6,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -37,5 +32,5 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "status": "degraded"
+  "status": "ok"
 }
