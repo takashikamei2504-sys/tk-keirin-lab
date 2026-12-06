@@ -26,8 +26,9 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.waitForFunction(()=>document.getElementById('published').textContent==='1R');
     assert.equal(await page.locator('#settled').textContent(),'0R');
-    await page.waitForFunction(()=>document.getElementById('venue-overview').textContent.includes('松山'));
-    assert.match(await page.locator('#venue-overview').textContent(),/松山1 \/ 0未集計/);
+    await page.waitForFunction(()=>document.getElementById('venue-overview').textContent.includes('高知'));
+    assert.deepEqual(await page.evaluate(()=>['53','54','74','75'].map(code=>venueNames[code])),['奈良','京都向日町','高知','松山']);
+    assert.match(await page.locator('#venue-overview').textContent(),/高知1 \/ 0未集計/);
     assert.equal(await page.locator('#coverage-rate').textContent(),'50.0%');
     assert.equal(await page.locator('#coverage-saved').textContent(),'1/2R');
     assert.match(await page.locator('#coverage-counts').textContent(),/生成工程の記録なし/);
@@ -64,7 +65,7 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
     assert.match(await page.locator("#race-paper").textContent(),/4,900円/);
     assert.match(await page.locator('#venue-detail').textContent(),/5,000\.0%/);
     assert.match(await page.locator('#venue-detail').textContent(),/100\.0%/);
-    assert.match(await page.locator('#venue-overview').textContent(),/松山1 \/ 1未集計5,000\.0%/);
+    assert.match(await page.locator('#venue-overview').textContent(),/高知1 \/ 1未集計5,000\.0%/);
     const modelTest=await page.evaluate(()=>aggregateVenue([{status:'settled',paper:{value_fusion:{stake_yen:100,payout_yen:200}}},{status:'settled',paper:{value_fusion:{stake_yen:900,payout_yen:0}}},{status:'settled',paper:{value_fusion:{stake_yen:0,payout_yen:0}}},{status:'pending',paper:{value_fusion:{stake_yen:100,payout_yen:10000}}}],r=>r.paper.value_fusion));
     assert.deepEqual(modelTest,{n:3,bet:2,hits:1,stake:1000,pay:200,net:-800,roi:20,hitRate:50});
     fastPayload={...fastPayload,races:[early,{...early,race_id:'202612047402'}]};
