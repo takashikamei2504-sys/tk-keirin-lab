@@ -18,10 +18,10 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
    try{
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    let payload={...fixture,race_days:{"20261204":{count:1,revision}}},fail=false,dayPayload=sample,fastFail=false;
+    let payload={...fixture,race_days:{"20261204":{count:1,revision}}},fail=false,dayPayload=sample,fastFail=false,dayReads=0;
     let fastPayload={schema:'micro-value-fast-v1',paper_only:true,automatic_promotion:false,generated_at:new Date().toISOString(),races:[]};
     await page.route(fastUrl+'?*',r=>r.fulfill(fastFail?{status:503,body:''}:{json:fastPayload}));
-    await page.route("**/"+revision+"/micro-value-races/20261204.json",r=>r.fulfill({json:dayPayload}));
+    await page.route("**/"+revision+"/micro-value-races/20261204.json",r=>{dayReads++;return r.fulfill({json:dayPayload})});
     await page.route(data+'?*',r=>r.fulfill(fail?{status:503,body:''}:{json:payload}));
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.waitForFunction(()=>document.getElementById('published').textContent==='1R');
@@ -43,9 +43,12 @@ const fixture={coverage,schema:'micro-value-public-v1',paper_only:true,automatic
     assert.match(await page.locator("#race-result").textContent(),/未確認/);
     assert.match(await page.locator('#paper').textContent(),/未集計/);
     const early={...sample.races[0],race_id:"202612048603",generated_at:"2026-12-04T02:37:17Z",published_at:"2026-12-04T02:37:18Z",decision_cutoff:"2026-12-04T02:46:00Z"};
+    // A feed can change while its generation timestamp and day revision remain unchanged.
+    const readsBeforeFast=dayReads;
     fastPayload={...fastPayload,races:[early]};
     await page.locator('#refresh').click();
     await page.waitForFunction(()=>[...document.getElementById('race-venue').options].some(x=>x.value==='86'));
+    assert.equal(dayReads,readsBeforeFast,'unchanged immutable day revision must not be downloaded again');
     await page.locator('#race-venue').selectOption('86');
     assert.equal(await page.locator('#race-number').inputValue(),"202612048603");
     assert.match(await page.locator('#fast-status').textContent(),/認証済み速報/);
