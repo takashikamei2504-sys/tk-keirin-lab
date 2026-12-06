@@ -1,11 +1,11 @@
 {
   "date": "2026-12-07",
-  "checked_at": "2026-12-06T17:50:32.750785+00:00",
-  "index_updated_at": "2026-12-06T17:50:09.376863+00:00",
+  "checked_at": "2026-12-06T21:12:26.593605+00:00",
+  "index_updated_at": "2026-12-06T21:12:06.634748+00:00",
   "listed": 60,
-  "mrt_saved": 39,
-  "mrt_open": 39,
-  "entry_open_pending": 16,
+  "mrt_saved": 38,
+  "mrt_open": 38,
+  "entry_open_pending": 14,
   "entry_open_pending_ids": [
     "202612074301",
     "202612074302",
@@ -16,30 +16,41 @@
     "202612074309",
     "202612075301",
     "202612075302",
-    "202612075303",
     "202612075304",
     "202612075305",
     "202612075306",
     "202612075307",
-    "202612075308",
     "202612075309"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
-  "micro_saved": 39,
-  "fusion_saved": 39,
+  "entry_integrity_issues": 3,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612075303",
+      "reason": "entry_identity_unverified"
+    },
+    {
+      "race_id": "202612075308",
+      "reason": "entry_identity_unverified"
+    },
+    {
+      "race_id": "202612075511",
+      "reason": "entry_identity_unverified"
+    }
+  ],
+  "micro_saved": 38,
+  "fusion_saved": 38,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-06T17:50:18.567614+00:00",
+  "micro_updated_at": "2026-12-06T21:12:14.284443+00:00",
   "micro_date": "2026-12-07",
-  "fusion_updated_at": "2026-12-06T17:50:19.874686+00:00",
+  "fusion_updated_at": "2026-12-06T21:12:15.305976+00:00",
   "fusion_date": "2026-12-07",
   "collection_errors": 0,
-  "entry_errors": 21,
+  "entry_errors": 22,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
