@@ -4,6 +4,9 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 JST=dt.timezone(dt.timedelta(hours=9))
 STAGES=("publish","micro","fusion","results","shadow","micro_eval","compare")
+LINEUP_ALERT_MINUTES=60
+WAITING_REASONS={"Lineup not yet published","Lineup not yet published; fallback: Fallback lineup not yet published"}
+HEALTHY_STATES={"ok","waiting_lineup"}
 def read(path):
     try:return json.loads(path.read_text(encoding="utf-8"))
     except (OSError,ValueError):return {}
@@ -25,6 +28,26 @@ def inspect(root=ROOT,now=None):
     saved=[r for r in rows if r.get("file") and Path(r["file"]).name==r["file"] and (folder/r["file"]).is_file()]
     open_rows=[r for r in saved if timestamp(r.get("sales_close_at")) and timestamp(r["sales_close_at"])>now]
     pending=[r for r in rows if r.get("retryable") is True and timestamp(r.get("sales_close_at")) and timestamp(r["sales_close_at"])>now]
+    # Only explicit, validated lineup absence is normal waiting. A failed
+    # fallback, unknown deadline, roster mismatch or other error stays visible.
+    waiting=[]
+    urgent=[]
+    entry_failures=[]
+    unsupported=[]
+    for r in rows:
+        if r.get("file"):continue
+        rid=r.get("race_id")
+        reason=r.get("reason","")
+        close=timestamp(r.get("sales_close_at"))
+        if reason=="Unsupported race class":
+            unsupported.append(rid)
+        elif r.get("availability_reason") in ("lineup_pending","lineup_missing_at_close") and reason in WAITING_REASONS:
+            if close is not None and close>now+dt.timedelta(minutes=LINEUP_ALERT_MINUTES) and r.get("retryable") is True:
+                waiting.append(rid)
+            else:
+                urgent.append(rid)
+        elif r.get("status")=="unavailable" or r.get("status")=="closed_without_prediction":
+            entry_failures.append({"race_id":rid,"reason":reason or r.get("status")})
     def count(directory,items):
         return sum((directory/(r["race_id"]+".json")).is_file() for r in items)
     md=base/"micro_forward/snapshots"
@@ -47,6 +70,11 @@ def inspect(root=ROOT,now=None):
     return {"date":day,"checked_at":now.isoformat(),"index_updated_at":index.get("checked_at"),
             "listed":len(rows),"mrt_saved":len(saved),"mrt_open":len(open_rows),
             "entry_open_pending":len(pending),"entry_open_pending_ids":[r["race_id"] for r in pending],
+            "lineup_waiting":len(waiting),"lineup_waiting_ids":waiting,
+            "lineup_urgent":len(urgent),"lineup_urgent_ids":urgent,
+            "lineup_alert_minutes":LINEUP_ALERT_MINUTES,
+            "entry_failure_count":len(entry_failures),"entry_failure_details":entry_failures,
+            "unsupported_count":len(unsupported),"unsupported_ids":unsupported,
             "entry_integrity_issues":len(integrity),"entry_integrity_details":integrity,
             "micro_saved":count(md,saved),"fusion_saved":count(fd,saved),
             "micro_open_missing":len(open_rows)-count(md,open_rows),
@@ -65,7 +93,7 @@ def fallback_needed(root=ROOT,now=None):
     age=(now-t).total_seconds()/60
     if age<0 or age>=45:return True
     # Give a failed/partial attempt a short cooldown rather than triggering a storm.
-    if age>=15 and (report.get("status")!="ok" or h["entry_open_pending"] or h["entry_integrity_issues"] or h["micro_open_missing"] or h["fusion_open_missing"]):return True
+    if age>=15 and (report.get("status") not in HEALTHY_STATES or h["entry_open_pending"] or h["lineup_urgent"] or h["entry_failure_count"] or h["entry_integrity_issues"] or h["micro_open_missing"] or h["fusion_open_missing"]):return True
     return False
 def should_run(trigger,watchdog_push=False,root=ROOT,now=None):
     return (trigger!="workflow_run" and not watchdog_push) or fallback_needed(root,now)
@@ -75,7 +103,8 @@ def report(root=ROOT,now=None):
     h["schema"]="tk-mrt-runtime/v1"
     h["trigger"]=os.environ.get("MRT_TRIGGER","unknown")
     h["stages"]=outcomes
-    h["status"]="ok" if all(v=="success" for k,v in outcomes.items() if k!="shadow") and not h["collection_errors"] and not h["entry_open_pending"] and not h["entry_integrity_issues"] and not h["micro_open_missing"] and not h["fusion_open_missing"] and h["micro_date"]==h["date"]==h["fusion_date"] else "degraded"
+    healthy=all(v=="success" for k,v in outcomes.items() if k!="shadow") and not h["collection_errors"] and not h["lineup_urgent"] and not h["entry_failure_count"] and not h["entry_integrity_issues"] and not h["micro_open_missing"] and not h["fusion_open_missing"] and h["micro_date"]==h["date"]==h["fusion_date"]
+    h["status"]=("waiting_lineup" if h["lineup_waiting"] else "ok") if healthy else "degraded"
     p=root/"data/mrt_research/runtime_status.json"
     p.parent.mkdir(parents=True,exist_ok=True)
     tmp=p.with_suffix(".tmp");tmp.write_text(json.dumps(h,ensure_ascii=False,indent=2),encoding="utf-8");tmp.replace(p)
@@ -92,4 +121,4 @@ if __name__=="__main__":
     else:
         h=read(ROOT/"data/mrt_research/runtime_status.json")
         print(json.dumps(h,ensure_ascii=False))
-        if h.get("status")!="ok":raise SystemExit("Runtime degraded; completed outputs were preserved.")
+        if h.get("status") not in HEALTHY_STATES:raise SystemExit("Runtime degraded; completed outputs were preserved.")

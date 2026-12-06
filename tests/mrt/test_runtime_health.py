@@ -44,18 +44,37 @@ class RuntimeHealthTests(unittest.TestCase):
         self.assertTrue(should_run("workflow_run",False,self.root,stale))
         self.assertTrue(should_run("push",False,self.root,fresh))
         self.assertTrue(should_run("workflow_dispatch",False,self.root,fresh))
-    def test_pending_lineup_is_degraded_and_retried_until_close(self):
+    def test_pending_lineup_waits_without_failure_and_retries_until_close(self):
         self.put(self.folder/"index.json",{"checked_at":self.now.isoformat(),"races":[
-            {"race_id":self.rid,"status":"unavailable","retryable":True,"availability_reason":"lineup_pending","sales_close_at":"2026-11-25T10:00:00+09:00"},
+            {"race_id":self.rid,"status":"unavailable","retryable":True,"availability_reason":"lineup_pending","reason":"Lineup not yet published","sales_close_at":"2026-11-25T20:00:00+09:00"},
             {"race_id":"202611252602","status":"unavailable","reason":"Unsupported race class"}]})
         with patch.dict(os.environ,{"MRT_"+k.upper():"success" for k in STAGES}):
             h=report(self.root,self.now)
         self.assertEqual(h["entry_open_pending"],1)
         self.assertEqual(h["entry_open_pending_ids"],[self.rid])
-        self.assertEqual(h["status"],"degraded")
+        self.assertEqual(h["status"],"waiting_lineup")
+        self.assertEqual(h["lineup_waiting"],1)
+        self.assertEqual(h["unsupported_count"],1)
         self.assertFalse(fallback_needed(self.root,self.now+dt.timedelta(minutes=5)))
         self.assertTrue(fallback_needed(self.root,self.now+dt.timedelta(minutes=16)))
-        self.assertEqual(inspect(self.root,self.now+dt.timedelta(hours=2))["entry_open_pending"],0)
+        near=self.now+dt.timedelta(hours=10,minutes=30)
+        self.assertEqual(inspect(self.root,near)["lineup_urgent"],1)
+        with patch.dict(os.environ,{"MRT_"+k.upper():"success" for k in STAGES}):
+            self.assertEqual(report(self.root,near)["status"],"degraded")
+        self.assertEqual(inspect(self.root,self.now+dt.timedelta(hours=12))["entry_open_pending"],0)
+        self.assertEqual(inspect(self.root,self.now+dt.timedelta(hours=12))["lineup_urgent"],1)
+    def test_real_entry_errors_are_not_normal_waiting(self):
+        close="2026-11-25T20:00:00+09:00"
+        self.put(self.folder/"index.json",{"races":[
+            {"race_id":self.rid,"status":"unavailable","retryable":True,"availability_reason":"lineup_pending","reason":"Lineup not yet published; fallback unavailable: offline","sales_close_at":close},
+            {"race_id":"202611252602","status":"unavailable","reason":"Invalid rider roster"},
+            {"race_id":"202611252603","status":"unavailable","reason":"Unsupported race class"}]})
+        with patch.dict(os.environ,{"MRT_"+k.upper():"success" for k in STAGES}):
+            h=report(self.root,self.now)
+        self.assertEqual(h["lineup_waiting"],0)
+        self.assertEqual(h["entry_failure_count"],2)
+        self.assertEqual(h["unsupported_count"],1)
+        self.assertEqual(h["status"],"degraded")
     def test_identity_mismatch_is_degraded_even_with_saved_micro(self):
         self.put(self.folder/"index.json",{"races":[{"race_id":self.rid,"status":"unavailable","reason":"Entry identity mismatch"}]})
         self.put(self.base/"micro_forward/snapshots"/(self.rid+".json"),{"sales_close_at":"2026-11-25T10:00:00+09:00","identity_sha256":"old"})
