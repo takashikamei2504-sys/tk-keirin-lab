@@ -26,6 +26,14 @@ jobs:
           persist-credentials: false
           sparse-checkout: research/micro_value
           path: trusted
+      - name: Restore immutable artifact download cache
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/micro-value-authenticated-archives
+          key: micro-value-fast-archives-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            micro-value-fast-archives-v1-
       - name: Authenticate recent artifacts and publish separate research-only feed
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,7 +42,8 @@ jobs:
           PYTHONPATH: trusted/research/micro_value
         run: |
           python3 - <<'PY'
-          import base64,datetime as dt,json,os,re,subprocess
+          import base64,datetime as dt,hashlib,json,os,re,subprocess
+          from pathlib import Path
           from urllib.parse import quote
           from verified_evaluation import authenticated_plans,public_race,api
           from audit import timestamp
@@ -44,11 +53,37 @@ jobs:
           days={today.strftime("%Y%m%d"),(today-dt.timedelta(days=1)).strftime("%Y%m%d")}
           since=(today-dt.timedelta(days=2)).isoformat()
           allowed={"99c0ac8230e3fb2a111abb2d6ca786a559093e97"}
+          archive_cache=Path(os.environ["RUNNER_TEMP"])/"micro-value-authenticated-archives"
+          archive_cache.mkdir(exist_ok=True)
+          digests={}
+          cache_hits=0
           def recent(path,paginate=False,binary=False):
+              global cache_hits
               if path.startswith("actions/runs?"):
                   path+="&created="+quote(">="+since,safe="")
-              return api(path,paginate=paginate,binary=binary)
+              match=re.fullmatch(r"actions/artifacts/(\d+)/zip",path) if binary else None
+              if match:
+                  expected=digests.get(match.group(1),"")
+                  if re.fullmatch(r"sha256:[a-f0-9]{64}",expected):
+                      target=archive_cache/(expected[7:]+".zip")
+                      if target.is_file() and not target.is_symlink() and target.stat().st_size<=20_000_000:
+                          raw=target.read_bytes()
+                          if hashlib.sha256(raw).hexdigest()==expected[7:]:
+                              cache_hits+=1
+                              return raw
+                      raw=api(path,paginate=paginate,binary=binary)
+                      if len(raw)<=20_000_000 and hashlib.sha256(raw).hexdigest()==expected[7:]:
+                          if not target.is_symlink():
+                              target.write_bytes(raw)
+                      return raw
+              result=api(path,paginate=paginate,binary=binary)
+              if path.startswith("actions/runs/") and "/artifacts?" in path:
+                  for page in result:
+                      for meta in page.get("artifacts",[]):
+                          digests[str(meta.get("id"))]=meta.get("digest") or ""
+              return result
           plans,failures=authenticated_plans(allowed,request=recent,branches=("research/micro-value-shadow-v2",))
+          print("Verified archive cache hits:",cache_hits)
           if any(failures.get(k) for k in ("CalledProcessError","TimeoutExpired")):
               raise RuntimeError("incomplete_artifact_retrieval")
           branch="research/micro-value-public"
@@ -76,5 +111,11 @@ jobs:
           body={"message":"Publish authenticated recent research records","branch":branch,"content":base64.b64encode(raw).decode()}
           if old:body["sha"]=old["sha"]
           subprocess.run(["gh","api",endpoint,"--method","PUT","--input","-","--jq",".commit.sha"],input=json.dumps(body).encode(),check=True)
+          # Bound the cache; it is only a download optimization, never an auth source.
+          files=sorted((p for p in archive_cache.glob("*.zip") if p.is_file() and not p.is_symlink()),key=lambda p:p.stat().st_mtime,reverse=True)
+          size=0
+          for p in files:
+              size+=p.stat().st_size
+              if size>64_000_000:p.unlink()
           print(json.dumps({"authenticated_recent":len(races),"race_ids":[r["race_id"] for r in races],"exclusions":dict(failures)},ensure_ascii=False))
           PY
