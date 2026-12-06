@@ -26,15 +26,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: research/micro_value
           path: trusted
-      - name: Restore immutable artifact download cache
-        uses: actions/cache@v4
-        continue-on-error: true
-        with:
-          path: ${{ runner.temp }}/micro-value-authenticated-archives
-          key: micro-value-fast-archives-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            micro-value-fast-archives-v1-
-      - name: Authenticate recent artifacts and publish separate research-only feed
+      - name: Authenticate incremental artifacts and publish separate research-only feed
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: takashikamei2504-sys/tk-keirin-lab
@@ -42,80 +34,144 @@ jobs:
           PYTHONPATH: trusted/research/micro_value
         run: |
           python3 - <<'PY'
-          import base64,datetime as dt,hashlib,json,os,re,subprocess
-          from pathlib import Path
+          import base64, datetime as dt, json, os, re, subprocess, time
           from urllib.parse import quote
-          from verified_evaluation import authenticated_plans,public_race,api
+          from verified_evaluation import authenticated_plans, public_race, PRODUCER, REPO
+          from publication import REPO_ID
           from audit import timestamp
+          
           now=dt.datetime.now(dt.timezone.utc)
-          jst=dt.timezone(dt.timedelta(hours=9))
-          today=now.astimezone(jst).date()
+          today=now.astimezone(dt.timezone(dt.timedelta(hours=9))).date()
           days={today.strftime("%Y%m%d"),(today-dt.timedelta(days=1)).strftime("%Y%m%d")}
-          since=(today-dt.timedelta(days=2)).isoformat()
           allowed={"99c0ac8230e3fb2a111abb2d6ca786a559093e97"}
-          archive_cache=Path(os.environ["RUNNER_TEMP"])/"micro-value-authenticated-archives"
-          archive_cache.mkdir(exist_ok=True)
-          digests={}
-          cache_hits=0
-          def recent(path,paginate=False,binary=False):
-              global cache_hits
-              if path.startswith("actions/runs?"):
-                  path+="&created="+quote(">="+since,safe="")
-              match=re.fullmatch(r"actions/artifacts/(\d+)/zip",path) if binary else None
-              if match:
-                  expected=digests.get(match.group(1),"")
-                  if re.fullmatch(r"sha256:[a-f0-9]{64}",expected):
-                      target=archive_cache/(expected[7:]+".zip")
-                      if target.is_file() and not target.is_symlink() and target.stat().st_size<=20_000_000:
-                          raw=target.read_bytes()
-                          if hashlib.sha256(raw).hexdigest()==expected[7:]:
-                              cache_hits+=1
-                              return raw
-                      raw=api(path,paginate=paginate,binary=binary)
-                      if len(raw)<=20_000_000 and hashlib.sha256(raw).hexdigest()==expected[7:]:
-                          if not target.is_symlink():
-                              target.write_bytes(raw)
-                      return raw
-              result=api(path,paginate=paginate,binary=binary)
-              if path.startswith("actions/runs/") and "/artifacts?" in path:
-                  for page in result:
-                      for meta in page.get("artifacts",[]):
-                          digests[str(meta.get("id"))]=meta.get("digest") or ""
-              return result
-          plans,failures=authenticated_plans(allowed,request=recent,branches=("research/micro-value-shadow-v2",))
-          print("Verified archive cache hits:",cache_hits)
-          if any(failures.get(k) for k in ("CalledProcessError","TimeoutExpired")):
-              raise RuntimeError("incomplete_artifact_retrieval")
+          producer_branch="research/micro-value-shadow-v2"
           branch="research/micro-value-public"
-          endpoint="repos/"+os.environ["GH_REPO"]+"/contents/micro-value-fast.json"
-          got=subprocess.run(["gh","api",endpoint,"--method","GET","-f","ref="+branch],capture_output=True)
-          old={}
-          if got.returncode==0:
-              old=json.loads(got.stdout)
-          elif b"HTTP 404" not in got.stderr:
-              raise RuntimeError("fast_feed_lookup_failed")
-          # Re-authenticate from immutable artifacts. If any previously published
-          # same-day record disappears, fail closed rather than publish a regression.
-          races=[public_race(plan,receipt) for rid,(plan,receipt) in sorted(plans.items()) if rid[:8] in days]
-          assert len({r["race_id"] for r in races})==len(races)
-          for r in races:
-              assert timestamp(r["generated_at"])<=timestamp(r["published_at"])<=timestamp(r["decision_cutoff"])
-          if old:
-              prior=json.loads(base64.b64decode(old["content"]))
-              if prior.get("schema")!="micro-value-fast-v1" or prior.get("paper_only") is not True:raise ValueError("old_schema")
-              old_ids={r["race_id"] for r in prior["races"] if r["race_id"][:8] in days}
-              if not old_ids.issubset({r["race_id"] for r in races}):raise ValueError("missing_previously_verified_record")
-          data={"schema":"micro-value-fast-v1","paper_only":True,"automatic_promotion":False,"generated_at":now.isoformat(),"source_run_id":os.environ["GH_RUN_ID"],"races":races}
+          endpoint="repos/"+REPO+"/contents/micro-value-fast.json"
+          calls=0
+          
+          def request(path,paginate=False,binary=False):
+              global calls
+              args=["gh","api","repos/"+REPO+"/"+path]
+              if paginate:
+                  args.extend(["--paginate","--slurp"])
+              for attempt in range(2):
+                  calls+=1
+                  try:
+                      response=subprocess.run(args,check=True,capture_output=True,timeout=45)
+                      if binary:
+                          if len(response.stdout)>20_000_000:raise ValueError("artifact_too_large")
+                          return response.stdout
+                      return json.loads(response.stdout)
+                  except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as exc:
+                      err=getattr(exc,"stderr",b"") or b""
+                      m=re.search(rb"HTTP (\d{3})",err)
+                      status=int(m.group(1)) if m else None
+                      print("github_read_error",status,"attempt",attempt+1,flush=True)
+                      # Stop immediately on access/quota errors; never discard the old feed.
+                      # RuntimeError deliberately escapes the verifier's per-artifact catch.
+                      if status in (403,429):
+                          raise RuntimeError("github_api_access_or_rate_limit") from None
+                      if attempt or status not in (None,408,500,502,503,504):
+                          raise RuntimeError("github_api_read_failed") from None
+                      time.sleep(3)
+          
+          old_response=subprocess.run(["gh","api",endpoint,"--method","GET","-f","ref="+branch],capture_output=True,timeout=45)
+          if old_response.returncode:
+              raise RuntimeError("baseline_lookup_failed_preserving_existing_feed")
+          old=json.loads(old_response.stdout)
+          prior=json.loads(base64.b64decode(old["content"]))
+          if prior.get("schema")!="micro-value-fast-v1" or prior.get("paper_only") is not True or prior.get("automatic_promotion") is not False:
+              raise ValueError("baseline_schema")
+          prior_time=timestamp(prior["generated_at"])
+          if prior_time>now:raise ValueError("baseline_timestamp")
+          merged={}
+          for row in prior["races"]:
+              rid=row["race_id"]
+              if (not re.fullmatch(r"\d{12}",rid) or row.get("status")!="pending" or rid in merged
+                  or not isinstance(row.get("candidates"),list)
+                  or not timestamp(row["generated_at"])<=timestamp(row["published_at"])<=timestamp(row["decision_cutoff"])):
+                  raise ValueError("baseline_record")
+              if rid[:8] in days:merged[rid]=row
+          
+          # The public branch is the trusted, previously authenticated publication ledger.
+          # Its rows are carried forward; only new producer artifacts are admitted by the
+          # pinned verifier. No producer-supplied cache or receipt is used for authentication.
+          state=prior.get("incremental_scan",{})
+          if state and state.get("version")!=1:raise ValueError("checkpoint_schema")
+          processed=state.get("processed",{})
+          if not isinstance(processed,dict):raise ValueError("checkpoint_processed")
+          watermark=timestamp(state.get("through",prior["generated_at"]))
+          if watermark>now:raise ValueError("checkpoint_future")
+          since=max(now-dt.timedelta(days=3),watermark-dt.timedelta(minutes=45))
+          processed={k:v for k,v in processed.items() if timestamp(v)>=since}
+          path="actions/workflows/micro-value-shadow-probe.yml/runs?branch="+quote(producer_branch,safe="")+"&status=success&per_page=100&created="+quote(">="+since.isoformat(timespec="seconds"),safe="")
+          pages=request(path,paginate=True)
+          runs={}
+          for page in pages:
+              for run in page["workflow_runs"]:
+                  if (run.get("path","").split("@",1)[0]==PRODUCER and run.get("head_sha") in allowed
+                      and run.get("conclusion")=="success" and run.get("head_branch")==producer_branch
+                      and run.get("repository",{}).get("id")==REPO_ID and run.get("head_repository",{}).get("id")==REPO_ID):
+                      runs[str(run["id"])+":"+str(run.get("run_attempt",1))]=run
+          
+          # Recover the exact completed triggering run even if it lies outside the overlap.
+          with open(os.environ["GITHUB_EVENT_PATH"],encoding="utf-8") as event_file:
+              event=json.load(event_file)
+          trigger=event.get("workflow_run",{})
+          if trigger and str(trigger.get("id","")).isdigit():
+              key=str(trigger["id"])+":"+str(trigger.get("run_attempt",1))
+              if key not in processed and key not in runs:
+                  run=request("actions/runs/"+str(trigger["id"]))
+                  if (run.get("path","").split("@",1)[0]==PRODUCER and run.get("head_sha") in allowed
+                      and run.get("conclusion")=="success" and run.get("head_branch")==producer_branch
+                      and run.get("repository",{}).get("id")==REPO_ID and run.get("head_repository",{}).get("id")==REPO_ID):
+                      runs[str(run["id"])+":"+str(run.get("run_attempt",1))]=run
+          
+          pending=[(k,r) for k,r in runs.items() if k not in processed]
+          pending.sort(key=lambda x:(timestamp(x[1]["created_at"]),int(x[1]["id"])))
+          # Bound each invocation; keep the scan cursor unchanged if work remains.
+          batch=pending[:12]
+          added=0
+          replaced=0
+          unresolved=0
+          for key,run in batch:
+              def scoped(path,paginate=False,binary=False):
+                  if path.startswith("actions/runs?"):
+                      return [{"workflow_runs":[run]}]
+                  return request(path,paginate=paginate,binary=binary)
+              plans,failures=authenticated_plans(allowed,request=scoped,branches=(producer_branch,))
+              unexpected={k:v for k,v in failures.items() if k not in ("duplicate_publication","late_publication") and v}
+              if unexpected:
+                  print("unresolved_run",run["id"],json.dumps(unexpected),flush=True)
+                  unresolved+=1
+                  continue
+              # A run with no artifact may be a normal no-op; allow two minutes for
+              # artifact listing to settle before recording that run as processed.
+              if not plans and not failures and now-timestamp(run["updated_at"])<dt.timedelta(minutes=2):
+                  unresolved+=1
+                  continue
+              for rid,(plan,receipt) in plans.items():
+                  if rid[:8] not in days:continue
+                  row=public_race(plan,receipt)
+                  if rid not in merged:
+                      merged[rid]=row
+                      added+=1
+                  elif timestamp(row["published_at"])<timestamp(merged[rid]["published_at"]):
+                      merged[rid]=row
+                      replaced+=1
+              processed[key]=run["created_at"]
+          
+          through=now if len(pending)<=len(batch) and not unresolved else watermark
+          races=[merged[k] for k in sorted(merged)]
+          data={"schema":"micro-value-fast-v1","paper_only":True,"automatic_promotion":False,
+                "generated_at":now.isoformat(),"source_run_id":os.environ["GH_RUN_ID"],"races":races,
+                "incremental_scan":{"version":1,"through":through.isoformat(),"processed":processed}}
           raw=(json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(",",":"))+"\n").encode()
           if len(raw)>850000:raise ValueError("feed_too_large")
-          body={"message":"Publish authenticated recent research records","branch":branch,"content":base64.b64encode(raw).decode()}
-          if old:body["sha"]=old["sha"]
-          subprocess.run(["gh","api",endpoint,"--method","PUT","--input","-","--jq",".commit.sha"],input=json.dumps(body).encode(),check=True)
-          # Bound the cache; it is only a download optimization, never an auth source.
-          files=sorted((p for p in archive_cache.glob("*.zip") if p.is_file() and not p.is_symlink()),key=lambda p:p.stat().st_mtime,reverse=True)
-          size=0
-          for p in files:
-              size+=p.stat().st_size
-              if size>64_000_000:p.unlink()
-          print(json.dumps({"authenticated_recent":len(races),"race_ids":[r["race_id"] for r in races],"exclusions":dict(failures)},ensure_ascii=False))
+          body={"message":"Publish authenticated incremental research records","branch":branch,
+                "content":base64.b64encode(raw).decode(),"sha":old["sha"]}
+          subprocess.run(["gh","api",endpoint,"--method","PUT","--input","-","--jq",".commit.sha"],input=json.dumps(body).encode(),check=True,timeout=45)
+          print(json.dumps({"authenticated_recent":len(races),"new":added,"earlier_authenticated_replacements":replaced,
+                            "processed_runs":len(batch)-unresolved,"remaining_runs":len(pending)-len(batch)+unresolved,
+                            "api_read_commands":calls+1,"checkpoint":through.isoformat()},ensure_ascii=False))
           PY
