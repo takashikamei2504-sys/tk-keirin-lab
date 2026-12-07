@@ -19,3 +19,53 @@ jobs:
       - run: python scripts/mrt_micro_view_index.py && node tests/mrt-micro-view.test.cjs && node tests/mrt-type-g-view.test.cjs && node tests/mrt-live-report.test.cjs
       - run: npm install --ignore-scripts && npx playwright install --with-deps webkit
       - run: node tests/mrt-micro-browser.cjs
+
+  public-delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect actual public Pages delivery, not checkout
+        run: |
+          python - <<'PY'
+          import urllib.request, json, re, datetime, concurrent.futures
+          site='https://takashikamei2504-sys.github.io/tk-keirin-lab/'
+          raw='https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/main/'
+          date=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
+          day=date.replace('-','')
+          index='data/mrt_research/micro_forward/view_index.json'
+          schedule='data/mrt/'+date+'/index.json'
+          def read(url):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'TK-LAB-public-delivery-check'}),timeout=15) as r:
+                      body=r.read(12000000).decode('utf-8')
+                      print('HTTP',r.status,url,'age',r.headers.get('Age'),'last-modified',r.headers.get('Last-Modified'),flush=True)
+                      return body
+              except Exception as e:
+                  print('FETCH ERROR',url,repr(e),flush=True)
+                  return ''
+          q='?check='+str(int(datetime.datetime.now().timestamp()))
+          urls=[site+'mrt-micro.html'+q,site+'js/mrt-micro-view.js'+q,site+index+q,raw+index+q,site+schedule+q,raw+schedule+q]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+              html,js,pc,rc,ps,rs=pool.map(read,urls)
+          def parse(s):
+              try:return json.loads(s)
+              except ValueError:return {}
+          def counts(s):
+              out={}
+              for rid in parse(s).get('race_ids',[]):
+                  if rid.startswith(day):out[rid[8:10]]=out.get(rid[8:10],0)+1
+              return out
+          def venues(s):
+              return sorted({r['race_id'][8:10] for r in parse(s).get('races',[]) if r.get('race_id','').startswith(day)})
+          print('PUBLIC_SCRIPT',re.findall(r'js/mrt-micro-view\.js[^" ]*',html))
+          print('PUBLIC_HAS_SCHEDULE_UNION','dayRows=buildDayRows(date,ids,dayIndex)' in js)
+          print('PUBLIC_CATALOG',counts(pc),'RAW_CATALOG',counts(rc))
+          print('PUBLIC_SCHEDULE',venues(ps),'RAW_SCHEDULE',venues(rs))
+          if not html or not js or 'dayRows=buildDayRows(date,ids,dayIndex)' not in js or '20261207-venues-3' not in html:
+              raise SystemExit('Public HTML or JS not yet serving the corrected viewer')
+          if not counts(rc) or not venues(rs):
+              raise SystemExit('Latest source catalog or schedule unavailable')
+          if not set(venues(rs)).issubset(set(venues(ps))|set(counts(rc))):
+              raise SystemExit('Public schedule and raw snapshot catalog do not cover all venues')
+          print('PUBLIC DELIVERY CHECK PASS')
+          PY
