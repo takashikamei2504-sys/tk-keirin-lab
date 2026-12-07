@@ -68,7 +68,14 @@ function latestDayIndex(date,...items){
 function latestResults(date,...items){
  return items.filter(x=>x?.schema==="tk-mrt-results/v1"&&x.date===date&&Array.isArray(x.results)).sort((a,b)=>Date.parse(b.checked_at||b.updated_at||0)-Date.parse(a.checked_at||a.updated_at||0))[0]||null;
 }
-const api={methods,validate,resultState,evaluate,tickets,catalog,latestReport,resultReason,synchronizedDay,mergedCatalog,latestDayIndex,latestResults};
+const venueNames={"23":"取手","43":"岐阜","53":"奈良","55":"和歌山","61":"玉野","81":"小倉"};
+function buildDayRows(date,ids,index){
+ const day=date.replace(/-/g,""),rows=new Map();
+ for(const x of index?.races||[])if(/^\d{12}$/.test(x?.race_id||"")&&x.race_id.startsWith(day))rows.set(x.race_id,{...x});
+ for(const id of ids)if(/^\d{12}$/.test(id)&&id.startsWith(day)&&!rows.has(id))rows.set(id,{race_id:id});
+ return [...rows.values()].sort((a,b)=>a.race_id.localeCompare(b.race_id)).map(x=>({...x,venue_name:x.venue_name||venueNames[x.race_id.slice(8,10)]||"場コード "+x.race_id.slice(8,10)}));
+}
+const api={methods,validate,resultState,evaluate,tickets,catalog,latestReport,resultReason,synchronizedDay,mergedCatalog,latestDayIndex,latestResults,buildDayRows};
 if(typeof module==="object"&&module.exports){module.exports=api;return;}
 const $=id=>document.getElementById(id);
 const txt=(id,v)=>{$(id).textContent=v};
@@ -94,7 +101,6 @@ async function snapshot(id){
 const refreshEveryMs=60*1000;
 let lastRefreshAt=0;
 let ids=[],dayRows=[],dayResults=[],report=null,savedReport=null,resultSource="saved",selected=null,state=null,method="A_original",version=0,dayIndex=null,savedResults=null;
-const venueNames={"23":"取手","43":"岐阜","53":"奈良","55":"和歌山","61":"玉野","81":"小倉"};
 let deep=new URLSearchParams(location.search).get("race");if(!/^\d{12}$/.test(deep||""))deep=null;
 function metric(label,value){const d=document.createElement("div");d.className="metric";const b=document.createElement("b");b.textContent=value;const l=document.createElement("span");l.textContent=label;d.append(b,l);$("report-metrics").append(d);}
 function renderUnresolved(){
@@ -161,17 +167,19 @@ function renderRace(s,entry,r){
 async function loadRace(){
  root.MrtOddsView?.clear();
  const token=++version,id=$("race").value;selected=null;state=null;show("race-panel",false);
- if(!ids.includes(id)){txt("status","該当する固定予想はありません。");return;}
+ const entry=dayRows.find(x=>x.race_id===id);
+ if(!entry){txt("status","選択日のレース情報がありません。");return;}
  txt("status","固定予想を読み込んでいます。");
  try{const s=await snapshot(id);if(token!==version)return;
- renderRace(s,dayRows.find(x=>x.race_id===id),dayResults.find(x=>x.race_id===id));
- txt("status",dayRows.filter(x=>x.race_id.slice(8,10)===$("venue").value).length+"件の固定予想（選択会場） ・ 生成 "+stamp(s.generated_at));
- renderReport();}catch(e){if(token===version)txt("status","固定予想を表示できません："+e.message);}
+ if(!ids.includes(id))ids=[...ids,id].sort();
+ renderRace(s,entry,dayResults.find(x=>x.race_id===id));
+ txt("status",dayRows.filter(x=>x.race_id.slice(8,10)===$("venue").value&&ids.includes(x.race_id)).length+"件の一覧確認済み固定予想（選択会場） ・ 生成 "+stamp(s.generated_at));
+ renderReport();}catch(e){if(token===version)txt("status",entry.venue_name+" "+Number(id.slice(-2))+"R：固定予想未取得・未保存の区別は未確認。"+(entry.reason?" 出走情報："+entry.reason:"")+" 更新時に再確認します。");}
 }
 function chooseVenue(preferred){
  const v=$("venue").value;
  const list=dayRows.filter(x=>x.race_id.slice(8,10)===v).sort((a,b)=>a.race_id.localeCompare(b.race_id));
- opts("race",list.map(x=>[x.race_id,Number(x.race_id.slice(-2))+"R"+(x.start_at?" ・ "+clock(x.start_at):"")]),preferred);loadRace();
+ opts("race",list.map(x=>[x.race_id,Number(x.race_id.slice(-2))+"R"+(x.start_at?" ・ "+clock(x.start_at):"")+(ids.includes(x.race_id)?"":"（保存確認待ち）")]),preferred||list.find(x=>ids.includes(x.race_id))?.race_id);loadRace();
 }
 async function chooseDay(preferred){
  const token=++version,date=$("date").value,day=date.replace(/-/g,"");
@@ -185,8 +193,7 @@ async function chooseDay(preferred){
   if(token!==version)return;
   dayIndex=latestDayIndex(date,dayIndex,...indexes);savedResults=latestResults(date,savedResults,...results);
   const paired=synchronizedDay(date,live,savedReport,savedResults);report=paired.report;dayResults=paired.results;resultSource=paired.source;
-  const rows=dayIndex?.races||[];
-  dayRows=ids.filter(id=>id.startsWith(day)).map(id=>rows.find(x=>x.race_id===id)||{race_id:id,venue_name:venueNames[id.slice(8,10)]});
+  dayRows=buildDayRows(date,ids,dayIndex);
   const venues=new Map(dayRows.map(x=>[x.race_id.slice(8,10),x.venue_name||"場コード "+x.race_id.slice(8,10)]));
   opts("venue",[...venues].map(([v,n])=>[v,n]),preferred?.slice(8,10));
   renderReport();chooseVenue(preferred);
@@ -199,14 +206,16 @@ async function refresh(){
  for(const x of ["date","venue","race"])$(x).disabled=true;
  try{
   const [catalogs,reports]=await Promise.all([sources(base+"view_index.json"),sources(base+"latest.json")]);
-  if(token!==version)return;ids=mergedCatalog(...catalogs,...(previousIds.length?[{schema:"tk-mrt-micro-view-index/v1",race_ids:previousIds}]:[]));savedReport=latestReport(savedReport,...reports)||savedReport;
-  const dates=[...new Set(ids.map(id=>isoDate(id.slice(0,8))))].sort().reverse();
+  if(token!==version)return;try{ids=mergedCatalog(...catalogs,...(previousIds.length?[{schema:"tk-mrt-micro-view-index/v1",race_ids:previousIds}]:[]));}catch(e){ids=previousIds;}
+  savedReport=latestReport(savedReport,...reports)||savedReport;
+  const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+  const dates=[...new Set([today,...ids.map(id=>isoDate(id.slice(0,8)))])].sort().reverse();
   opts("date",dates.map(x=>[x,x]),old?isoDate(old.slice(0,8)):$("date").value);
   deep=null;
   if(!dates.length){report=savedReport;dayResults=[];resultSource="saved";renderReport();txt("status","まだ締切前に固定された研究予想はありません。");return;}
   await chooseDay(old);
  }catch(e){if(token===version){txt("status","研究一覧を取得できません："+e.message+"。更新ボタンで再取得してください。");txt("report-status","集計の読み込みを確認してください。");}}
- finally{$("refresh").disabled=false;if(ids.length){$("date").disabled=false;$("venue").disabled=!$("venue").options.length;$("race").disabled=!$("race").options.length;}}
+ finally{$("refresh").disabled=false;if($("date").options.length){$("date").disabled=false;$("venue").disabled=!$("venue").options.length;$("race").disabled=!$("race").options.length;}}
 }
 for(const [m,n] of methods){const b=document.createElement("button");b.textContent=n[0];b.title=n;b.dataset.method=m;b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-controls","ticket-panel");b.setAttribute("aria-label",n);b.setAttribute("aria-selected",String(m===method));b.addEventListener("click",()=>{method=m;renderTickets();});$("method-tabs").append(b);}
 $("refresh").addEventListener("click",refresh);$("date").addEventListener("change",()=>chooseDay());$("venue").addEventListener("change",()=>chooseVenue());$("race").addEventListener("change",loadRace);$("protocol").addEventListener("change",renderReport);

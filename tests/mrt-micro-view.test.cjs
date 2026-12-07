@@ -47,3 +47,9 @@ const newDay={...oldDay,checked_at:"2026-12-07T09:00:00Z",races:[{race_id:"20261
 assert.equal(api.latestDayIndex("2026-12-07",newDay,oldDay),newDay);
 assert.equal(api.latestDayIndex("2026-12-07",null,newDay),newDay);
 assert.equal(api.latestDayIndex("2026-12-08",newDay),null);
+
+const schedule={...newDay,races:[{race_id:"202612072301",venue_name:"取手"},{race_id:"202612074301",venue_name:"岐阜"},{race_id:"202612075301",venue_name:"奈良"},{race_id:"202612075302",venue_name:"奈良"}]};
+const merged=api.buildDayRows("2026-12-07",["202612072301","202612075501"],schedule);
+assert.deepEqual(merged.map(x=>x.race_id),["202612072301","202612074301","202612075301","202612075302","202612075501"]);
+assert.deepEqual([...new Set(merged.map(x=>x.venue_name))],["取手","岐阜","奈良","和歌山"]);
+assert.equal(api.buildDayRows("2026-12-07",[],schedule).length,4);
