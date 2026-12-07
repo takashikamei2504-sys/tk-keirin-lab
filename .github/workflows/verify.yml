@@ -37,6 +37,8 @@ jobs:
       - run: |
           python -m http.server 8765 >/tmp/lab-server.log 2>&1 &
           npm run test:browser
+          node tests/mrt/browser.cjs
+          MRT_BROWSER=webkit node tests/mrt/browser.cjs
           node tests/formation-browser.cjs
           node tests/s-riders-browser.cjs
           node tests/results-browser.cjs
