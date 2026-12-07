@@ -56,7 +56,19 @@ function synchronizedDay(day,live,savedReport,savedResults){
  if(remote&&(!local||Date.parse(remote.created_at)>=Date.parse(local.created_at)))return {report:remote,results:live.results.results,source:"live"};
  return {report:local,results:validResults(savedResults)?savedResults.results:[],source:"saved"};
 }
-const api={methods,validate,resultState,evaluate,tickets,catalog,latestReport,resultReason,synchronizedDay};
+// Prefer a newer validated mutable document, or retain the most recent valid one.
+function mergedCatalog(...items){
+ const valid=[];for(const x of items)try{valid.push(...catalog(x))}catch(e){}
+ if(!items.some(x=>{try{catalog(x);return true}catch(e){return false}}))throw Error("有効な研究一覧を取得できません");
+ return [...new Set(valid)].sort();
+}
+function latestDayIndex(date,...items){
+ return items.filter(x=>x?.schema==="tk-mrt-day/v1"&&x.date===date&&validTime(x.checked_at)&&Array.isArray(x.races)).sort((a,b)=>Date.parse(b.checked_at)-Date.parse(a.checked_at))[0]||null;
+}
+function latestResults(date,...items){
+ return items.filter(x=>x?.schema==="tk-mrt-results/v1"&&x.date===date&&Array.isArray(x.results)).sort((a,b)=>Date.parse(b.checked_at||b.updated_at||0)-Date.parse(a.checked_at||a.updated_at||0))[0]||null;
+}
+const api={methods,validate,resultState,evaluate,tickets,catalog,latestReport,resultReason,synchronizedDay,mergedCatalog,latestDayIndex,latestResults};
 if(typeof module==="object"&&module.exports){module.exports=api;return;}
 const $=id=>document.getElementById(id);
 const txt=(id,v)=>{$(id).textContent=v};
@@ -64,10 +76,25 @@ const show=(id,on)=>{$(id).hidden=!on};
 const opts=(id,items,value)=>{const e=$(id);e.replaceChildren(...items.map(([v,n])=>{const o=document.createElement("option");o.value=v;o.textContent=n;return o}));e.disabled=!items.length;if(items.some(x=>x[0]===value))e.value=value;};
 const cell=(tr,v,cls)=>{const td=document.createElement("td");td.textContent=v;if(cls)td.className=cls;tr.append(td);return td};
 const line=(target,values)=>{const tr=document.createElement("tr");for(const v of values)Array.isArray(v)?cell(tr,v[0],v[1]):cell(tr,v);target.append(tr);return tr};
-async function get(path,optional=false){const r=await fetch(path,{cache:"no-store"});if(optional&&r.status===404)return null;if(!r.ok)throw Error("取得失敗 "+r.status+" : "+path);return r.json();}
+const rawBase="https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/main/";
+async function get(path,optional=false){
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),8000);
+ try{const r=await fetch(path,{cache:"no-store",signal:c.signal});if(optional&&r.status===404)return null;if(!r.ok)throw Error("取得失敗 "+r.status+" : "+path);return await r.json();}finally{clearTimeout(timer)}
+}
+async function sources(path){
+ const q="?v="+Date.now();
+ return (await Promise.allSettled([get(rawBase+path+q,true),get(path+q,true)])).filter(x=>x.status==="fulfilled"&&x.value).map(x=>x.value);
+}
+async function snapshot(id){
+ const path=base+"snapshots/"+id+".json",q="?v="+Date.now();
+ // Immutable snapshot: first source that passes identity and pre-close checks.
+ const attempts=[rawBase+path+q,path+q].map(async p=>validate(await get(p),id));
+ return Promise.any(attempts).catch(()=>{throw Error("両配信元で固定予想を確認できません："+id)});
+}
 const refreshEveryMs=60*1000;
 let lastRefreshAt=0;
-let ids=[],dayRows=[],dayResults=[],report=null,savedReport=null,resultSource="saved",selected=null,state=null,method="A_original",version=0;
+let ids=[],dayRows=[],dayResults=[],report=null,savedReport=null,resultSource="saved",selected=null,state=null,method="A_original",version=0,dayIndex=null,savedResults=null;
+const venueNames={"23":"取手","43":"岐阜","53":"奈良","55":"和歌山","61":"玉野","81":"小倉"};
 let deep=new URLSearchParams(location.search).get("race");if(!/^\d{12}$/.test(deep||""))deep=null;
 function metric(label,value){const d=document.createElement("div");d.className="metric";const b=document.createElement("b");b.textContent=value;const l=document.createElement("span");l.textContent=label;d.append(b,l);$("report-metrics").append(d);}
 function renderUnresolved(){
@@ -136,7 +163,7 @@ async function loadRace(){
  const token=++version,id=$("race").value;selected=null;state=null;show("race-panel",false);
  if(!ids.includes(id)){txt("status","該当する固定予想はありません。");return;}
  txt("status","固定予想を読み込んでいます。");
- try{const s=validate(await get(base+"snapshots/"+id+".json"),id);if(token!==version)return;
+ try{const s=await snapshot(id);if(token!==version)return;
  renderRace(s,dayRows.find(x=>x.race_id===id),dayResults.find(x=>x.race_id===id));
  txt("status",dayRows.filter(x=>x.race_id.slice(8,10)===$("venue").value).length+"件の固定予想（選択会場） ・ 生成 "+stamp(s.generated_at));
  renderReport();}catch(e){if(token===version)txt("status","固定予想を表示できません："+e.message);}
@@ -150,15 +177,16 @@ async function chooseDay(preferred){
  const token=++version,date=$("date").value,day=date.replace(/-/g,"");
  show("race-panel",false);$("venue").disabled=true;$("race").disabled=true;txt("status","開催情報と結果を取得中。");
  try{
-  const [idx,res,live]=await Promise.all([
-   get("data/mrt/"+date+"/index.json",true).catch(()=>null),
-   get("data/mrt/"+date+"/results.json",true).catch(()=>null),
-   fetch("https://micro-odds-production.up.railway.app/api/evaluation/micro_forward/day/"+date+".json",{cache:"no-store",signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error("Live day "+r.status);return r.json();}).catch(()=>null)
+  const [indexes,results,live]=await Promise.all([
+   sources("data/mrt/"+date+"/index.json"),
+   sources("data/mrt/"+date+"/results.json"),
+   get("https://micro-odds-production.up.railway.app/api/evaluation/micro_forward/day/"+date+".json",true).catch(()=>null)
   ]);
   if(token!==version)return;
-  const paired=synchronizedDay(date,live,savedReport,res);report=paired.report;dayResults=paired.results;resultSource=paired.source;
-  const rows=idx?.races||[];
-  dayRows=ids.filter(id=>id.startsWith(day)).map(id=>rows.find(x=>x.race_id===id)||{race_id:id});
+  dayIndex=latestDayIndex(date,dayIndex,...indexes);savedResults=latestResults(date,savedResults,...results);
+  const paired=synchronizedDay(date,live,savedReport,savedResults);report=paired.report;dayResults=paired.results;resultSource=paired.source;
+  const rows=dayIndex?.races||[];
+  dayRows=ids.filter(id=>id.startsWith(day)).map(id=>rows.find(x=>x.race_id===id)||{race_id:id,venue_name:venueNames[id.slice(8,10)]});
   const venues=new Map(dayRows.map(x=>[x.race_id.slice(8,10),x.venue_name||"場コード "+x.race_id.slice(8,10)]));
   opts("venue",[...venues].map(([v,n])=>[v,n]),preferred?.slice(8,10));
   renderReport();chooseVenue(preferred);
@@ -167,18 +195,18 @@ async function chooseDay(preferred){
 async function refresh(){
  if($("refresh").disabled)return;
  lastRefreshAt=Date.now();
- const token=++version,old=$("race").value||deep;show("race-panel",false);$("refresh").disabled=true;
+ const token=++version,old=$("race").value||deep;const previousIds=ids;$("refresh").disabled=true;
  for(const x of ["date","venue","race"])$(x).disabled=true;
  try{
-  const [c,r]=await Promise.all([get(base+"view_index.json"),get(base+"latest.json",true).catch(()=>null)]);
-  if(token!==version)return;ids=catalog(c);savedReport=latestReport(r)||savedReport;
+  const [catalogs,reports]=await Promise.all([sources(base+"view_index.json"),sources(base+"latest.json")]);
+  if(token!==version)return;ids=mergedCatalog(...catalogs,...(previousIds.length?[{schema:"tk-mrt-micro-view-index/v1",race_ids:previousIds}]:[]));savedReport=latestReport(savedReport,...reports)||savedReport;
   const dates=[...new Set(ids.map(id=>isoDate(id.slice(0,8))))].sort().reverse();
   opts("date",dates.map(x=>[x,x]),old?isoDate(old.slice(0,8)):$("date").value);
   deep=null;
   if(!dates.length){report=savedReport;dayResults=[];resultSource="saved";renderReport();txt("status","まだ締切前に固定された研究予想はありません。");return;}
   await chooseDay(old);
  }catch(e){if(token===version){txt("status","研究一覧を取得できません："+e.message+"。更新ボタンで再取得してください。");txt("report-status","集計の読み込みを確認してください。");}}
- finally{$("refresh").disabled=false;}
+ finally{$("refresh").disabled=false;if(ids.length){$("date").disabled=false;$("venue").disabled=!$("venue").options.length;$("race").disabled=!$("race").options.length;}}
 }
 for(const [m,n] of methods){const b=document.createElement("button");b.textContent=n[0];b.title=n;b.dataset.method=m;b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-controls","ticket-panel");b.setAttribute("aria-label",n);b.setAttribute("aria-selected",String(m===method));b.addEventListener("click",()=>{method=m;renderTickets();});$("method-tabs").append(b);}
 $("refresh").addEventListener("click",refresh);$("date").addEventListener("change",()=>chooseDay());$("venue").addEventListener("change",()=>chooseVenue());$("race").addEventListener("change",loadRace);$("protocol").addEventListener("change",renderReport);

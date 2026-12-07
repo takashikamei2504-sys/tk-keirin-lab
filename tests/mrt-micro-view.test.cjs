@@ -36,3 +36,14 @@ assert.ok(html.includes("閲覧専用"));
 assert.ok(!html.includes("js/mrt/app.js"));
 assert.ok(!html.includes("投票する"));
 console.log("MICRO read-only view:",ids.length,"frozen records validated; result, stake and added-ticket checks passed");
+
+// Different publication mirrors can lag independently. Never lose indexed immutable records.
+const a={schema:"tk-mrt-micro-view-index/v1",race_ids:["202612075301"]},b={schema:a.schema,race_ids:["202612075301","202612075302"]};
+assert.deepEqual(api.mergedCatalog(a,b,null),b.race_ids);
+assert.deepEqual(api.mergedCatalog(null,b),b.race_ids);
+assert.throws(()=>api.mergedCatalog(null,{}),/研究一覧/);
+const oldDay={schema:"tk-mrt-day/v1",date:"2026-12-07",checked_at:"2026-12-07T08:00:00Z",races:[]};
+const newDay={...oldDay,checked_at:"2026-12-07T09:00:00Z",races:[{race_id:"202612075301"}]};
+assert.equal(api.latestDayIndex("2026-12-07",newDay,oldDay),newDay);
+assert.equal(api.latestDayIndex("2026-12-07",null,newDay),newDay);
+assert.equal(api.latestDayIndex("2026-12-08",newDay),null);
