@@ -28,9 +28,9 @@ def freeze(r,meta,model,observed_at):
  return result
 class Fetcher:
  def __init__(self):self.client=httpx.Client(timeout=25,follow_redirects=True,headers={'User-Agent':'TK-KEIRIN-LAB/1.0 (public entry research)'});self.last=0
- def get(self,url):
+ def get(self,url,refresh=False):
   time.sleep(max(0,1.-(time.monotonic()-self.last)));self.last=time.monotonic()
-  r=self.client.get(url)
+  r=self.client.get(url,headers={'Cache-Control':'no-cache, max-age=0','Pragma':'no-cache'} if refresh else None)
   if r.status_code in (401,403,429):raise PermissionError('Acquisition paused: HTTP '+str(r.status_code))
   r.raise_for_status();r.encoding='utf-8';return r.text
 
@@ -45,7 +45,7 @@ def run(date,root=None):
   all_html=[html]+[fetch.get(url.replace('&jyocd=','&jyocd='+code)) for code in codes]
   ids=sorted(set(re.findall(r'race_id=('+date.replace('-','')+r'\d{4})',''.join(all_html))))
   if not ids:raise ValueError('No publicly listed race links')
-  fallback_loaded=False;fallback=None;fallback_error=None
+  fallback_loaded=False;fallback=None;fallback_error=None;fallback_refreshed=False
   for rid in ids:
    try:
     entry_url='https://keirin.netkeiba.com/race/entry/?race_id='+rid
@@ -56,7 +56,8 @@ def run(date,root=None):
       # A transient mismatched canonical is retryable once, never accepted.
       # Permission/rate-limit errors still stop collection immediately.
       if str(exc) not in ('Entry identity mismatch','Invalid rider roster','Missing or duplicate entry rows') and not isinstance(exc,PendingFieldSize):raise
-      raw=fetch.get(entry_url)
+      time.sleep(2)
+      raw=fetch.get(entry_url,refresh=True)
       r,meta=serving_card(raw,rid)
     except (PendingLineup,PendingFieldSize) as pending:
      if now()>=dt.datetime.fromisoformat(pending.meta['sales_close_at']):raise
@@ -71,7 +72,20 @@ def run(date,root=None):
       reason='fallback unavailable'+(': '+fallback_error if fallback_error else '')
       if isinstance(pending,PendingFieldSize):raise PendingFieldSize(pending.meta,'Invalid rider roster: '+reason)
       raise PendingLineup(pending.meta,'Lineup not yet published; '+reason)
-     r,meta=serving_card(raw,rid,lineup_feed=fallback,observed_at=now())
+     try:r,meta=serving_card(raw,rid,lineup_feed=fallback,observed_at=now())
+     except (PendingLineup,PendingFieldSize) as mismatch:
+      # A feed and primary roster may have been refreshed at different times.
+      # Re-fetch both once; never relax identity or roster validation.
+      if fallback_refreshed or not any(t in str(mismatch) for t in ('Fallback roster mismatch','Fallback race identity mismatch','Fallback rider identity mismatch','Fallback field mismatch','Fallback schedule or class mismatch')):raise
+      time.sleep(2)
+      raw=fetch.get(entry_url,refresh=True)
+      try:r,meta=serving_card(raw,rid)
+      except (PendingLineup,PendingFieldSize):
+       fallback_refreshed=True
+       newest=fetch.get('https://raw.githubusercontent.com/kurinaka12-afk/keirin-app-data/main/'+date+'.json',refresh=True)
+       if len(newest.encode('utf-8'))>8_000_000:raise ValueError('Fallback feed too large')
+       fallback=json.loads(newest)
+       r,meta=serving_card(raw,rid,lineup_feed=fallback,observed_at=now())
     observed=now();fp=identity(r,meta);row={'race_id':rid,**meta,'identity_sha256':fp,'checked_at':observed.isoformat()}
     prior=old.get(rid,{});cutoff=dt.datetime.fromisoformat(meta['sales_close_at'])
     # Reuse only an identical, fully computed pre-race snapshot with matching engine.
