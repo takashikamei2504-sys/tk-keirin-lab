@@ -1,0 +1,20 @@
+# Keep large immutable research archives in Git, not in the Pages artifact.
+# The public viewers use the compact indexes, daily results, latest odds
+# and individual MRT/MICRO frozen records; those remain published.
+# Jekyll's branch publishing uses this root configuration.
+exclude:
+  - "data/line_history/20*"
+  - "data/lab_history/*/p-*.json"
+  - "data/mrt_odds/snapshots"
+  - "data/mrt_odds/plans"
+  - "data/mrt_odds/plans_A"
+  - "data/mrt_odds/plans_G"
+  - "mrt/models"
+  - "mrt/research_seed.json.gz"
+  - "tests"
+  - "scripts"
+  - "ops"
+  - "node_modules"
+  - "vendor"
+  - "Gemfile"
+  - "Gemfile.lock"
