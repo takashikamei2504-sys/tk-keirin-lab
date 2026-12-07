@@ -4,7 +4,7 @@ Current entries are rechecked every run; lineup/schedule/roster changes invalida
 """
 import argparse,datetime as dt,hashlib,json,pathlib,re,sys,time
 import httpx,joblib
-from .entry import serving_card,PendingLineup
+from .entry import serving_card,PendingLineup,PendingFieldSize,UnsupportedFieldSize
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'mrt/engine'))
 import mrt_manual_B_tool as tool
@@ -55,10 +55,10 @@ def run(date,root=None):
      except ValueError as exc:
       # A transient mismatched canonical is retryable once, never accepted.
       # Permission/rate-limit errors still stop collection immediately.
-      if str(exc)!='Entry identity mismatch':raise
+      if str(exc) not in ('Entry identity mismatch','Invalid rider roster','Missing or duplicate entry rows') and not isinstance(exc,PendingFieldSize):raise
       raw=fetch.get(entry_url)
       r,meta=serving_card(raw,rid)
-    except PendingLineup as pending:
+    except (PendingLineup,PendingFieldSize) as pending:
      if now()>=dt.datetime.fromisoformat(pending.meta['sales_close_at']):raise
      if not fallback_loaded:
       fallback_loaded=True
@@ -67,7 +67,10 @@ def run(date,root=None):
        if len(body.encode('utf-8'))>8_000_000:raise ValueError('Fallback feed too large')
        fallback=json.loads(body)
       except Exception as exc:fallback_error=str(exc)
-     if fallback is None:raise PendingLineup(pending.meta,'Lineup not yet published; fallback unavailable'+(': '+fallback_error if fallback_error else ''))
+     if fallback is None:
+      reason='fallback unavailable'+(': '+fallback_error if fallback_error else '')
+      if isinstance(pending,PendingFieldSize):raise PendingFieldSize(pending.meta,'Invalid rider roster: '+reason)
+      raise PendingLineup(pending.meta,'Lineup not yet published; '+reason)
      r,meta=serving_card(raw,rid,lineup_feed=fallback,observed_at=now())
     observed=now();fp=identity(r,meta);row={'race_id':rid,**meta,'identity_sha256':fp,'checked_at':observed.isoformat()}
     prior=old.get(rid,{});cutoff=dt.datetime.fromisoformat(meta['sales_close_at'])
@@ -81,6 +84,13 @@ def run(date,root=None):
      dump(folder/name,payload);row.update(file=name,status='ready')
     elif not row.get('file'):row['status']='closed_without_prediction'
     manifest['races'].append(row);print(rid,row['status'],flush=True)
+   except UnsupportedFieldSize as e:
+    observed=now()
+    manifest['races'].append({'race_id':rid,**e.meta,'status':'unavailable','availability_reason':'unsupported_field_size','retryable':False,'reason':str(e),'checked_at':observed.isoformat()});print(rid,str(e),flush=True)
+   except PendingFieldSize as e:
+    observed=now()
+    manifest['errors'].append({'race_id':rid,'reason':str(e)})
+    manifest['races'].append({'race_id':rid,**e.meta,'status':'unavailable','availability_reason':'field_size_unverified','retryable':observed<dt.datetime.fromisoformat(e.meta['sales_close_at']),'reason':str(e),'checked_at':observed.isoformat()});print(rid,str(e),flush=True)
    except PendingLineup as e:
     observed=now();retry=observed<dt.datetime.fromisoformat(e.meta['sales_close_at'])
     manifest['errors'].append({'race_id':rid,'reason':str(e)})

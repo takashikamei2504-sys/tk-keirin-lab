@@ -1,5 +1,5 @@
 import copy,datetime as dt,unittest
-from mrt.entry import serving_card,PendingLineup,fallback_lines
+from mrt.entry import serving_card,PendingLineup,PendingFieldSize,UnsupportedFieldSize,fallback_lines
 RID='202611253402'
 NOW=dt.datetime.fromisoformat('2026-11-25T10:00:00+09:00')
 def html(lines='',n=7,klass='Ａ級 チャレンジ一般'):
@@ -31,6 +31,19 @@ class LineupFallback(unittest.TestCase):
    with self.assertRaises(PendingLineup):serving_card(html(),RID,f,NOW)
   f=feed();f['races'][0]['start_time']='21:14'
   with self.assertRaises(PendingLineup):serving_card(html(),RID,f,NOW)
+ def test_short_field_excluded_only_with_fresh_matching_roster(self):
+  f=feed();f['races'][0]['entries']=f['races'][0]['entries'][:6]
+  for rider in f['races'][0]['entries']:rider['is_absent']=False
+  with self.assertRaises(PendingFieldSize):serving_card(html(n=6),RID)
+  with self.assertRaises(UnsupportedFieldSize) as cm:serving_card(html(n=6),RID,f,NOW)
+  self.assertEqual(cm.exception.meta['field_size'],6)
+  self.assertEqual(cm.exception.meta['field_confirmation_source'],'public_day_feed')
+  for mode in ('wrong','stale','duplicate'):
+   bad=copy.deepcopy(f)
+   if mode=='wrong':bad['races'][0]['entries'][0]['rider_id']='999'
+   if mode=='stale':bad['generated_at']='2026-11-25T01:00:00+09:00'
+   if mode=='duplicate':bad['races'][0]['entries'][1]['car_number']=1
+   with self.assertRaises(PendingFieldSize):serving_card(html(n=6),RID,bad,NOW)
  def test_primary_precedence_and_no_relaxation(self):
   primary=''.join('<span class="Shaban_Num">'+str(c)+'</span>' for c in range(1,8))
   r,m=serving_card(html(primary),RID,{},NOW)

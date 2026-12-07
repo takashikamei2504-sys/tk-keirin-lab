@@ -75,6 +75,16 @@ class RuntimeHealthTests(unittest.TestCase):
         self.assertEqual(h["entry_failure_count"],2)
         self.assertEqual(h["unsupported_count"],1)
         self.assertEqual(h["status"],"degraded")
+    def test_confirmed_short_field_is_excluded_but_unverified_is_failure(self):
+        row={"race_id":self.rid,"status":"unavailable","availability_reason":"unsupported_field_size","field_size":6,"field_confirmation_source":"public_day_feed","field_confirmation_at":self.now.isoformat(),"reason":"Unsupported field size: 6"}
+        self.put(self.folder/"index.json",{"races":[row]})
+        with patch.dict(os.environ,{"MRT_"+k.upper():"success" for k in STAGES}):
+            h=report(self.root,self.now)
+            self.assertEqual(h["unsupported_count"],1)
+            self.assertEqual(h["status"],"ok")
+            row.pop("field_confirmation_at")
+            self.put(self.folder/"index.json",{"races":[row]})
+            self.assertEqual(report(self.root,self.now)["status"],"degraded")
     def test_identity_mismatch_is_degraded_even_with_saved_micro(self):
         self.put(self.folder/"index.json",{"races":[{"race_id":self.rid,"status":"unavailable","reason":"Entry identity mismatch"}]})
         self.put(self.base/"micro_forward/snapshots"/(self.rid+".json"),{"sales_close_at":"2026-11-25T10:00:00+09:00","identity_sha256":"old"})

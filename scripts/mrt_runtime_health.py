@@ -39,7 +39,7 @@ def inspect(root=ROOT,now=None):
         rid=r.get("race_id")
         reason=r.get("reason","")
         close=timestamp(r.get("sales_close_at"))
-        if reason=="Unsupported race class":
+        if reason=="Unsupported race class" or (r.get("availability_reason")=="unsupported_field_size" and r.get("field_size") in (5,6,8) and r.get("field_confirmation_source")=="public_day_feed" and timestamp(r.get("field_confirmation_at"))):
             unsupported.append(rid)
         elif r.get("availability_reason") in ("lineup_pending","lineup_missing_at_close") and reason in WAITING_REASONS:
             if close is not None and close>now+dt.timedelta(minutes=LINEUP_ALERT_MINUTES) and r.get("retryable") is True:

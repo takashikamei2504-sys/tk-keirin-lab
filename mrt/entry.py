@@ -45,6 +45,36 @@ class PendingLineup(ValueError):
  def __init__(self,meta,reason='Lineup not yet published'):
   super().__init__(reason);self.meta=meta
 
+class PendingFieldSize(ValueError):
+ def __init__(self,meta,reason='Invalid rider roster: unconfirmed field size'):
+  super().__init__(reason);self.meta=meta
+
+class UnsupportedFieldSize(ValueError):
+ def __init__(self,meta):
+  super().__init__('Unsupported field size: '+str(meta['field_size']));self.meta=meta
+
+def confirm_field_size(feed,meta,players,date,observed_at):
+ # Only exclude a short field when a fresh, independent roster agrees.
+ if not isinstance(feed,dict) or feed.get('date')!=date:raise ValueError('Fallback date mismatch')
+ generated=datetime.datetime.fromisoformat(feed.get('generated_at',''))
+ if generated.utcoffset() is None or generated>observed_at or observed_at-generated>datetime.timedelta(hours=6):raise ValueError('Fallback timestamp stale or invalid')
+ races=feed.get('races')
+ if not isinstance(races,list) or len(races)>250:raise ValueError('Fallback race list invalid')
+ matches=[r for r in races if r.get('venue')==meta['venue_name'] and r.get('race_number')==meta['race_no']]
+ if len(matches)!=1:raise ValueError('Fallback race identity mismatch')
+ race=matches[0]
+ if race.get('is_girls') is not False or race.get('start_time')!=meta['start_at'][11:16]:raise ValueError('Fallback schedule or class mismatch')
+ entries=race.get('entries')
+ if not isinstance(entries,list):raise ValueError('Fallback field mismatch')
+ seen=set();active={}
+ for rider in entries:
+  car=str(rider.get('car_number',''))
+  if not re.fullmatch(r'[1-9]',car) or car in seen or type(rider.get('is_absent')) is not bool:raise ValueError('Fallback roster invalid')
+  seen.add(car)
+  if not rider['is_absent']:active[car]=str(rider.get('rider_id',''))
+ if active!={c:str(v['rider_id']) for c,v in players.items()}:raise ValueError('Fallback roster mismatch')
+ return generated.isoformat()
+
 def fallback_lines(feed,meta,players,date,observed_at):
  # Import only explicit ordered line positions, never other provider features,
  # predictions or outcomes. Match date, venue, race, time and every rider ID.
@@ -90,9 +120,7 @@ def serving_card(html,rid,lineup_feed=None,observed_at=None):
  rows=re.findall(r'<tr class="PlayerList"[^>]*>(.*?)</tr>',html,re.S)
  if len(rows)!=len(card['players']):raise ValueError('Missing or duplicate entry rows')
  ids=[p['rider_id'] for p in card['players'].values()];cars=sorted(map(int,card['players']))
- if len(cars) not in (7,9) or len(ids)!=len(set(ids)):raise ValueError('Invalid rider roster')
- known=[c for line in card['lines'] for c in line]
- if card['lines'] and sorted(known)!=cars:raise ValueError('Missing, duplicate or unconfirmed lineup')
+ if not 5<=len(cars)<=9 or any(c<1 or c>9 for c in cars) or len(ids)!=len(set(ids)):raise ValueError('Invalid rider roster')
  names={}
  for b in rows:
   p=Tables();p.feed('<table><tr>'+b+'</tr></table>');row=p.rows[0];names[str(int(number(row[1])))]=row[2]
@@ -104,6 +132,14 @@ def serving_card(html,rid,lineup_feed=None,observed_at=None):
  if datetime.datetime.fromisoformat(close)>=datetime.datetime.fromisoformat(start):raise ValueError('Invalid sales close')
  r={'race_id':rid,'date':rid[:8],'venue':int(rid[8:10]),'race_no':int(rid[-2:]),'roster':cars,'lines':card['lines'],'unknown_cars':[],'names':names,'entry':card}
  meta={'venue_name':venue[1],'race_no':int(rid[-2:]),'start_at':start,'sales_close_at':close,'source_url':url,'source_sha256':hashlib.sha256(html.encode()).hexdigest()}
+ if len(cars) not in (7,9):
+  pending={**meta,'race_class':card['race_class'],'field_size':len(cars)}
+  if lineup_feed is None:raise PendingFieldSize(pending)
+  try:generated=confirm_field_size(lineup_feed,meta,card['players'],date,observed_at or datetime.datetime.now(datetime.timezone.utc))
+  except (ValueError,TypeError,KeyError,AttributeError) as exc:raise PendingFieldSize(pending,'Invalid rider roster: '+str(exc)) from exc
+  raise UnsupportedFieldSize({**pending,'field_confirmation_source':'public_day_feed','field_confirmation_at':generated})
+ known=[c for line in card['lines'] for c in line]
+ if card['lines'] and sorted(known)!=cars:raise ValueError('Missing, duplicate or unconfirmed lineup')
  if not card['lines']:
   pending={**meta,'race_class':card['race_class'],'field_size':len(cars)}
   if lineup_feed is None:raise PendingLineup(pending)
