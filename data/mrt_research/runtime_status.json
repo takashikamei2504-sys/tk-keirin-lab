@@ -1,62 +1,24 @@
 {
   "date": "2026-12-08",
-  "checked_at": "2026-12-07T23:12:47.366790+00:00",
-  "index_updated_at": "2026-12-07T23:12:26.838963+00:00",
+  "checked_at": "2026-12-08T02:54:39.809801+00:00",
+  "index_updated_at": "2026-12-08T02:54:10.345182+00:00",
   "listed": 60,
-  "mrt_saved": 37,
-  "mrt_open": 37,
-  "entry_open_pending": 17,
+  "mrt_saved": 55,
+  "mrt_open": 47,
+  "entry_open_pending": 1,
   "entry_open_pending_ids": [
-    "202612084301",
-    "202612084302",
-    "202612084303",
-    "202612084304",
-    "202612084305",
-    "202612084306",
-    "202612084307",
-    "202612084308",
-    "202612084309",
-    "202612085302",
-    "202612085303",
-    "202612085304",
-    "202612085305",
-    "202612085306",
-    "202612085307",
-    "202612085308",
-    "202612085309"
+    "202612085301"
   ],
-  "lineup_waiting": 17,
-  "lineup_waiting_ids": [
-    "202612084301",
-    "202612084302",
-    "202612084303",
-    "202612084304",
-    "202612084305",
-    "202612084306",
-    "202612084307",
-    "202612084308",
-    "202612084309",
-    "202612085302",
-    "202612085303",
-    "202612085304",
-    "202612085305",
-    "202612085306",
-    "202612085307",
-    "202612085308",
-    "202612085309"
-  ],
+  "lineup_waiting": 0,
+  "lineup_waiting_ids": [],
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 2,
+  "entry_failure_count": 1,
   "entry_failure_details": [
     {
-      "race_id": "202612084701",
-      "reason": "Entry identity mismatch"
-    },
-    {
       "race_id": "202612085301",
-      "reason": "Entry identity mismatch"
+      "reason": "Invalid rider roster: Fallback roster mismatch"
     }
   ],
   "unsupported_count": 4,
@@ -66,31 +28,22 @@
     "202612086306",
     "202612086307"
   ],
-  "entry_integrity_issues": 2,
-  "entry_integrity_details": [
-    {
-      "race_id": "202612084701",
-      "reason": "entry_identity_unverified"
-    },
-    {
-      "race_id": "202612085301",
-      "reason": "entry_identity_unverified"
-    }
-  ],
-  "micro_saved": 37,
-  "fusion_saved": 37,
+  "entry_integrity_issues": 0,
+  "entry_integrity_details": [],
+  "micro_saved": 55,
+  "fusion_saved": 55,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-07T23:12:34.483782+00:00",
+  "micro_updated_at": "2026-12-08T02:54:18.296357+00:00",
   "micro_date": "2026-12-08",
-  "fusion_updated_at": "2026-12-07T23:12:35.507597+00:00",
+  "fusion_updated_at": "2026-12-08T02:54:19.587091+00:00",
   "fusion_date": "2026-12-08",
   "collection_errors": 0,
-  "entry_errors": 23,
+  "entry_errors": 5,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "push",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
