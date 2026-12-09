@@ -1,13 +1,12 @@
 {
   "date": "2026-12-10",
-  "checked_at": "2026-12-09T17:02:51.054539+00:00",
-  "index_updated_at": "2026-12-09T17:02:32.857837+00:00",
+  "checked_at": "2026-12-09T18:17:16.867543+00:00",
+  "index_updated_at": "2026-12-09T18:16:56.408997+00:00",
   "listed": 93,
   "mrt_saved": 63,
   "mrt_open": 63,
-  "entry_open_pending": 20,
+  "entry_open_pending": 17,
   "entry_open_pending_ids": [
-    "202612102405",
     "202612102601",
     "202612102602",
     "202612102603",
@@ -20,108 +19,50 @@
     "202612104505",
     "202612104506",
     "202612104507",
-    "202612104701",
-    "202612104702",
     "202612107403",
     "202612107404",
     "202612107405",
     "202612107406",
     "202612107407"
   ],
-  "lineup_waiting": 0,
-  "lineup_waiting_ids": [],
+  "lineup_waiting": 17,
+  "lineup_waiting_ids": [
+    "202612102601",
+    "202612102602",
+    "202612102603",
+    "202612102604",
+    "202612102605",
+    "202612102606",
+    "202612102607",
+    "202612104503",
+    "202612104504",
+    "202612104505",
+    "202612104506",
+    "202612104507",
+    "202612107403",
+    "202612107404",
+    "202612107405",
+    "202612107406",
+    "202612107407"
+  ],
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 20,
+  "entry_failure_count": 1,
   "entry_failure_details": [
     {
-      "race_id": "202612102405",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612102601",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612102602",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612102603",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612102604",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612102605",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612102606",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612102607",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612104503",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612104504",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612104505",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612104506",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612104507",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612104701",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
-    },
-    {
       "race_id": "202612104702",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612107403",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612107404",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612107405",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612107406",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612107407",
-      "reason": "Lineup not yet published; fallback: Fallback race identity mismatch"
+      "reason": "Entry identity mismatch"
     }
   ],
-  "unsupported_count": 10,
+  "unsupported_count": 12,
   "unsupported_ids": [
+    "202612102405",
     "202612103606",
     "202612103607",
     "202612104501",
     "202612104502",
+    "202612104701",
     "202612104704",
     "202612104710",
     "202612106306",
@@ -129,18 +70,23 @@
     "202612107401",
     "202612107402"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
+  "entry_integrity_issues": 1,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612104702",
+      "reason": "entry_identity_unverified"
+    }
+  ],
   "micro_saved": 63,
   "fusion_saved": 63,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-09T17:02:39.079207+00:00",
+  "micro_updated_at": "2026-12-09T18:17:04.116769+00:00",
   "micro_date": "2026-12-10",
-  "fusion_updated_at": "2026-12-09T17:02:40.185951+00:00",
+  "fusion_updated_at": "2026-12-09T18:17:05.190376+00:00",
   "fusion_date": "2026-12-10",
   "collection_errors": 0,
-  "entry_errors": 30,
+  "entry_errors": 28,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
