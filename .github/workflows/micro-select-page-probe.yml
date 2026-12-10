@@ -1,0 +1,32 @@
+name: Micro Select public page probe
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/micro-select-page-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Inspect Pages settings and public URLs
+        run: |
+          gh api repos/takashikamei2504-sys/tk-keirin-lab/pages --jq '{html_url,status,build_type,source}' || true
+          gh api repos/takashikamei2504-sys/tk-keirin-lab/pages/builds/latest --jq '{status,commit,error}' || true
+          for path in index.html mrt-micro.html micro-select.html; do
+            url="https://takashikamei2504-sys.github.io/tk-keirin-lab/$path"
+            echo "$path"
+            curl -L -sS --max-time 20 -o "/tmp/$path" -w 'HTTP %{http_code} URL %{url_effective}\n' "$url" || true
+            grep -o '<title>[^<]*</title>' "/tmp/$path" | head -1 || true
+          done
+          echo 'Public data feed:'
+          curl -L -sS --max-time 20 -o /tmp/summary.json -w 'HTTP %{http_code}\n' 'https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/refs/heads/research/micro-select-public/micro-select-view/summary.json'
+          python - <<'PY'
+          import json
+          d=json.load(open('/tmp/summary.json'))
+          print(d['schema'],d['authenticated_publications'],d['generated_at'])
+          PY
