@@ -6,7 +6,7 @@ select{font:inherit;max-width:100%;min-width:0;width:100%;padding:10px;border:1p
 </style></head><body>
 <small>TK KEIRIN LAB / RESEARCH</small><h1>Micro Value</h1><p>独立シャドウ検証・読み取り専用</p>
 <p id="status" role="status">集計データ取得中</p><button id="refresh">更新</button>
-<p><a href="mrt-micro.html">従来のMicroへ戻る</a> · <a href="#venue-performance">会場別成績へ</a> · <a href="#summary">累積成績へ</a></p>
+<p><a href="mrt-micro.html">従来のMicroへ戻る</a> · <a href="micro-select.html">Micro Select</a> · <a href="#venue-performance">会場別成績へ</a> · <a href="#summary">累積成績へ</a></p>
 <section id="race-section"><h2>レース別保存予測</h2><p class="race-note">事前に外部保存・認証された研究記録だけを表示します。未保存のレースは表示しません。仮想評価であり、購入指示ではありません。</p>
 <div class="filters"><label>開催日<select id="race-date" disabled><option>取得待ち</option></select></label><label>競輪場<select id="race-venue" disabled><option>取得待ち</option></select></label><label>レース<select id="race-number" disabled><option>取得待ち</option></select></label></div>
 <section id="venue-performance"><h2>日別・会場別の仮想成績</h2><p id="venue-performance-status" class="race-note" role="status">集計待ち</p><div class="scroll"><table><thead><tr><th>会場</th><th>保存 / 照合</th><th>従来Micro<br>回収率</th><th>VALUE<br>回収率</th><th>TWO-STAGE<br>回収率</th></tr></thead><tbody id="venue-overview"></tbody></table></div><h3 id="venue-selected-title">選択会場の詳細</h3><div class="scroll"><table><thead><tr><th>モデル</th><th>的中 / 仮想対象</th><th>的中率</th><th>仮想額</th><th>払戻</th><th>収支</th><th>回収率</th></tr></thead><tbody id="venue-detail"></tbody></table></div><p class="race-note">上の開催日・競輪場と連動します。結果照合済みの認証記録のみ集計し、未照合は回収率に含めません。仮想額0円は回収率対象外。従来Microは同一レースで照合できた記録に限ります。的中率の分母は仮想購入がある照合済みRです。</p></section><p id="fast-status" class="race-note" role="status">速報の取得待ち</p><p id="race-status" role="status">レース別データの取得待ち</p>
