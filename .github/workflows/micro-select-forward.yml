@@ -1,0 +1,77 @@
+name: Micro Select forward paper research
+on:
+  push:
+    branches: ["research/micro-select-v0-20261211"]
+    paths: ['.github/workflows/micro-select-forward.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [capture, evaluate, validate]
+        default: validate
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: micro-select-forward-paper
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.ref == 'refs/heads/research/micro-select-v0-20261211'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: research-code
+          persist-credentials: false
+          sparse-checkout: research/micro_select
+      - name: Unit tests
+        run: python -m unittest discover -s research-code/research/micro_select -p 'test_*.py' -v
+      - uses: actions/checkout@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.mode != 'validate'
+        with:
+          ref: main
+          path: source-data
+          persist-credentials: false
+          sparse-checkout: |
+            data/mrt
+            data/mrt_research/micro_forward/snapshots
+            data/mrt_odds
+            scripts
+      - name: Restore latest pre-close odds into local checkout only
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'capture'
+        working-directory: source-data
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          from urllib.request import urlopen
+          from scripts.micro_odds_backup import BASE, restore
+          day = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
+          with urlopen(BASE + '/api/archive/' + day, timeout=30) as response:
+              raw = response.read(60_000_001)
+          if len(raw) > 60_000_000: raise ValueError('archive_too_large')
+          print('restored',restore(raw,Path('.'),day))
+          PY
+      - name: Capture paper records
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'capture'
+        run: python research-code/research/micro_select/forward.py capture --root source-data --out "$RUNNER_TEMP/select-records" --revision "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'capture'
+        with:
+          name: micro-select-paper-${{ github.run_id }}
+          path: ${{ runner.temp }}/select-records/*.json
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Evaluate authenticated publications
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'evaluate'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python research-code/research/micro_select/forward.py evaluate --root source-data --out "$RUNNER_TEMP/micro-select-evaluation.json" --revision "$GITHUB_SHA" --workflow-sha "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'evaluate'
+        with:
+          name: micro-select-forward-report
+          path: ${{ runner.temp }}/micro-select-evaluation.json
+          retention-days: 90
