@@ -27,7 +27,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: takashikamei2504-sys/tk-keirin-lab
       RELEASE_REF: research/micro-select-v0-20261211
-      RELEASE_SHA: 1f4503b18aad64a801993307522f92efd707db92
+      RELEASE_SHA: 63ade11fecd4f392c0b02de53ae9e13ff31cbe6d
       REQUESTED_MODE: ${{ inputs.mode }}
       EVENT_SCHEDULE: ${{ github.event.schedule }}
     steps:
@@ -38,7 +38,7 @@ jobs:
           test "$actual" = "$RELEASE_SHA"
           echo "Pinned paper-only research release: $actual"
       - uses: actions/checkout@v4
-        if: github.event_name == 'schedule' && github.event.schedule == '4-59/5 23,0-14 * * *'
+        if: github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule == '4-59/5 23,0-14 * * *')
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -47,11 +47,7 @@ jobs:
       - name: Dispatch only research jobs
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            echo "Installation check only; no research captures dispatched."
-            exit 0
-          fi
-          if [ "$(TZ=Asia/Tokyo date +%Y%m%d)" -lt 20261212 ]; then
+          if [ "$(TZ=Asia/Tokyo date +%Y%m%d)" -lt 20261211 ]; then
             echo "Prospective cohort not started."
             exit 0
           fi
