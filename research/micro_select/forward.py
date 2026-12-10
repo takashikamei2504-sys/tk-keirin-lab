@@ -99,7 +99,7 @@ def publications(revision,workflow_sha):
     found={};fail=Counter()
     for page in api("actions/workflows/micro-select-forward.yml/runs?status=success&per_page=100"):
         for run in page["workflow_runs"]:
-            if run.get("head_sha")!=workflow_sha or run.get("head_branch")!="main" or run.get("path","").split("@")[0]!=WORKFLOW or run.get("repository",{}).get("id")!=REPO_ID or run.get("head_repository",{}).get("id")!=REPO_ID:continue
+            if run.get("head_sha")!=workflow_sha or run.get("head_branch") not in ("main","research/micro-select-v0-20261211") or run.get("path","").split("@")[0]!=WORKFLOW or run.get("repository",{}).get("id")!=REPO_ID or run.get("head_repository",{}).get("id")!=REPO_ID:continue
             for ap in api("actions/runs/"+str(run["id"])+"/artifacts?per_page=100"):
                 for m in ap["artifacts"]:
                     if m["name"]!="micro-select-paper-"+str(run["id"]):continue
