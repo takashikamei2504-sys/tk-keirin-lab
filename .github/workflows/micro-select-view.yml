@@ -30,7 +30,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
         with:
-          ref: 1f4503b18aad64a801993307522f92efd707db92
+          ref: 63ade11fecd4f392c0b02de53ae9e13ff31cbe6d
           path: pinned
           persist-credentials: false
           sparse-checkout: research/micro_select
