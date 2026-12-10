@@ -6,10 +6,10 @@ import forward as f
 
 class ForwardTest(unittest.TestCase):
     def fixture(self):
-        at=datetime(2026,12,12,3,0,tzinfo=timezone.utc);close=(at+timedelta(minutes=15)).isoformat()
+        at=datetime(2026,12,11,3,0,tzinfo=timezone.utc);close=(at+timedelta(minutes=15)).isoformat()
         ts=[{"cars":[1,2,3],"yen":1000,"allocation_score":.2}]
         roster={str(i):str(100+i) for i in range(1,8)}
-        base={"race_id":"202612123501","identity_sha256":"test","sales_close_at":close}
+        base={"race_id":"202612113501","identity_sha256":"test","sales_close_at":close}
         s={**base,"schema":"tk-mrt-micro-forward/v1","roster":roster,"field_size":7,"race_class":"A","frozen":True,"pre_race":True,"original_generated_at":(at-timedelta(minutes=30)).isoformat(),"generated_at":(at-timedelta(minutes=25)).isoformat(),"model_sha256":"m","engine_sha256":"e","protocol_id":"p","methods":{"A_original":ts}}
         q={**base,"schema":"tk-mrt-trifecta-quote/v1","state":"live","market":"trifecta","pool":"all","roster":roster,"captured_at":(at-timedelta(minutes=2)).isoformat(),"published_at":(at-timedelta(minutes=3)).isoformat(),"odds":{"-".join(x):100 for x in permutations(roster,3)}}
         p={**base,"schema":"tk-mrt-odds-plan/v1","safety":{"paper_only":True},"policy":{"original_method":"A_original"},"quote_sha256":f.digest(q),"micro_generated_at":s["generated_at"],"micro_protocol_id":"p","comparison_protocol_id":"c","generated_at":(at-timedelta(minutes=1)).isoformat(),"tickets":ts,"stake_yen":1000,"original_stake_yen":1000}
@@ -25,6 +25,10 @@ class ForwardTest(unittest.TestCase):
         self.assertEqual(row["original"]["payout_yen"],2000)
         self.assertEqual(row["shape_odds"]["stake_yen"],0)
         self.assertEqual(f.summarize([row])["select_odds"]["roi"],200)
+    def test_before_start_date(self):
+        s,q,p,src,at,rev=self.fixture()
+        s['race_id']='202612103501'
+        with self.assertRaisesRegex(ValueError,'outside_registered_dates'):f.make_record(s,q,p,src,at-timedelta(days=1),rev)
     def test_late_capture(self):
         s,q,p,src,at,rev=self.fixture()
         with self.assertRaises(ValueError):f.make_record(s,q,p,src,at+timedelta(minutes=5),rev)
