@@ -8,7 +8,7 @@ import audit
 import feature_audit as fa
 
 VERSION="micro-select-paper-v1"
-START="20261212"
+START="20261211"
 JST=timezone(timedelta(hours=9))
 METHODS=("original","odds","select_original","select_odds","band_odds","shape_odds")
 REPO="takashikamei2504-sys/tk-keirin-lab"
