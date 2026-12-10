@@ -1,0 +1,79 @@
+name: Micro Select forward paper research dispatcher
+on:
+  schedule:
+    - cron: '4-59/5 23,0-14 * * *'
+    - cron: '25 16,20 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [capture, evaluate, validate]
+        default: validate
+  push:
+    branches: [main]
+    paths: ['.github/workflows/micro-select-forward.yml']
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: micro-select-paper-dispatcher
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: takashikamei2504-sys/tk-keirin-lab
+      RELEASE_REF: research/micro-select-v0-20261211
+      RELEASE_SHA: 1f4503b18aad64a801993307522f92efd707db92
+      REQUESTED_MODE: ${{ inputs.mode }}
+      EVENT_SCHEDULE: ${{ github.event.schedule }}
+    steps:
+      - name: Verify fixed research release
+        run: |
+          set -euo pipefail
+          actual="$(gh api "repos/$GH_REPO/git/ref/heads/$RELEASE_REF" --jq .object.sha)"
+          test "$actual" = "$RELEASE_SHA"
+          echo "Pinned paper-only research release: $actual"
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule' && github.event.schedule == '4-59/5 23,0-14 * * *'
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/micro_value
+            data/mrt_research/micro_forward/snapshots
+      - name: Dispatch only research jobs
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "Installation check only; no research captures dispatched."
+            exit 0
+          fi
+          if [ "$(TZ=Asia/Tokyo date +%Y%m%d)" -lt 20261212 ]; then
+            echo "Prospective cohort not started."
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            mode="$REQUESTED_MODE"
+          elif [ "$EVENT_SCHEDULE" = '25 16,20 * * *' ]; then
+            mode=evaluate
+          else
+            due="$(python3 research/micro_value/check_schedule.py --root . --dispatch)"
+            if [ "$due" != true ]; then
+              test "$due" = false
+              echo "No upcoming capture window."
+              exit 0
+            fi
+            mode=capture
+          fi
+          case "$mode" in capture|evaluate|validate) ;; *) exit 1 ;; esac
+          runs="$(gh api --method GET "repos/$GH_REPO/actions/workflows/micro-select-forward.yml/runs" -f branch="$RELEASE_REF" -f per_page=30)"
+          active="$(jq '[.workflow_runs[] | select(.status != "completed")] | length' <<< "$runs")"
+          if [ "$active" -gt 0 ]; then
+            echo "Research worker already active; duplicate suppressed."
+            exit 0
+          fi
+          gh workflow run micro-select-forward.yml --repo "$GH_REPO" --ref "$RELEASE_REF" -f mode="$mode"
+          echo "Dispatched $mode (paper only)."
