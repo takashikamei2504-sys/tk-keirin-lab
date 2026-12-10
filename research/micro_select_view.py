@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 from urllib.request import urlopen
 
-RELEASE="1f4503b18aad64a801993307522f92efd707db92"
+RELEASE="63ade11fecd4f392c0b02de53ae9e13ff31cbe6d"
 SCHEMA="tk-micro-select-view/v1"
 LIVE="https://micro-odds-production.up.railway.app"
 
@@ -64,7 +64,7 @@ def build(root,out,forward):
     groups={k:{"settled":len(rs),"days":len({r["date"] for r in rs}),"metrics":forward.summarize(rs),
         "by_date":{d:forward.summarize(dr) for (g,d),dr in sorted(daily.items()) if g==k}} for k,rs in sorted(settled.items())}
     summary={"schema":SCHEMA,"paper_only":True,"automatic_promotion":False,"release":RELEASE,
-        "generated_at":datetime.now(timezone.utc).isoformat(),"start_date":"20261212","authenticated_publications":len(found),
+        "generated_at":datetime.now(timezone.utc).isoformat(),"start_date":"20261211","authenticated_publications":len(found),
         "settled":sum(len(x) for x in settled.values()),"days":index,"trials":groups,"exclusions":dict(fail),
         "coverage_note":"認証保存済みレースのみ。全開催レースの取得率は未検証。"}
     write(out/"summary.json",summary)
