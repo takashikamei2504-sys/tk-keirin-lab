@@ -33,8 +33,12 @@ jobs:
               for name,groups in t['periods']['all']['groups'].items():
                   print(name,[(k,v['A_original']['races'],v['A_original']['roi'],v['A_odds']['roi']) for k,v in groups.items()])
           PY
+      - name: Paired cross-tab and robustness audit
+        run: python research/micro_select/cross_audit.py --root . --out /tmp/micro-select-cross.json
       - uses: actions/upload-artifact@v4
         with:
           name: micro-select-retrospective-diagnostic
-          path: /tmp/micro-select-features.json
+          path: |
+            /tmp/micro-select-features.json
+            /tmp/micro-select-cross.json
           retention-days: 14
