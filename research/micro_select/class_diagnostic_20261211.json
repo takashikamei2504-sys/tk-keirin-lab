@@ -1,0 +1,407 @@
+{
+  "schema": "tk-micro-select-class-diagnostic/v0",
+  "paper_only": true,
+  "independent_holdout": false,
+  "automatic_promotion": false,
+  "source_path": "data/mrt_research/micro_forward/latest.json",
+  "source_blob_sha": "4ba73cb6a8fc02ecd1f18fade1b6b815663b247e",
+  "source_created_at": "2026-12-10T09:54:50.417427+00:00",
+  "limitation": "Aggregate retrospective strata; no race-level payout distribution or class-by-day cross-tab, no validated selection policy.",
+  "results": [
+    {
+      "protocol": "17f4988db4aec17bb7",
+      "total": {
+        "n": 1017,
+        "hits": 561,
+        "stake": 10170000,
+        "payout": 8310970,
+        "net": -1859030,
+        "hit_rate_percent": 55.1622418879056,
+        "roi_percent": 81.7204523107178
+      },
+      "groups": {
+        "challenge": {
+          "n": 211,
+          "hits": 127,
+          "stake": 2110000,
+          "payout": 1739820,
+          "net": -370180,
+          "hit_rate_percent": 60.18957345971564,
+          "roi_percent": 82.45592417061611
+        },
+        "A_non_challenge": {
+          "n": 501,
+          "hits": 267,
+          "stake": 5010000,
+          "payout": 3844550,
+          "net": -1165450,
+          "hit_rate_percent": 53.293413173652695,
+          "roi_percent": 76.7375249500998
+        },
+        "S": {
+          "n": 305,
+          "hits": 167,
+          "stake": 3050000,
+          "payout": 2726600,
+          "net": -323400,
+          "hit_rate_percent": 54.75409836065574,
+          "roi_percent": 89.3967213114754
+        }
+      },
+      "classes": [
+        {
+          "label": "Ａ級 チャレンジ一般",
+          "n": 49,
+          "hits": 27,
+          "stake": 490000,
+          "payout": 455280,
+          "hit_rate_percent": 55.10204081632653,
+          "roi_percent": 92.91428571428571
+        },
+        {
+          "label": "Ａ級 チャレンジ予選",
+          "n": 73,
+          "hits": 46,
+          "stake": 730000,
+          "payout": 483580,
+          "hit_rate_percent": 63.013698630136986,
+          "roi_percent": 66.24383561643836
+        },
+        {
+          "label": "Ａ級 チャレンジ決勝",
+          "n": 17,
+          "hits": 10,
+          "stake": 170000,
+          "payout": 128670,
+          "hit_rate_percent": 58.8235294117647,
+          "roi_percent": 75.68823529411765
+        },
+        {
+          "label": "Ａ級 チャレンジ準決勝",
+          "n": 39,
+          "hits": 25,
+          "stake": 390000,
+          "payout": 371240,
+          "hit_rate_percent": 64.1025641025641,
+          "roi_percent": 95.18974358974359
+        },
+        {
+          "label": "Ａ級 チャレンジ選抜",
+          "n": 33,
+          "hits": 19,
+          "stake": 330000,
+          "payout": 301050,
+          "hit_rate_percent": 57.57575757575758,
+          "roi_percent": 91.22727272727273
+        },
+        {
+          "label": "Ａ級 一般",
+          "n": 66,
+          "hits": 36,
+          "stake": 660000,
+          "payout": 446590,
+          "hit_rate_percent": 54.54545454545455,
+          "roi_percent": 67.66515151515152
+        },
+        {
+          "label": "Ａ級 予選",
+          "n": 82,
+          "hits": 48,
+          "stake": 820000,
+          "payout": 667620,
+          "hit_rate_percent": 58.53658536585366,
+          "roi_percent": 81.41707317073171
+        },
+        {
+          "label": "Ａ級 初日特別選抜",
+          "n": 34,
+          "hits": 15,
+          "stake": 340000,
+          "payout": 235790,
+          "hit_rate_percent": 44.11764705882353,
+          "roi_percent": 69.35
+        },
+        {
+          "label": "Ａ級 決勝",
+          "n": 31,
+          "hits": 13,
+          "stake": 310000,
+          "payout": 213240,
+          "hit_rate_percent": 41.935483870967744,
+          "roi_percent": 68.78709677419354
+        },
+        {
+          "label": "Ａ級 準決勝",
+          "n": 92,
+          "hits": 54,
+          "stake": 920000,
+          "payout": 692560,
+          "hit_rate_percent": 58.69565217391305,
+          "roi_percent": 75.27826086956522
+        },
+        {
+          "label": "Ａ級 特一般",
+          "n": 57,
+          "hits": 30,
+          "stake": 570000,
+          "payout": 435060,
+          "hit_rate_percent": 52.63157894736842,
+          "roi_percent": 76.32631578947368
+        },
+        {
+          "label": "Ａ級 特予選",
+          "n": 62,
+          "hits": 31,
+          "stake": 620000,
+          "payout": 555450,
+          "hit_rate_percent": 50,
+          "roi_percent": 89.58870967741936
+        },
+        {
+          "label": "Ａ級 特選",
+          "n": 69,
+          "hits": 34,
+          "stake": 690000,
+          "payout": 524950,
+          "hit_rate_percent": 49.27536231884058,
+          "roi_percent": 76.07971014492753
+        },
+        {
+          "label": "Ａ級 選抜",
+          "n": 8,
+          "hits": 6,
+          "stake": 80000,
+          "payout": 73290,
+          "hit_rate_percent": 75,
+          "roi_percent": 91.6125
+        },
+        {
+          "label": "Ｓ級 一次予選",
+          "n": 22,
+          "hits": 13,
+          "stake": 220000,
+          "payout": 179440,
+          "hit_rate_percent": 59.09090909090909,
+          "roi_percent": 81.56363636363636
+        },
+        {
+          "label": "Ｓ級 一般",
+          "n": 42,
+          "hits": 25,
+          "stake": 420000,
+          "payout": 454150,
+          "hit_rate_percent": 59.523809523809526,
+          "roi_percent": 108.13095238095238
+        },
+        {
+          "label": "Ｓ級 予選",
+          "n": 81,
+          "hits": 47,
+          "stake": 810000,
+          "payout": 670160,
+          "hit_rate_percent": 58.02469135802469,
+          "roi_percent": 82.7358024691358
+        },
+        {
+          "label": "Ｓ級 二次予選",
+          "n": 7,
+          "hits": 3,
+          "stake": 70000,
+          "payout": 30850,
+          "hit_rate_percent": 42.857142857142854,
+          "roi_percent": 44.07142857142857
+        },
+        {
+          "label": "Ｓ級 初日特別選抜",
+          "n": 15,
+          "hits": 7,
+          "stake": 150000,
+          "payout": 134040,
+          "hit_rate_percent": 46.666666666666664,
+          "roi_percent": 89.36
+        },
+        {
+          "label": "Ｓ級 決勝",
+          "n": 14,
+          "hits": 6,
+          "stake": 140000,
+          "payout": 181310,
+          "hit_rate_percent": 42.857142857142854,
+          "roi_percent": 129.50714285714287
+        },
+        {
+          "label": "Ｓ級 準決勝",
+          "n": 41,
+          "hits": 22,
+          "stake": 410000,
+          "payout": 381200,
+          "hit_rate_percent": 53.65853658536585,
+          "roi_percent": 92.97560975609755
+        },
+        {
+          "label": "Ｓ級 特秀",
+          "n": 2,
+          "hits": 0,
+          "stake": 20000,
+          "payout": 0,
+          "hit_rate_percent": 0,
+          "roi_percent": 0
+        },
+        {
+          "label": "Ｓ級 特選",
+          "n": 45,
+          "hits": 29,
+          "stake": 450000,
+          "payout": 506590,
+          "hit_rate_percent": 64.44444444444444,
+          "roi_percent": 112.57555555555555
+        },
+        {
+          "label": "Ｓ級 選抜",
+          "n": 36,
+          "hits": 15,
+          "stake": 360000,
+          "payout": 188860,
+          "hit_rate_percent": 41.666666666666664,
+          "roi_percent": 52.46111111111111
+        }
+      ],
+      "field_size": {
+        "7": {
+          "A_original": {
+            "eligible_races": 961,
+            "purchased_races": 961,
+            "skipped_races": 0,
+            "stake_yen": 9610000,
+            "payout_yen": 7798630,
+            "net_yen": -1811370,
+            "hit_races": 528,
+            "winning_pair_covered_races": 656,
+            "third_miss_races": 128,
+            "new_ticket_points": 0,
+            "roi_percent": 81.151
+          },
+          "B_third": {
+            "eligible_races": 961,
+            "purchased_races": 961,
+            "skipped_races": 0,
+            "stake_yen": 9610000,
+            "payout_yen": 7714480,
+            "net_yen": -1895520,
+            "hit_races": 565,
+            "winning_pair_covered_races": 656,
+            "third_miss_races": 91,
+            "new_ticket_points": 4731,
+            "roi_percent": 80.276
+          },
+          "C_pair": {
+            "eligible_races": 961,
+            "purchased_races": 961,
+            "skipped_races": 0,
+            "stake_yen": 9610000,
+            "payout_yen": 7721120,
+            "net_yen": -1888880,
+            "hit_races": 558,
+            "winning_pair_covered_races": 738,
+            "third_miss_races": 180,
+            "new_ticket_points": 7688,
+            "roi_percent": 80.345
+          },
+          "D_hybrid": {
+            "eligible_races": 961,
+            "purchased_races": 961,
+            "skipped_races": 0,
+            "stake_yen": 9610000,
+            "payout_yen": 7620290,
+            "net_yen": -1989710,
+            "hit_races": 595,
+            "winning_pair_covered_races": 738,
+            "third_miss_races": 143,
+            "new_ticket_points": 12301,
+            "roi_percent": 79.295
+          },
+          "E_capped_skip": {
+            "eligible_races": 961,
+            "purchased_races": 525,
+            "skipped_races": 436,
+            "stake_yen": 2625000,
+            "payout_yen": 2156920,
+            "net_yen": -468080,
+            "hit_races": 315,
+            "winning_pair_covered_races": 397,
+            "third_miss_races": 82,
+            "new_ticket_points": 6744,
+            "roi_percent": 82.168
+          }
+        },
+        "9": {
+          "A_original": {
+            "eligible_races": 56,
+            "purchased_races": 56,
+            "skipped_races": 0,
+            "stake_yen": 560000,
+            "payout_yen": 512340,
+            "net_yen": -47660,
+            "hit_races": 33,
+            "winning_pair_covered_races": 40,
+            "third_miss_races": 7,
+            "new_ticket_points": 0,
+            "roi_percent": 91.489
+          },
+          "B_third": {
+            "eligible_races": 56,
+            "purchased_races": 56,
+            "skipped_races": 0,
+            "stake_yen": 560000,
+            "payout_yen": 481640,
+            "net_yen": -78360,
+            "hit_races": 35,
+            "winning_pair_covered_races": 40,
+            "third_miss_races": 5,
+            "new_ticket_points": 395,
+            "roi_percent": 86.007
+          },
+          "C_pair": {
+            "eligible_races": 56,
+            "purchased_races": 56,
+            "skipped_races": 0,
+            "stake_yen": 560000,
+            "payout_yen": 455280,
+            "net_yen": -104720,
+            "hit_races": 33,
+            "winning_pair_covered_races": 42,
+            "third_miss_races": 9,
+            "new_ticket_points": 448,
+            "roi_percent": 81.3
+          },
+          "D_hybrid": {
+            "eligible_races": 56,
+            "purchased_races": 56,
+            "skipped_races": 0,
+            "stake_yen": 560000,
+            "payout_yen": 436010,
+            "net_yen": -123990,
+            "hit_races": 34,
+            "winning_pair_covered_races": 42,
+            "third_miss_races": 8,
+            "new_ticket_points": 790,
+            "roi_percent": 77.859
+          },
+          "E_capped_skip": {
+            "eligible_races": 56,
+            "purchased_races": 37,
+            "skipped_races": 19,
+            "stake_yen": 185000,
+            "payout_yen": 137190,
+            "net_yen": -47810,
+            "hit_races": 23,
+            "winning_pair_covered_races": 27,
+            "third_miss_races": 4,
+            "new_ticket_points": 522,
+            "roi_percent": 74.157
+          }
+        }
+      }
+    }
+  ]
+}
