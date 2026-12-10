@@ -1,10 +1,10 @@
 {
   "date": "2026-12-10",
-  "checked_at": "2026-12-10T05:55:51.732147+00:00",
-  "index_updated_at": "2026-12-10T05:55:18.780420+00:00",
+  "checked_at": "2026-12-10T07:58:39.966427+00:00",
+  "index_updated_at": "2026-12-10T07:58:01.633195+00:00",
   "listed": 93,
   "mrt_saved": 79,
-  "mrt_open": 45,
+  "mrt_open": 32,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
   "lineup_waiting": 0,
@@ -12,7 +12,7 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 2,
+  "entry_failure_count": 4,
   "entry_failure_details": [
     {
       "race_id": "202612102405",
@@ -21,16 +21,22 @@
     {
       "race_id": "202612104204",
       "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612104701",
+      "reason": "Invalid rider roster: unconfirmed field size"
+    },
+    {
+      "race_id": "202612104702",
+      "reason": "Invalid rider roster: unconfirmed field size"
     }
   ],
-  "unsupported_count": 12,
+  "unsupported_count": 10,
   "unsupported_ids": [
     "202612103606",
     "202612103607",
     "202612104501",
     "202612104502",
-    "202612104701",
-    "202612104702",
     "202612104704",
     "202612104710",
     "202612106306",
@@ -44,12 +50,12 @@
   "fusion_saved": 79,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-10T05:55:26.416397+00:00",
+  "micro_updated_at": "2026-12-10T07:58:10.844280+00:00",
   "micro_date": "2026-12-10",
-  "fusion_updated_at": "2026-12-10T05:55:27.446609+00:00",
+  "fusion_updated_at": "2026-12-10T07:58:12.222053+00:00",
   "fusion_date": "2026-12-10",
   "collection_errors": 0,
-  "entry_errors": 11,
+  "entry_errors": 13,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
