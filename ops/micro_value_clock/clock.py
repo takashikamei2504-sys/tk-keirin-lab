@@ -144,12 +144,74 @@ def verified_saved(day,fetch=request):
     data=fetch("https://raw.githubusercontent.com/"+REPO+"/"+revision+"/micro-value-races/"+day+".json")
     if data.get("schema")!="micro-value-races-v1" or data.get("date")!=day or data.get("paper_only") is not True or len(data["races"])!=entry["count"]:raise ValueError("day_manifest")
     return {r["race_id"] for r in data["races"] if re.fullmatch(day+r"\d{4}",r["race_id"])}
+
+# Separate Select clock: reuse the existing authenticated connection and race
+# catalogue; do not change Value's rules, attempts or publication.
+SELECT_REF="research/micro-select-v0-20261211"
+SELECT_SHA="63ade11fecd4f392c0b02de53ae9e13ff31cbe6d"
+SELECT_WORKER="micro-select-forward.yml"
+SELECT_FAST="micro-select-fast.yml"
+SELECT_VIEW="micro-select-view.yml"
+def select_runs(workflow,ref,token):
+    from urllib.parse import quote
+    return request(API+"actions/workflows/"+workflow+"/runs?branch="+quote(ref,safe="")+"&per_page=20",token)["workflow_runs"]
+def select_dispatch(workflow,ref,token,inputs=None):
+    if busy(workflow,ref,token):return False
+    payload={"ref":ref}
+    if inputs is not None:payload["inputs"]=inputs
+    request(API+"actions/workflows/"+workflow+"/dispatches",token,payload)
+    return True
+def select_clock(token):
+    day="";windows={};attempts={};last_refresh=None;last_fast=None;last_view=None;last_feed=None;saved=set();handled=set()
+    while True:
+        start=time.monotonic();at=now();today=at.astimezone(JST).strftime("%Y%m%d")
+        if today!=day:
+            day=today;windows={};attempts={};last_refresh=None;last_feed=None;saved=set();handled=set()
+        active=day>="20261211" and 8<=at.astimezone(JST).hour<=23
+        try:
+            if active and (last_refresh is None or at-last_refresh>=timedelta(minutes=3)):
+                last_refresh=at;refresh(day,windows)
+            if active and (last_feed is None or at-last_feed>=timedelta(minutes=2)):
+                last_feed=at
+                d=request("https://raw.githubusercontent.com/"+REPO+"/refs/heads/research/micro-select-public/micro-select-view/fast.json")
+                if d.get("schema")!="tk-micro-select-fast/v1" or d.get("paper_only") is not True or d.get("release")!=SELECT_SHA:raise ValueError("select_feed_schema")
+                saved|={r["race_id"] for r in d["races"] if r["race_id"].startswith(day)}
+        except Exception as exc:
+            print(json.dumps({"event":"select_catalog_error","type":type(exc).__name__}),flush=True)
+        try:
+            at=now();candidates=[rid for rid in due(windows,at,attempts) if rid not in saved] if active else []
+            if candidates:
+                actual=request(API+"git/ref/heads/"+SELECT_REF,token)["object"]["sha"]
+                if actual!=SELECT_SHA:raise ValueError("select_pin_changed")
+                if select_dispatch(SELECT_WORKER,SELECT_REF,token,{"mode":"capture"}):
+                    for rid in candidates:attempts[rid]=(attempts.get(rid,(0,None))[0]+1,at)
+                    print(json.dumps({"event":"select_capture_dispatched","races":len(candidates)}),flush=True)
+        except Exception as exc:
+            print(json.dumps({"event":"select_capture_error","type":type(exc).__name__,"http_status":getattr(exc,"code",None)}),flush=True)
+        try:
+            # Independent token dispatch after completed worker; also recover missed events.
+            if active:
+                completed={r["id"] for r in select_runs(SELECT_WORKER,SELECT_REF,token) if r.get("conclusion")=="success" and r.get("head_sha")==SELECT_SHA and r.get("event")=="workflow_dispatch" and now()-stamp(r["updated_at"])<timedelta(hours=36)}
+                if completed-handled or last_fast is None or at-last_fast>=timedelta(minutes=5):
+                    if select_dispatch(SELECT_FAST,"main",token):
+                        handled|=completed;last_fast=at
+                        print(json.dumps({"event":"select_fast_dispatched","completed_runs":len(completed)}),flush=True)
+            if last_view is None or at-last_view>=timedelta(minutes=30):
+                if select_dispatch(SELECT_VIEW,"main",token):
+                    last_view=at;print(json.dumps({"event":"select_view_dispatched"}),flush=True)
+        except Exception as exc:
+            print(json.dumps({"event":"select_publication_error","type":type(exc).__name__,"http_status":getattr(exc,"code",None)}),flush=True)
+        time.sleep(max(1,60-(time.monotonic()-start)))
+
+
 def loop():
     token=os.environ.get("MICRO_VALUE_GITHUB_TOKEN","").strip()
     enabled=os.environ.get("MICRO_VALUE_CLOCK_ENABLED","").strip()=="1" and bool(token)
     update(enabled=enabled,auth_state="unchecked" if enabled else "disabled_or_missing",last_tick=now().isoformat())
     server=ThreadingHTTPServer(("0.0.0.0",int(os.environ.get("PORT","8080"))),Health)
     threading.Thread(target=server.serve_forever,daemon=True).start()
+    if enabled:
+        threading.Thread(target=select_clock,args=(token,),daemon=True,name="select-clock").start()
     windows={};attempts={};day="";last_refresh=None;last_eval=None;last_auth=None;last_saved=None;saved=set()
     while True:
         started=time.monotonic()
