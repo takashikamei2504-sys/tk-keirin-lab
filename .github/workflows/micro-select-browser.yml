@@ -1,0 +1,28 @@
+name: Micro Select mobile verification
+on:
+  push:
+    branches: [main]
+    paths: ['micro-select.html','tests/micro-select-browser.cjs','.github/workflows/micro-select-browser.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            micro-select.html
+            tests/micro-select-browser.cjs
+            package.json
+            package-lock.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tests/micro-select-browser.cjs
