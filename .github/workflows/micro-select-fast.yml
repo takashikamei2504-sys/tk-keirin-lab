@@ -1,0 +1,41 @@
+name: Micro Select fast research publication
+on:
+  workflow_run:
+    workflows: ["Micro Select forward paper research"]
+    types: [completed]
+    branches: ['research/micro-select-v0-20261211']
+  schedule:
+    - cron: '1-56/5 23,0-14 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/micro-select-fast.yml'
+      - 'research/micro_select_fast.py'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: micro-select-fast-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/micro_select_fast.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 63ade11fecd4f392c0b02de53ae9e13ff31cbe6d
+          persist-credentials: false
+          sparse-checkout: research/micro_select
+          path: pinned
+      - name: Authenticate and publish research-only fast feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python research/micro_select_fast.py
