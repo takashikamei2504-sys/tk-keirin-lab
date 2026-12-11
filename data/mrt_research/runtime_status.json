@@ -1,10 +1,10 @@
 {
   "date": "2026-12-11",
-  "checked_at": "2026-12-10T21:36:08.737177+00:00",
-  "index_updated_at": "2026-12-10T21:35:50.774332+00:00",
+  "checked_at": "2026-12-11T01:53:05.850366+00:00",
+  "index_updated_at": "2026-12-11T01:52:39.249981+00:00",
   "listed": 74,
-  "mrt_saved": 46,
-  "mrt_open": 46,
+  "mrt_saved": 48,
+  "mrt_open": 43,
   "entry_open_pending": 15,
   "entry_open_pending_ids": [
     "202612112601",
@@ -44,17 +44,8 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 2,
-  "entry_failure_details": [
-    {
-      "race_id": "202612112201",
-      "reason": "Entry identity mismatch"
-    },
-    {
-      "race_id": "202612112204",
-      "reason": "Entry identity mismatch"
-    }
-  ],
+  "entry_failure_count": 0,
+  "entry_failure_details": [],
   "unsupported_count": 11,
   "unsupported_ids": [
     "202612112205",
@@ -69,27 +60,18 @@
     "202612117406",
     "202612118501"
   ],
-  "entry_integrity_issues": 2,
-  "entry_integrity_details": [
-    {
-      "race_id": "202612112201",
-      "reason": "entry_identity_unverified"
-    },
-    {
-      "race_id": "202612112204",
-      "reason": "entry_identity_unverified"
-    }
-  ],
-  "micro_saved": 46,
-  "fusion_saved": 46,
+  "entry_integrity_issues": 0,
+  "entry_integrity_details": [],
+  "micro_saved": 48,
+  "fusion_saved": 48,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-10T21:35:57.080110+00:00",
+  "micro_updated_at": "2026-12-11T01:52:47.303601+00:00",
   "micro_date": "2026-12-11",
-  "fusion_updated_at": "2026-12-10T21:35:57.952103+00:00",
+  "fusion_updated_at": "2026-12-11T01:52:48.492568+00:00",
   "fusion_date": "2026-12-11",
   "collection_errors": 0,
-  "entry_errors": 25,
+  "entry_errors": 23,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
@@ -103,5 +85,5 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "status": "degraded"
+  "status": "waiting_lineup"
 }
