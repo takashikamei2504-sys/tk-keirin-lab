@@ -6,7 +6,8 @@
 using namespace std;
 using Totals = array<long long,3>; // calendar year payout per 100 yen
 int main(int argc, char** argv) {
-    const int ticket_count = argc == 2 ? stoi(argv[1]) : 12;
+    const int ticket_count = argc >= 2 ? stoi(argv[1]) : 12;
+    const bool list_masks = argc == 3 && string(argv[2]) == "--list";
     Totals paid[9][9][9]{};
     int year, first, second, third, yen;
     while (cin >> year >> first >> second >> third >> yen)
@@ -35,6 +36,10 @@ int main(int argc, char** argv) {
             }
             if(a!=ua || b!=ub || c!=uc) continue;
             ++distinct;
+            if(list_masks) {
+                cout << a << ' ' << b << ' ' << c << '\n';
+                continue;
+            }
             long long cumulative=0;
             for(int t=0;t<3;++t) {
                 cumulative+=sums[t];
@@ -45,6 +50,7 @@ int main(int argc, char** argv) {
             }
         }
     }
+    if(list_masks) return 0;
     cout<<distinct<<'\n';
     for(int t=0;t<3;++t) cout<<winner[t][0]<<' '<<winner[t][1]<<' '<<winner[t][2]<<' '<<best[t]<<' '<<ties[t]<<'\n';
 }
