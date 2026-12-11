@@ -2,10 +2,11 @@
 #include <array>
 #include <iostream>
 #include <vector>
-#include <algorithm>
+#include <string>
 using namespace std;
 using Totals = array<long long,3>; // calendar year payout per 100 yen
-int main() {
+int main(int argc, char** argv) {
+    const int ticket_count = argc == 2 ? stoi(argv[1]) : 12;
     Totals paid[9][9][9]{};
     int year, first, second, third, yen;
     while (cin >> year >> first >> second >> third >> yen)
@@ -25,7 +26,7 @@ int main() {
         if(!pairs) continue;
         for(int c=1;c<512;++c) {
             int n=pairs*count[c]-count[a&c]*count[b]-count[b&c]*count[a]+2*count[a&b&c];
-            if(n!=12) continue;
+            if(n!=ticket_count) continue;
             int ua=0,ub=0,uc=0;
             Totals sums{};
             for(int i:cars[a]) for(int j:cars[b]) if(i!=j) for(int k:cars[c]) if(i!=k && j!=k) {
