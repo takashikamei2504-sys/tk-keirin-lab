@@ -56,7 +56,13 @@ def main():
     trigger=event.get("workflow_run")
     if trigger and trigger.get("head_sha")==RELEASE and trigger.get("head_branch")==PRODUCER and trigger.get("conclusion")=="success":
         runs[str(trigger["id"])+":"+str(trigger.get("run_attempt",1))]=trigger
+    # Explicit recovery of the first independently saved run, even if listing is delayed.
+    recovery="48678794574:1"
+    if recovery not in processed and recovery not in runs and now<datetime(2026,12,13,tzinfo=timezone.utc):
+        rr=api("actions/runs/48678794574")
+        if rr.get("head_sha")==RELEASE and rr.get("head_branch")==PRODUCER and rr.get("conclusion")=="success":runs[recovery]=rr
     pending=[(k,r) for k,r in runs.items() if k not in processed]
+    print(json.dumps({"eligible_runs":len(runs),"pending_runs":len(pending)},ensure_ascii=False))
     pending.sort(key=lambda z:(z[1]["created_at"],z[1]["id"]),reverse=True)
     # Triggering run first; bounded fallback catches missed events.
     if trigger:pending.sort(key=lambda z:z[1]["id"]!=trigger["id"])
