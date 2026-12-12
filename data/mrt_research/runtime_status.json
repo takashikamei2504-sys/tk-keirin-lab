@@ -1,7 +1,7 @@
 {
   "date": "2026-12-13",
-  "checked_at": "2026-12-12T18:08:39.990214+00:00",
-  "index_updated_at": "2026-12-12T18:08:22.205491+00:00",
+  "checked_at": "2026-12-12T19:58:56.981752+00:00",
+  "index_updated_at": "2026-12-12T19:58:40.760925+00:00",
   "listed": 72,
   "mrt_saved": 52,
   "mrt_open": 52,
@@ -46,36 +46,27 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 1,
-  "entry_failure_details": [
-    {
-      "race_id": "202612133805",
-      "reason": "Entry identity mismatch"
-    }
-  ],
-  "unsupported_count": 3,
+  "entry_failure_count": 0,
+  "entry_failure_details": [],
+  "unsupported_count": 4,
   "unsupported_ids": [
     "202612132204",
     "202612132210",
+    "202612133805",
     "202612133806"
   ],
-  "entry_integrity_issues": 1,
-  "entry_integrity_details": [
-    {
-      "race_id": "202612133805",
-      "reason": "entry_identity_unverified"
-    }
-  ],
+  "entry_integrity_issues": 0,
+  "entry_integrity_details": [],
   "micro_saved": 52,
   "fusion_saved": 52,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-12T18:08:28.409386+00:00",
+  "micro_updated_at": "2026-12-12T19:58:46.472037+00:00",
   "micro_date": "2026-12-13",
-  "fusion_updated_at": "2026-12-12T18:08:29.347049+00:00",
+  "fusion_updated_at": "2026-12-12T19:58:47.263023+00:00",
   "fusion_date": "2026-12-13",
   "collection_errors": 0,
-  "entry_errors": 19,
+  "entry_errors": 18,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
@@ -89,5 +80,5 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "status": "degraded"
+  "status": "waiting_lineup"
 }
