@@ -1,0 +1,53 @@
+name: LAB BOX6 paired paper ledger
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/box6-forward.yml']
+permissions:
+  contents: write
+concurrency:
+  group: lab-box6-forward-ledger
+  cancel-in-progress: false
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out fixed paper-only implementation
+        uses: actions/checkout@v4
+        with:
+          ref: 053400a711a3399b4af9429cb394fc9584d12a45
+          path: worker
+          sparse-checkout: research/box6/forward
+          persist-credentials: false
+      - name: Check out research ledger
+        uses: actions/checkout@v4
+        with:
+          ref: research/lab-box6-v1
+          path: ledger
+          sparse-checkout: research/box6/shadow
+      - name: Verify capture and settlement
+        working-directory: worker/research/box6/forward
+        run: python3 -m unittest -v test_shadow
+      - name: Capture and evaluate
+        id: collect
+        continue-on-error: true
+        run: python3 worker/research/box6/forward/shadow.py ledger/research/box6/shadow
+      - name: Persist complete observations on research branch
+        working-directory: ledger
+        run: |
+          set -eu
+          git add -- research/box6/shadow
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Record LAB BOX6 paired shadow observations'
+            git push origin HEAD:refs/heads/research/lab-box6-v1
+          fi
+      - name: Report feed errors
+        if: steps.collect.outcome == 'failure'
+        run: exit 1
