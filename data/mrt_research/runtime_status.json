@@ -1,10 +1,10 @@
 {
   "date": "2026-12-12",
-  "checked_at": "2026-12-12T04:28:03.602964+00:00",
-  "index_updated_at": "2026-12-12T04:27:36.275708+00:00",
+  "checked_at": "2026-12-12T09:53:02.821929+00:00",
+  "index_updated_at": "2026-12-12T09:52:08.588934+00:00",
   "listed": 83,
   "mrt_saved": 75,
-  "mrt_open": 55,
+  "mrt_open": 25,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
   "lineup_waiting": 0,
@@ -12,8 +12,16 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 2,
+  "entry_failure_count": 4,
   "entry_failure_details": [
+    {
+      "race_id": "202612124206",
+      "reason": "Invalid rider roster: unconfirmed field size"
+    },
+    {
+      "race_id": "202612124207",
+      "reason": "Invalid rider roster: unconfirmed field size"
+    },
     {
       "race_id": "202612128502",
       "reason": "Invalid rider roster: unconfirmed field size"
@@ -23,14 +31,12 @@
       "reason": "Invalid rider roster: unconfirmed field size"
     }
   ],
-  "unsupported_count": 6,
+  "unsupported_count": 4,
   "unsupported_ids": [
     "202612122205",
     "202612122206",
     "202612123606",
-    "202612123607",
-    "202612124206",
-    "202612124207"
+    "202612123607"
   ],
   "entry_integrity_issues": 0,
   "entry_integrity_details": [],
@@ -38,12 +44,12 @@
   "fusion_saved": 74,
   "micro_open_missing": 0,
   "fusion_open_missing": 1,
-  "micro_updated_at": "2026-12-12T04:27:42.661438+00:00",
+  "micro_updated_at": "2026-12-12T09:52:17.822840+00:00",
   "micro_date": "2026-12-12",
-  "fusion_updated_at": "2026-12-12T04:27:43.561959+00:00",
+  "fusion_updated_at": "2026-12-12T09:52:19.166264+00:00",
   "fusion_date": "2026-12-12",
   "collection_errors": 0,
-  "entry_errors": 6,
+  "entry_errors": 8,
   "micro_rejected": 0,
   "fusion_rejected": 1,
   "schema": "tk-mrt-runtime/v1",
