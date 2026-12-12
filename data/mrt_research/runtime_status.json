@@ -1,55 +1,64 @@
 {
   "date": "2026-12-12",
-  "checked_at": "2026-12-11T19:24:47.794364+00:00",
-  "index_updated_at": "2026-12-11T19:24:26.949693+00:00",
+  "checked_at": "2026-12-12T02:20:44.111523+00:00",
+  "index_updated_at": "2026-12-12T02:20:13.108845+00:00",
   "listed": 83,
   "mrt_saved": 75,
-  "mrt_open": 75,
-  "entry_open_pending": 0,
-  "entry_open_pending_ids": [],
+  "mrt_open": 67,
+  "entry_open_pending": 4,
+  "entry_open_pending_ids": [
+    "202612124206",
+    "202612124207",
+    "202612128502",
+    "202612128503"
+  ],
   "lineup_waiting": 0,
   "lineup_waiting_ids": [],
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 1,
+  "entry_failure_count": 4,
   "entry_failure_details": [
     {
+      "race_id": "202612124206",
+      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612124207",
+      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
+    },
+    {
       "race_id": "202612128502",
-      "reason": "Entry identity mismatch"
+      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612128503",
+      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
     }
   ],
-  "unsupported_count": 7,
+  "unsupported_count": 4,
   "unsupported_ids": [
     "202612122205",
     "202612122206",
     "202612123606",
-    "202612123607",
-    "202612124206",
-    "202612124207",
-    "202612128503"
+    "202612123607"
   ],
-  "entry_integrity_issues": 1,
-  "entry_integrity_details": [
-    {
-      "race_id": "202612128502",
-      "reason": "entry_identity_unverified"
-    }
-  ],
+  "entry_integrity_issues": 0,
+  "entry_integrity_details": [],
   "micro_saved": 75,
   "fusion_saved": 74,
   "micro_open_missing": 0,
   "fusion_open_missing": 1,
-  "micro_updated_at": "2026-12-11T19:24:34.634382+00:00",
+  "micro_updated_at": "2026-12-12T02:20:22.564210+00:00",
   "micro_date": "2026-12-12",
-  "fusion_updated_at": "2026-12-11T19:24:35.695877+00:00",
+  "fusion_updated_at": "2026-12-12T02:20:23.910334+00:00",
   "fusion_date": "2026-12-12",
   "collection_errors": 0,
-  "entry_errors": 5,
+  "entry_errors": 8,
   "micro_rejected": 0,
   "fusion_rejected": 1,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
