@@ -1,0 +1,59 @@
+name: Verify live MICRO synchronized results
+on:
+  pull_request:
+    paths: ['.github/workflows/micro-live-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify deployed API and daily settlement against frozen plans
+        run: |
+          python - <<'PY'
+          import json, datetime as dt, urllib.request
+          from pathlib import Path
+          from mrt.micro_score import _verified_forward_row, _summary, ALL_METHODS
+          base='https://micro-odds-production.up.railway.app'
+          def get(path):
+              req=urllib.request.Request(base+path,headers={'Cache-Control':'no-cache','User-Agent':'TK-KEIRIN-LAB smoke check'})
+              with urllib.request.urlopen(req,timeout=20) as f:
+                  assert f.status==200 and f.headers.get('Cache-Control')=='no-store'
+                  return json.load(f)
+          status=get('/api/evaluation/status')
+          print('evaluation status:',status)
+          assert status['state']=='ok'
+          for day in ['2026-12-01','2026-12-02']:
+              x=get('/api/evaluation/micro_forward/day/'+day+'.json')
+              assert x['schema']=='tk-mrt-micro-synchronized-view/v1'
+              rep=x['report']; result=x['results']; assert result['date']==day
+              assert rep['automatic_promotion'] is False
+              assert (dt.datetime.now(dt.timezone.utc)-dt.datetime.fromisoformat(rep['created_at'])).total_seconds()<3600
+              rows={}
+              excluded={r['race_id'] for r in rep['excluded']}
+              for r in result['results']:
+                  rid=r['race_id']; assert rid.startswith(day.replace('-',''))
+                  if r['status']!='final' or rid in excluded: continue
+                  p=Path('data/mrt_research/micro_forward/snapshots')/(rid+'.json')
+                  if not p.exists():
+                      url='https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/main/'+str(p)
+                      with urllib.request.urlopen(url,timeout=15) as f: content=f.read()
+                      p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(content)
+                  row=_verified_forward_row(p,r)
+                  rows.setdefault(row['protocol_id'],[]).append(row)
+              total=0
+              for protocol, summary in rep['protocols'].items():
+                  expected=summary['breakdown']['date'].get(day.replace('-',''))
+                  rs=rows.pop(protocol,[])
+                  if expected is None:
+                      assert not rs
+                      continue
+                  assert _summary(rs)==expected, (day,protocol,'settlement mismatch')
+                  total+=len(rs)
+              assert not rows
+              assert total>0, (day,'no evaluated races')
+              print(day,'verified races=',total,'report timestamp=',rep['created_at'],'unresolved=',sum(r['race_id'].startswith(day.replace('-','')) for r in rep['excluded']))
+          print('LIVE SYNC VERIFIED')
+          PY
