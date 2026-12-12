@@ -4,6 +4,7 @@ on:
     branches: ['research/micro-value-calibration']
     paths:
       - '.github/workflows/micro-value-verified-evaluation.yml'
+      - 'research/micro_value/**'
   workflow_dispatch:
 permissions:
   contents: read

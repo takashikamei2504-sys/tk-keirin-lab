@@ -14,6 +14,8 @@ from pathlib import Path
 from datetime import datetime, timezone, timedelta
 import verified_evaluation as evaluator
 from audit import timestamp
+from shadow import HOLDOUT
+from run_listing import complete_run_pages
 
 ROOT=Path(os.environ["MICRO_VALUE_EVIDENCE_CACHE"])
 ROOT.mkdir(parents=True,exist_ok=True)
@@ -86,7 +88,10 @@ def cached_api(path,paginate=False,binary=False):
             except (ValueError,TypeError):pass
             if data is not None:COUNTS["cache"]+=1
     if data is None:
-        data=raw_api(path,paginate,binary)
+        if path.startswith("actions/runs?") and paginate and not binary:
+            data=complete_run_pages(path,raw_api,HOLDOUT,now())
+        else:
+            data=raw_api(path,paginate,binary)
         if file is not None:
             if binary:
                 if hashlib.sha256(data).hexdigest()==digest[7:]:save(file,data)
