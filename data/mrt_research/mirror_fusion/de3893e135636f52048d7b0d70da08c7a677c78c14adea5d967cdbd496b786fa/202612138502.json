@@ -1,0 +1,326 @@
+{
+  "schema": "tk-mrt-mirror-fusion/v1",
+  "race_id": "202612138502",
+  "date": "20261213",
+  "field_size": 9,
+  "model_training_through": "20260630",
+  "model_source_sha256": "a82d84fbc0d5fd70d258d34312b1ec9275bd60a4bb6f5ef70a40c3ce8b293b08",
+  "raw_predicted_tier_counts": {
+    "micro": 6.694998528458036,
+    "counter": 9.247963443666698,
+    "main": 1.9808161046352977
+  },
+  "tier_counts": {
+    "micro": 7,
+    "counter": 10,
+    "main": 2
+  },
+  "points": 19,
+  "budget_yen": 10000,
+  "first_allocations": [
+    {
+      "car": 1,
+      "yen": 8500
+    },
+    {
+      "car": 9,
+      "yen": 800
+    },
+    {
+      "car": 3,
+      "yen": 700
+    }
+  ],
+  "pair_allocations": [
+    {
+      "cars": [
+        1,
+        5
+      ],
+      "yen": 3900
+    },
+    {
+      "cars": [
+        1,
+        9
+      ],
+      "yen": 2500
+    },
+    {
+      "cars": [
+        1,
+        3
+      ],
+      "yen": 2100
+    },
+    {
+      "cars": [
+        9,
+        1
+      ],
+      "yen": 800
+    },
+    {
+      "cars": [
+        3,
+        1
+      ],
+      "yen": 700
+    }
+  ],
+  "tickets": [
+    {
+      "cars": [
+        1,
+        5,
+        6
+      ],
+      "yen": 1600,
+      "tier": "main",
+      "hierarchy_score": 0.011245358056221238,
+      "tier_score": 0.03348619256878128,
+      "joint_selection_score": 0.0661959221822053
+    },
+    {
+      "cars": [
+        1,
+        9,
+        5
+      ],
+      "yen": 1000,
+      "tier": "main",
+      "hierarchy_score": 0.012247504653213177,
+      "tier_score": 0.032397290239430346,
+      "joint_selection_score": 0.06975068516088412
+    },
+    {
+      "cars": [
+        1,
+        5,
+        9
+      ],
+      "yen": 900,
+      "tier": "counter",
+      "hierarchy_score": 0.01000809700215532,
+      "tier_score": 0.008251001982026758,
+      "joint_selection_score": 0.02172270248145963
+    },
+    {
+      "cars": [
+        1,
+        5,
+        3
+      ],
+      "yen": 800,
+      "tier": "counter",
+      "hierarchy_score": 0.010601048019437773,
+      "tier_score": 0.007370665245881525,
+      "joint_selection_score": 0.02055470014259904
+    },
+    {
+      "cars": [
+        1,
+        5,
+        7
+      ],
+      "yen": 600,
+      "tier": "counter",
+      "hierarchy_score": 0.00864236976476966,
+      "tier_score": 0.007065015264422096,
+      "joint_selection_score": 0.01606207334766502
+    },
+    {
+      "cars": [
+        1,
+        3,
+        5
+      ],
+      "yen": 500,
+      "tier": "counter",
+      "hierarchy_score": 0.01744029725125277,
+      "tier_score": 0.008740019507505109,
+      "joint_selection_score": 0.040097928886040295
+    },
+    {
+      "cars": [
+        1,
+        9,
+        2
+      ],
+      "yen": 500,
+      "tier": "counter",
+      "hierarchy_score": 0.008382680047723218,
+      "tier_score": 0.008196227788441627,
+      "joint_selection_score": 0.018073928776332352
+    },
+    {
+      "cars": [
+        1,
+        9,
+        7
+      ],
+      "yen": 400,
+      "tier": "counter",
+      "hierarchy_score": 0.009433583050757905,
+      "tier_score": 0.009646098167099484,
+      "joint_selection_score": 0.023937787709396374
+    },
+    {
+      "cars": [
+        3,
+        1,
+        5
+      ],
+      "yen": 400,
+      "tier": "counter",
+      "hierarchy_score": 0.009805724277280027,
+      "tier_score": 0.008947362566957483,
+      "joint_selection_score": 0.023079711203786712
+    },
+    {
+      "cars": [
+        9,
+        1,
+        5
+      ],
+      "yen": 400,
+      "tier": "counter",
+      "hierarchy_score": 0.009933853012203063,
+      "tier_score": 0.006705428257162905,
+      "joint_selection_score": 0.01752265484356967
+    },
+    {
+      "cars": [
+        9,
+        1,
+        7
+      ],
+      "yen": 400,
+      "tier": "counter",
+      "hierarchy_score": 0.00973702842363035,
+      "tier_score": 0.006790537837698193,
+      "joint_selection_score": 0.017393471416675237
+    },
+    {
+      "cars": [
+        1,
+        3,
+        9
+      ],
+      "yen": 400,
+      "tier": "counter",
+      "hierarchy_score": 0.008518960096411465,
+      "tier_score": 0.007687636740791054,
+      "joint_selection_score": 0.017228009169269556
+    },
+    {
+      "cars": [
+        1,
+        3,
+        6
+      ],
+      "yen": 300,
+      "tier": "micro",
+      "hierarchy_score": 0.011715259253448749,
+      "tier_score": 0.004832621212420169,
+      "joint_selection_score": 0.019904866188211776
+    },
+    {
+      "cars": [
+        1,
+        3,
+        7
+      ],
+      "yen": 300,
+      "tier": "micro",
+      "hierarchy_score": 0.008192457302827397,
+      "tier_score": 0.005728334424936268,
+      "joint_selection_score": 0.016499362101475176
+    },
+    {
+      "cars": [
+        1,
+        9,
+        3
+      ],
+      "yen": 300,
+      "tier": "micro",
+      "hierarchy_score": 0.0074411552158740015,
+      "tier_score": 0.005646621899229856,
+      "joint_selection_score": 0.014772488972633866
+    },
+    {
+      "cars": [
+        1,
+        3,
+        8
+      ],
+      "yen": 300,
+      "tier": "micro",
+      "hierarchy_score": 0.007504331812502606,
+      "tier_score": 0.005561042567087006,
+      "joint_selection_score": 0.014672119337475076
+    },
+    {
+      "cars": [
+        1,
+        9,
+        6
+      ],
+      "yen": 300,
+      "tier": "micro",
+      "hierarchy_score": 0.008076993445126527,
+      "tier_score": 0.00488238196303145,
+      "joint_selection_score": 0.01386455981279847
+    },
+    {
+      "cars": [
+        1,
+        3,
+        2
+      ],
+      "yen": 300,
+      "tier": "micro",
+      "hierarchy_score": 0.007106633748473398,
+      "tier_score": 0.00553241043603535,
+      "joint_selection_score": 0.013823019750933353
+    },
+    {
+      "cars": [
+        3,
+        1,
+        9
+      ],
+      "yen": 300,
+      "tier": "micro",
+      "hierarchy_score": 0.007037507081233536,
+      "tier_score": 0.005272451129542472,
+      "joint_selection_score": 0.013045358260966434
+    }
+  ],
+  "paper_only": true,
+  "calibrated_probability": false,
+  "automatic_promotion": false,
+  "pre_race": true,
+  "frozen": true,
+  "generated_at": "2026-12-12T17:17:07.639064+00:00",
+  "source_generated_at": "2026-12-12T17:16:29.419389+00:00",
+  "source_sha256": "a53505da444b520c6922e20402a2e653367a8c4bef26fa0e63e11d542f973ef4",
+  "source_model_sha256": "2704d1ce9964a3365507595b70174dfc81959e8fc3009dbac4bdb98553454b2b",
+  "source_engine_sha256": "982945e8ad00a9670132db1851cf991b2d04e898aa9638566e81d683b5f92090",
+  "sales_close_at": "2026-12-13T11:36:00+09:00",
+  "start_at": "2026-12-13T11:41:00+09:00",
+  "identity_sha256": "9f4e5777077679a3fc0fe2c6982f7d943cc69125d369361e05efb0bc5a1bd2a9",
+  "roster": {
+    "1": "15653",
+    "2": "14710",
+    "3": "15463",
+    "4": "15539",
+    "5": "15745",
+    "6": "12478",
+    "7": "13879",
+    "8": "12592",
+    "9": "14465"
+  },
+  "model_sha256": "de3893e135636f52048d7b0d70da08c7a677c78c14adea5d967cdbd496b786fa"
+}
