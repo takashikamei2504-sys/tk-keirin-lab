@@ -101,10 +101,39 @@ class Runtime:
                 if time.monotonic()>=end:break
 
 
+def storage_status(root):
+    stat=os.statvfs(root)
+    return {'free_bytes':stat.f_bavail*stat.f_frsize,
+            'total_bytes':stat.f_blocks*stat.f_frsize,
+            'free_inodes':stat.f_favail,'total_inodes':stat.f_files}
+
+
+def supervise(name,owner,loop):
+    # A status-file write can fail outside the cycle's exception handler.
+    # Keep the worker recoverable without discarding any immutable evidence.
+    while not owner.stop.is_set():
+        try:
+            loop()
+            if owner.stop.is_set():return
+            raise RuntimeError('worker_exited')
+        except Exception as ex:
+            import traceback
+            traceback.print_exc()
+            status={'event':'worker_failure','worker':name,
+                    'error':type(ex).__name__,'errno':getattr(ex,'errno',None)}
+            try:status.update(storage_status(owner.root))
+            except OSError:pass
+            print(json.dumps(status),flush=True)
+            if owner.stop.wait(60):return
+
+
 def handler(runtime):
     class API(BaseHTTPRequestHandler):
         def do_GET(self):
             path=self.path.split('?',1)[0]
+            if path=='/api/storage-status':
+                try:return self.send(200,storage_status(runtime.root))
+                except OSError:return self.send(503,{'error':'storage_unavailable'})
             if path=='/health':
                 alive=time.monotonic()-runtime.heartbeat<480
                 return self.send(200 if alive else 503,{'ok':alive})
@@ -157,6 +186,8 @@ def handler(runtime):
 
 if __name__=='__main__':
     app=Runtime(os.environ.get('MICRO_DATA_ROOT','/data/micro'))
-    worker=threading.Thread(target=app.loop,daemon=True);worker.start()
-    scorer=threading.Thread(target=app.evaluation.loop,daemon=True);scorer.start()
+    try:print(json.dumps({'event':'storage_startup',**storage_status(app.root)}),flush=True)
+    except OSError as ex:print(json.dumps({'event':'storage_startup_error','errno':ex.errno}),flush=True)
+    worker=threading.Thread(target=supervise,args=('collector',app,app.loop),daemon=True);worker.start()
+    scorer=threading.Thread(target=supervise,args=('evaluation',app.evaluation,app.evaluation.loop),daemon=True);scorer.start()
     ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8080'))),handler(app)).serve_forever()
