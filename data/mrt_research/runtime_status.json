@@ -1,10 +1,10 @@
 {
   "date": "2026-12-14",
-  "checked_at": "2026-12-14T07:04:21.524283+00:00",
-  "index_updated_at": "2026-12-14T07:03:54.192657+00:00",
+  "checked_at": "2026-12-14T10:37:56.977973+00:00",
+  "index_updated_at": "2026-12-14T10:37:24.281949+00:00",
   "listed": 72,
-  "mrt_saved": 67,
-  "mrt_open": 36,
+  "mrt_saved": 66,
+  "mrt_open": 22,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
   "lineup_waiting": 0,
@@ -12,7 +12,7 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 3,
+  "entry_failure_count": 4,
   "entry_failure_details": [
     {
       "race_id": "202612142801",
@@ -23,8 +23,12 @@
       "reason": "Invalid rider roster: unconfirmed field size"
     },
     {
+      "race_id": "202612143104",
+      "reason": "Invalid rider roster: unconfirmed field size"
+    },
+    {
       "race_id": "202612146212",
-      "reason": "Entry identity mismatch"
+      "reason": "closed_without_prediction"
     }
   ],
   "unsupported_count": 2,
@@ -32,27 +36,22 @@
     "202612143105",
     "202612143106"
   ],
-  "entry_integrity_issues": 1,
-  "entry_integrity_details": [
-    {
-      "race_id": "202612146212",
-      "reason": "entry_identity_unverified"
-    }
-  ],
-  "micro_saved": 67,
-  "fusion_saved": 66,
+  "entry_integrity_issues": 0,
+  "entry_integrity_details": [],
+  "micro_saved": 66,
+  "fusion_saved": 65,
   "micro_open_missing": 0,
   "fusion_open_missing": 1,
-  "micro_updated_at": "2026-12-14T07:04:03.842897+00:00",
+  "micro_updated_at": "2026-12-14T10:37:30.715131+00:00",
   "micro_date": "2026-12-14",
-  "fusion_updated_at": "2026-12-14T07:04:05.268139+00:00",
+  "fusion_updated_at": "2026-12-14T10:37:31.594986+00:00",
   "fusion_date": "2026-12-14",
   "collection_errors": 0,
   "entry_errors": 5,
   "micro_rejected": 0,
   "fusion_rejected": 1,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
