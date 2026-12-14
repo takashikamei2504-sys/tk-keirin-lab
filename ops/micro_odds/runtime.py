@@ -33,6 +33,7 @@ class Runtime:
         self.evaluation=Evaluation(self.root/'evaluation',fetch)
         self.status_path=self.root/'runtime-status.json'
         self.root.mkdir(parents=True,exist_ok=True)
+        self.archive_lock=threading.Lock();self.compaction_day=None
 
     def sync(self,at):
         day=at.astimezone(odds.JST).date().isoformat()
@@ -71,6 +72,9 @@ class Runtime:
         if not self.lock.acquire(blocking=False):return None
         started=odds.now();anchor=cycle_started_at or started
         try:
+            today=started.astimezone(odds.JST).date().isoformat()
+            if self.compaction_day!=today:
+                compact_history(self,started);self.compaction_day=today
             self.sync(started)
             status=self.collect(root=self.root,max_races=80,budget_seconds=360,cycle_started_at=anchor)
         except HTTPError as ex:
@@ -99,6 +103,132 @@ class Runtime:
             while not self.stop.wait(min(15,max(0,end-time.monotonic()))):
                 self.heartbeat=time.monotonic()
                 if time.monotonic()>=end:break
+
+
+ARCHIVE_KINDS=('snapshots','plans','plans_A','plans_G')
+
+
+def day_files(root,day):
+    base=root/'data/mrt_odds'
+    files=[]
+    for kind in ARCHIVE_KINDS:
+        folder=base/kind/day
+        files.extend(p for p in folder.glob('*/*.json') if p.is_file() and not p.is_symlink())
+    files.extend(p for p in (base/'latest').glob(day.replace('-','')+'*.json') if p.is_file() and not p.is_symlink())
+    return sorted(files)
+
+
+def archived_path(root,day):
+    return root/('odds-archive-'+day+'.tar.gz')
+
+
+def reserve_inode(root,cutoff):
+    if storage_status(root)['free_inodes']>0:return
+    # Remove only empty directories or byte-identical, redundant local copies
+    # of old immutable snapshots already held by the evaluation cache.
+    base=root/'data/mrt_odds'
+    for kind in ARCHIVE_KINDS:
+        for folder in (base/kind).glob('????-??-??/*'):
+            if folder.parent.name>=cutoff or not folder.is_dir() or folder.is_symlink():continue
+            try:
+                folder.rmdir()
+                if storage_status(root)['free_inodes']>0:return
+            except OSError:pass
+    copies=root/'data/mrt_research/micro_forward/snapshots'
+    verified=root/'evaluation/data/mrt_research/micro_forward/snapshots'
+    for p in sorted(copies.glob('*.json')):
+        if not re.fullmatch(r'\d{12}\.json',p.name) or p.name[:8]>=cutoff.replace('-',''):continue
+        q=verified/p.name
+        if p.is_symlink() or q.is_symlink() or not q.is_file():continue
+        if p.read_bytes()==q.read_bytes():
+            p.unlink()
+            print(json.dumps({'event':'redundant_cache_released','race_id':p.stem}),flush=True)
+            if storage_status(root)['free_inodes']>0:return
+    raise OSError(28,'no safe bootstrap inode available')
+
+
+def sync_directory(path):
+    fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY)
+    try:os.fsync(fd)
+    finally:os.close(fd)
+
+
+def verify_archive(archive,root,files):
+    # Validate every live source byte before unlinking any source.
+    wanted={str(p.relative_to(root)):p for p in files}
+    seen=set()
+    with tarfile.open(archive,'r|gz') as tf:
+        for member in tf:
+            if not member.isfile() or member.name in seen:
+                raise ValueError('invalid_archive_member')
+            seen.add(member.name)
+            p=wanted.get(member.name)
+            if p is not None:
+                if tf.extractfile(member).read()!=p.read_bytes():
+                    raise ValueError('archive_content_mismatch')
+    if not set(wanted)<=seen:raise ValueError('archive_missing_source')
+
+
+def compact_day(root,day,cutoff):
+    files=day_files(root,day)
+    if not files:return 0
+    dest=archived_path(root,day)
+    if not dest.exists():
+        reserve_inode(root,cutoff)
+        # The temporary output lives on the same volume; the rename is atomic.
+        # A crash before the rename leaves every original intact.
+        temp=root/('odds-archive-'+day+'.tmp')
+        with temp.open('wb') as raw:
+            with tarfile.open(fileobj=raw,mode='w:gz',compresslevel=3) as tf:
+                for p in files:
+                    tf.add(p,arcname=str(p.relative_to(root)),recursive=False)
+            raw.flush();os.fsync(raw.fileno())
+        verify_archive(temp,root,files)
+        temp.replace(dest)
+        sync_directory(root)
+    # Restart-safe: a previously published archive must match all remaining
+    # loose files before cleanup can continue.
+    verify_archive(dest,root,files)
+    for p in files:p.unlink()
+    for folder in sorted({p.parent for p in files},key=lambda p:len(p.parts),reverse=True):
+        if folder.name=='latest':continue
+        try:folder.rmdir()
+        except OSError:pass
+    for kind in ARCHIVE_KINDS:
+        try:(root/'data/mrt_odds'/kind/day).rmdir()
+        except OSError:pass
+    return len(files)
+
+
+def compact_history(runtime,at):
+    cutoff=(at.astimezone(odds.JST).date()-timedelta(days=2)).isoformat()
+    base=runtime.root/'data/mrt_odds'
+    days={p.name for kind in ARCHIVE_KINDS for p in (base/kind).glob('????-??-??')
+          if p.is_dir() and re.fullmatch(r'\d{4}-\d{2}-\d{2}',p.name) and p.name<cutoff}
+    for p in (base/'latest').glob('*.json'):
+        if re.fullmatch(r'\d{12}\.json',p.name):
+            d=p.name[:4]+'-'+p.name[4:6]+'-'+p.name[6:8]
+            if d<cutoff:days.add(d)
+    before=storage_status(runtime.root)
+    for day in sorted(days):
+        with runtime.archive_lock:
+            count=compact_day(runtime.root,day,cutoff)
+        print(json.dumps({'event':'odds_day_compacted','date':day,'files':count,**storage_status(runtime.root)}),flush=True)
+    after=storage_status(runtime.root)
+    print(json.dumps({'event':'storage_maintenance','before':before,'after':after,
+                      'inode_warning':after['free_inodes']*5<after['total_inodes']}),flush=True)
+
+
+def archive_latest(root,rid):
+    day=rid[:4]+'-'+rid[4:6]+'-'+rid[6:8]
+    dest=archived_path(root,day)
+    if not dest.is_file():raise FileNotFoundError(rid)
+    wanted='data/mrt_odds/latest/'+rid+'.json'
+    with tarfile.open(dest,'r|gz') as tf:
+        for member in tf:
+            if member.name==wanted and member.isfile():
+                return json.load(tf.extractfile(member))
+    raise FileNotFoundError(rid)
 
 
 def storage_status(root):
@@ -139,14 +269,16 @@ def handler(runtime):
                 return self.send(200 if alive else 503,{'ok':alive})
             if re.fullmatch(r'/api/archive/\d{4}-\d{2}-\d{2}',path):
                 day=path.rsplit('/',1)[1];root=runtime.root/'data/mrt_odds'
-                buffer=tempfile.TemporaryFile()
-                with tarfile.open(fileobj=buffer,mode='w:gz') as archive:
-                    for kind in ('snapshots','plans','plans_A','plans_G'):
-                        folder=root/kind/day
-                        for file in sorted(folder.glob('*/*.json')):
-                            archive.add(file,arcname=str(file.relative_to(runtime.root)),recursive=False)
-                    for file in sorted((root/'latest').glob(day.replace('-','')+'*.json')):
-                        archive.add(file,arcname=str(file.relative_to(runtime.root)),recursive=False)
+                with runtime.archive_lock:
+                    packed=archived_path(runtime.root,day)
+                    if packed.is_file():
+                        buffer=packed.open('rb')
+                        buffer.seek(0,os.SEEK_END)
+                    else:
+                        buffer=tempfile.TemporaryFile()
+                        with tarfile.open(fileobj=buffer,mode='w:gz') as archive:
+                            for file in day_files(runtime.root,day):
+                                archive.add(file,arcname=str(file.relative_to(runtime.root)),recursive=False)
                 size=buffer.tell();buffer.seek(0)
                 self.send_response(200);self.send_header('Content-Type','application/gzip')
                 self.send_header('Content-Length',str(size));self.send_header('Cache-Control','no-store');self.end_headers()
@@ -169,6 +301,11 @@ def handler(runtime):
                 p=runtime.status_path
             elif re.fullmatch(r'/api/latest/\d{12}\.json',path):
                 p=runtime.root/'data/mrt_odds/latest'/path.rsplit('/',1)[1]
+                with runtime.archive_lock:
+                    try:return self.send(200,odds.read(p))
+                    except FileNotFoundError:
+                        try:return self.send(200,archive_latest(runtime.root,p.stem))
+                        except FileNotFoundError:return self.send(404,{'error':'not_collected'})
             else:return self.send(404,{'error':'not_found'})
             try:return self.send(200,odds.read(p))
             except FileNotFoundError:return self.send(404,{'error':'not_collected'})
