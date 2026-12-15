@@ -73,5 +73,23 @@ class CollapseAudit(unittest.TestCase):
         self.assertIsNone(r["all"]["uniform_line_out_expected_rate"])
         self.assertIsNone(r["all"]["line_out_observed_expected_ratio"])
 
+    def test_forecast_fixed_split_and_no_test_label_leakage(self):
+        row=M.join(*fixture())
+        train=[copy.deepcopy(row) for _ in range(100)]
+        test=[copy.deepcopy(row) for _ in range(30)]
+        for i,r in enumerate(train):
+            r["outcomes"]["payout_ge_10000"]=i%2
+            r["outcomes"]["payout_ge_30000"]=i%3==0
+        a=M.forecast_diagnostics(train,test)
+        for r in test:
+            r["outcomes"]["payout_ge_10000"]=0
+            r["outcomes"]["payout_ge_30000"]=0
+        b=M.forecast_diagnostics(train,test)
+        for target in a:
+            self.assertEqual(a[target]["status"],"exploratory")
+            for model in a[target]["scores"]:
+                self.assertEqual(a[target]["scores"][model]["mean_probability"],b[target]["scores"][model]["mean_probability"])
+        self.assertEqual(M.forecast_diagnostics([],[])["payout_ge_10000"]["status"],"insufficient_sample")
+
 if __name__ == "__main__":
     unittest.main()
