@@ -59,5 +59,19 @@ class CollapseAudit(unittest.TestCase):
     def test_empty(self):
         self.assertIsNone(M.summarize([])["rates"]["B_out"])
 
+    def test_compound_partition(self):
+        row=M.join(*fixture())
+        result=M.compound([row])
+        self.assertEqual(sum(v["n"] for v in result["cells"].values()),1)
+        self.assertEqual(sum(v["n"] for v in result["by_count"].values()),1)
+        self.assertAlmostEqual(result["all"]["uniform_line_out_expected_rate"],4/35,places=6)
+        self.assertEqual(result["all"]["counts"]["top_score_line_no_podium"],1)
+
+    def test_compound_empty(self):
+        r=M.compound([])
+        self.assertEqual(len(r["cells"]),8)
+        self.assertIsNone(r["all"]["uniform_line_out_expected_rate"])
+        self.assertIsNone(r["all"]["line_out_observed_expected_ratio"])
+
 if __name__ == "__main__":
     unittest.main()
