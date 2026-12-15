@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/abyss_collapse_audit.py'
+      - 'scripts/abyss_market_pilot.py'
       - 'tests/mrt/test_abyss_collapse_audit.py'
       - '.github/workflows/abyss-collapse-audit.yml'
 permissions:
@@ -28,3 +29,11 @@ jobs:
         with:
           name: abyss-collapse-audit
           path: /tmp/abyss-audit.json
+      - name: Bounded market archive pilot (aggregate only)
+        run: |
+          python scripts/abyss_market_pilot.py > /tmp/abyss-market-pilot.json
+          cat /tmp/abyss-market-pilot.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abyss-market-pilot
+          path: /tmp/abyss-market-pilot.json
