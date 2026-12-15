@@ -1,0 +1,71 @@
+name: Isolated MICRO top-stake exclusion research
+on:
+  push:
+    branches: ['research/micro-top3-exclusion-20261215']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recalculate exactly the archived official cohort
+        run: |
+          python - <<'PY'
+          import json, pathlib, collections
+          from mrt.micro_score import _verified_forward_row, _result_map
+          from mrt.allocation_audit import accounting
+          root=pathlib.Path('.')
+          folder=root/'data/mrt_research/micro_forward'
+          report=json.loads((folder/'latest.json').read_text())
+          assert report['evaluated_races']==1313
+          protocol, official=next(iter(report['protocols'].items()))
+          excludes={x['race_id'] for x in report['excluded']}
+          results=_result_map(root)
+          methods=('A_original','B_third','C_pair','D_hybrid','E_capped_skip')
+          rows=[]
+          for p in sorted((folder/'snapshots').glob('*.json')):
+              if p.stem in excludes: continue
+              r=results[p.stem]
+              verified=_verified_forward_row(p,r)
+              assert verified['protocol_id']==protocol
+              s=json.loads(p.read_text())
+              row={'date':s['date'],'field':s['field_size'],'maxpay':max(r['payouts'].values()),'id':p.stem,'v':{}}
+              for m in methods:
+                  ts=sorted(s['methods'][m],key=lambda x:-x['yen'])
+                  row['v'][m]=[]
+                  for k in range(6):
+                      t=ts[k:]
+                      stake=sum(x['yen'] for x in t)
+                      pay=accounting(t,r['payouts'])
+                      row['v'][m].append((stake,pay,int(pay>0),int(stake>0)))
+              rows.append(row)
+          assert len(rows)==1313,len(rows)
+          def summarize(rs):
+              out={}
+              for m in methods:
+                  out[m]=[]
+                  for k in range(6):
+                      s,p,h,b=[sum(r['v'][m][k][j] for r in rs) for j in range(4)]
+                      out[m].append(dict(stake=s,payout=p,hit=h,bought=b,net=p-s,roi=round(100*p/s,4) if s else None))
+              return out
+          allsum=summarize(rows)
+          for m in methods:
+              z=official['summary'][m]; a=allsum[m][0]
+              assert (a['stake'],a['payout'],a['hit'],a['bought'])==(z['stake_yen'],z['payout_yen'],z['hit_races'],z['purchased_races']), (m,a,z)
+          ranked=sorted(rows,key=lambda r:(-r['maxpay'],r['id']))
+          daily={d:summarize([r for r in rows if r['date']==d]) for d in sorted({r['date'] for r in rows})}
+          fields={str(f):summarize([r for r in rows if r['field']==f]) for f in sorted({r['field'] for r in rows})}
+          out={'n':len(rows),'source_created':report['created_at'],'protocol':protocol,'summary':allsum,'fields':fields,'outliers':{str(k):summarize(ranked[k:]) for k in (1,3,5)},'daily':daily}
+          pathlib.Path('micro-top3-research.json').write_text(json.dumps(out,ensure_ascii=False,indent=2))
+          print('AUDIT_TOTAL '+json.dumps({k:out[k] for k in ('n','source_created','protocol','summary')},separators=(',',':')))
+          print('AUDIT_ROBUST '+json.dumps({k:{g:{m:[v[0],v[3]] for m,v in vv.items() if m in ('A_original','D_hybrid')} for g,vv in out[k].items()} for k in ('fields','outliers')},separators=(',',':')))
+          print('AUDIT_DAILY '+json.dumps({d:{m:[v[0],v[3]] for m,v in vv.items() if m in ('A_original','D_hybrid')} for d,vv in daily.items()},separators=(',',':')))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: micro-top3-1313-research
+          path: micro-top3-research.json
