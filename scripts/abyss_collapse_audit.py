@@ -131,6 +131,59 @@ def groups(rows):
     return out
 
 
+def compound(rows):
+    """Fixed, exhaustive 2x2x2 cells. No fitting or threshold search.
+
+    A: top two scores differ by less than 1 point.
+    B: top-score rider's line leader B proxy below 0.30.
+    C: at least four lines, including singletons.
+    Previously inspected dates are descriptive, not a holdout.
+    """
+    def flags(row):
+        f = row["features"]
+        return (f["score_gap"] == "lt1",
+                f["top_line_leader_B_proxy"] == "lt0.30",
+                int(f["line_count"]) >= 4)
+
+    def describe(rs):
+        s = summarize(rs)
+        n = len(rs)
+        s["coverage"] = round(n / len(rows), 6) if rows else None
+        # Uniform ordered finish null, conditional on actual line length.
+        # This is a combinatorial reference, NOT an ability-adjusted null.
+        expected = sum(
+            math.comb(r["field"] - int(r["features"]["top_line_length"]), 3)
+            / math.comb(r["field"], 3)
+            if r["field"] - int(r["features"]["top_line_length"]) >= 3 else 0
+            for r in rs
+        )
+        s["uniform_line_out_expected_count"] = round(expected, 6)
+        s["uniform_line_out_expected_rate"] = round(expected / n, 6) if n else None
+        s["line_out_observed_expected_ratio"] = round(
+            s["counts"]["top_score_line_no_podium"] / expected, 6
+        ) if expected else None
+        return s
+
+    cells = {format(k, "03b"): [] for k in range(8)}
+    by_count = {str(k): [] for k in range(4)}
+    for r in rows:
+        f = flags(r)
+        cells["".join(str(int(x)) for x in f)].append(r)
+        by_count[str(sum(f))].append(r)
+    return {
+        "flags": ["score_gap_lt1", "top_line_leader_B_proxy_lt0.30", "line_count_ge4"],
+        "all": describe(rows),
+        "cells": {k: describe(v) for k, v in cells.items()},
+        "by_count": {k: describe(v) for k, v in by_count.items()},
+        "line_length_strata": {
+            str(k): {
+                "B_proxy_low": describe([r for r in rows if int(r["features"]["top_line_length"]) == k and flags(r)[1]]),
+                "B_proxy_other": describe([r for r in rows if int(r["features"]["top_line_length"]) == k and not flags(r)[1]])
+            } for k in sorted({int(r["features"]["top_line_length"]) for r in rows})
+        }
+    }
+
+
 def audit(root, start, end, split):
     rows, rejected, seen = [], collections.Counter(), set()
     for folder in sorted((root/"data/mrt").glob("*")):
@@ -172,7 +225,12 @@ def audit(root, start, end, split):
             "discovery":groups([r for r in rs if r["date"]<split.replace("-","")]),
             "later_descriptive":groups([r for r in rs if r["date"]>=split.replace("-","")]),
             "by_class":{c:summarize([r for r in rs if r["race_class"]==c]) for c in sorted({r["race_class"] for r in rs})},
-            "all":groups(rs)}
+            "all":groups(rs),
+            "compound": {
+                "all": compound(rs),
+                "discovery": compound([r for r in rs if r["date"]<split.replace("-","")]),
+                "later_descriptive": compound([r for r in rs if r["date"]>=split.replace("-","")])
+            }}
     return report
 
 
