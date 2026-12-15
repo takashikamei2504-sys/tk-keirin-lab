@@ -98,6 +98,13 @@ def join(snapshot, result, manifest):
                   "second_higher" if scores[top_line[1]] > scores[top_line[0]] else "second_not_higher",
             "top_line_leader_has_rival": str(any(c != top_line[0] and v >= .30 for c,v in rates.items())),
         },
+        "oracle": {
+            "top_score_car": str(top),
+            "top_line_leader_car": str(top_line[0]),
+            "car1_line_position": str(next((q.index(1) for q in lines if 1 in q), -1)),
+            "odd_leaders": str(sum(c % 2 for c in leaders)),
+            "top_two_same_parity": str(ranked[0] % 2 == ranked[1] % 2),
+        },
         "outcomes": {
             "B_out": int(back not in win),
             "B_proxy_top_correct": int(first == back),
@@ -184,6 +191,66 @@ def compound(rows):
     }
 
 
+def forecast_diagnostics(train, test):
+    """Retrospective, fixed-split probability audit for high-payout events.
+    No final odds, future inputs, ticket selection, or threshold tuning.
+    All previously inspected dates are exploratory, not an untouched holdout.
+    """
+    def categories(r, oracle):
+        x = dict(r["features"])
+        x["race_class"] = r["race_class"]
+        if oracle:
+            x.update({"oracle_" + k: v for k, v in r["oracle"].items()})
+        return sorted(x.items())
+
+    def sigmoid(x):
+        x = max(-35.0, min(35.0, x))
+        return 1.0 / (1.0 + math.exp(-x))
+
+    def metrics(y, p):
+        n = len(y)
+        if not n:
+            return None
+        p = [min(1-1e-12, max(1e-12, x)) for x in p]
+        return {"n": n, "events": sum(y), "mean_probability": round(sum(p)/n, 8),
+                "brier": round(sum((a-b)**2 for a,b in zip(y,p))/n, 8),
+                "logloss": round(-sum(a*math.log(b)+(1-a)*math.log1p(-b)
+                                      for a,b in zip(y,p))/n, 8)}
+
+    result = {}
+    for target in ("payout_ge_10000", "payout_ge_30000"):
+        y = [r["outcomes"][target] for r in train]
+        t = [r["outcomes"][target] for r in test]
+        if len(train) < 100 or len(test) < 30 or len(set(y)) < 2:
+            result[target] = {"status": "insufficient_sample", "train": len(train), "test": len(test)}
+            continue
+        prevalence = sum(y)/len(y)
+        scores = {"constant": metrics(t, [prevalence]*len(t))}
+        for use_oracle in (False, True):
+            levels = sorted({pair for r in train for pair in categories(r,use_oracle)})
+            lookup = {k:i+1 for i,k in enumerate(levels)}
+            def vector(r):
+                return [0]+[lookup[k] for k in categories(r,use_oracle) if k in lookup]
+            xx = [vector(r) for r in train]
+            zz = [vector(r) for r in test]
+            w = [0.0]*(len(levels)+1)
+            w[0] = math.log(prevalence/(1-prevalence))
+            # Fixed L2 penalty, fixed iterations and learning rate; no test tuning.
+            for _ in range(500):
+                grad = [0.0]*len(w)
+                for x, label in zip(xx,y):
+                    err = sigmoid(sum(w[i] for i in x))-label
+                    for i in x:
+                        grad[i] += err
+                for i in range(len(w)):
+                    w[i] -= .15*(grad[i]/len(y)+(.02*w[i] if i else 0))
+            name = "stat_plus_oracle" if use_oracle else "stat_only"
+            scores[name] = metrics(t,[sigmoid(sum(w[i] for i in z)) for z in zz])
+        result[target] = {"status": "exploratory", "train": len(train), "train_events": sum(y),
+                          "test": len(test), "scores": scores}
+    return result
+
+
 def audit(root, start, end, split):
     rows, rejected, seen = [], collections.Counter(), set()
     for folder in sorted((root/"data/mrt").glob("*")):
@@ -226,6 +293,9 @@ def audit(root, start, end, split):
             "later_descriptive":groups([r for r in rs if r["date"]>=split.replace("-","")]),
             "by_class":{c:summarize([r for r in rs if r["race_class"]==c]) for c in sorted({r["race_class"] for r in rs})},
             "all":groups(rs),
+            "forecast_diagnostics": forecast_diagnostics(
+                [r for r in rs if r["date"]<split.replace("-","")],
+                [r for r in rs if r["date"]>=split.replace("-","")]),
             "compound": {
                 "all": compound(rs),
                 "discovery": compound([r for r in rs if r["date"]<split.replace("-","")]),
