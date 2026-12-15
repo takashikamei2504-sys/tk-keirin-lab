@@ -8,12 +8,16 @@ from pathlib import Path
 import re
 import tarfile
 import tempfile
+import time as monotonic_time
 from urllib.request import Request, urlopen
 
 from abyss_collapse_audit import join, time
 
 ROOT = Path(__file__).resolve().parents[1]
-DAYS = ("2026-12-01", "2026-12-05", "2026-12-08")
+# Fixed archive window; do not choose dates by payout results.
+DAYS = tuple((dt.date(2026,11,29)+dt.timedelta(days=i)).isoformat() for i in range(16))
+SPLIT = "2026-12-08"
+MAX_ARCHIVE_SECONDS = 45
 BASE = "https://micro-odds-production.up.railway.app/api/archive/"
 LIMIT = 24 * 1024 * 1024
 MEMBER_LIMIT = 1024 * 1024
@@ -43,9 +47,12 @@ def matched_quote(q, p):
 
 def archive_quotes(day, originals):
     selected, rejected = {}, collections.Counter()
+    started = monotonic_time.monotonic()
     with tempfile.TemporaryFile() as buf:
         with urlopen(Request(BASE+day, headers={"User-Agent":"ABYSS-read-only-research/1.0"}), timeout=30) as resp:
             while chunk := resp.read(65536):
+                if monotonic_time.monotonic()-started > MAX_ARCHIVE_SECONDS:
+                    raise ValueError("archive total time limit")
                 if buf.tell()+len(chunk)>LIMIT:
                     raise ValueError("archive exceeds limit")
                 buf.write(chunk)
@@ -87,6 +94,60 @@ def diagnostic(rows):
             "winner_in_quote_top10":sum(r["winner_top10"] for r in rows)/n}
 
 
+def market_forecast(rows):
+    """Compare full ordered-outcome probability distributions, not wagering returns.
+
+    Temperature fit uses only early rows and a fixed small grid.
+    Later dates are retrospective, not a fresh prospective test.
+    """
+    def distribution(odds, alpha):
+        values=[v ** (-alpha) for v in odds]
+        total=sum(values)
+        return [v/total for v in values]
+
+    def score(rs, alpha):
+        if not rs:
+            return None
+        n=len(rs)
+        logloss=brier=0.0
+        buckets={k:[0.0,0,0] for k in ("top10","odds_ge100","odds_ge300")}
+        for r in rs:
+            p=distribution(r["odds_values"],alpha)
+            winner=r["winner_index"]
+            logloss-=math.log(p[winner])
+            brier+=sum(v*v for v in p)-2*p[winner]+1
+            for key,indices in (("top10",range(10)),
+                ("odds_ge100",[i for i,v in enumerate(r["odds_values"]) if v>=100]),
+                ("odds_ge300",[i for i,v in enumerate(r["odds_values"]) if v>=300])):
+                buckets[key][0]+=sum(p[i] for i in indices)
+                buckets[key][1]+=int(winner in indices)
+                buckets[key][2]+=1
+        return {"n":n,"logloss":logloss/n,"multiclass_brier":brier/n,
+            "bands":{k:{"predicted":v[0]/n,"actual":v[1]/n} for k,v in buckets.items()}}
+    train=[r for r in rows if r["date"]<SPLIT]
+    test=[r for r in rows if r["date"]>=SPLIT]
+    if len(train)<100 or len(test)<100:
+        return {"status":"insufficient_sample","train":len(train),"test":len(test)}
+    grid=(0.8,0.9,1.0,1.1,1.2,1.3,1.4)
+    fit={str(a):score(train,a)["logloss"] for a in grid}
+    alpha=min(grid,key=lambda a:(fit[str(a)],abs(a-1),a))
+    return {"status":"retrospective","split":SPLIT,"train":len(train),"test":len(test),
+            "fixed_grid_training_logloss":fit,"fitted_exponent":alpha,
+            "train_market":score(train,1.0),"train_calibrated":score(train,alpha),
+            "test_market":score(test,1.0),"test_calibrated":score(test,alpha)}
+
+
+def conditional_diagnostic(rows):
+    def label(r):
+        f=r["features"]
+        return "".join(str(int(x)) for x in (
+            f["score_gap"]=="lt1",
+            f["top_line_leader_B_proxy"]=="lt0.30",
+            int(f["line_count"])>=4))
+    return {k:diagnostic([r for r in rows if label(r)==k]) for k in
+            (format(i,"03b") for i in range(8))}
+
+
 def run():
     report = {"schema":"abyss-market-pilot/v1","days":{}, "note":"Normalized inverse odds are market proxies, not calibrated true probabilities. Quote bands and actual payout bands are distinct. Descriptive only."}
     all_rows=[]
@@ -115,7 +176,9 @@ def run():
                 weights={k:1/v/z for k,v in odds.items()}
                 ranked=sorted(weights,key=lambda k:(-weights[k],k))
                 win,pay=next(iter(results[rid]["payouts"].items()))
-                rows.append({"field":row["field"],"entropy":-sum(v*math.log(v) for v in weights.values())/math.log(len(weights)),
+                rows.append({"field":row["field"],"date":day,"features":row["features"],
+                    "odds_values":[odds[k] for k in ranked],"winner_index":ranked.index(win),
+                    "entropy":-sum(v*math.log(v) for v in weights.values())/math.log(len(weights)),
                     "top10":sum(weights[k] for k in ranked[:10]),
                     "mass100":sum(v for k,v in weights.items() if odds[k]>=100),
                     "mass300":sum(v for k,v in weights.items() if odds[k]>=300),
@@ -127,6 +190,12 @@ def run():
         except (OSError,ValueError,KeyError,TypeError,tarfile.TarError) as ex:
             report["days"][day]={"status":"unavailable","error_type":type(ex).__name__}
     report["fields"]={str(f):diagnostic([r for r in all_rows if r["field"]==f]) for f in (7,9)}
+    report["market_forecast"]={str(f):market_forecast([r for r in all_rows if r["field"]==f]) for f in (7,9)}
+    report["conditional"]={str(f):{
+        "all":conditional_diagnostic([r for r in all_rows if r["field"]==f]),
+        "early":conditional_diagnostic([r for r in all_rows if r["field"]==f and r["date"]<SPLIT]),
+        "later":conditional_diagnostic([r for r in all_rows if r["field"]==f and r["date"]>=SPLIT])
+    } for f in (7,9)}
     return report
 
 
