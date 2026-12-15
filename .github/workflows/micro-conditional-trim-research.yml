@@ -1,0 +1,155 @@
+name: Isolated MICRO conditional trim research
+on:
+  push:
+    branches: ['research/micro-conditional-trim-20261215']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2ecd2a6b66d13225f48e136971d5954bd47772a9
+          persist-credentials: false
+          sparse-checkout: |
+            mrt
+            two_t
+            data/mrt
+            data/mrt_research/micro_forward
+            data/mrt_odds/snapshots
+      - name: Analyze fixed 1313 race cohort
+        run: |
+          python - <<'PY'
+          import json, collections, datetime as dt
+          from pathlib import Path
+          from mrt.micro_score import _verified_forward_row, _result_map
+          from mrt.allocation_audit import accounting
+          from mrt.odds import quote_ready, stamp, validate_original
+          root=Path('.')
+          folder=root/'data/mrt_research/micro_forward'
+          report=json.loads((folder/'latest.json').read_text())
+          assert report['evaluated_races']==1313
+          protocol, official=next(iter(report['protocols'].items()))
+          excluded={x['race_id'] for x in report['excluded']}
+          results=_result_map(root)
+          methods=('A_original','B_third','C_pair','D_hybrid','E_capped_skip')
+          rows=[]; line_missing=[]; odds_missing=collections.Counter()
+          def key(t): return '-'.join(map(str,t['cars']))
+          def score(ts,payouts):
+              s=sum(t['yen'] for t in ts)
+              p=accounting(ts,payouts)
+              return (s,p,int(p>0),int(s>0))
+          def mod(ts,pred,half=False):
+              out=[]
+              for i,t in enumerate(ts):
+                  y=t['yen']
+                  if pred(i,t): y=(y//200)*100 if half else 0
+                  if y: out.append(dict(t,yen=y))
+              return out
+          def original(s):
+              date=dt.datetime.strptime(s['date'],'%Y%m%d').date().isoformat()
+              for p in sorted((root/'data/mrt'/date).glob(s['race_id']+'-*.json')):
+                  try:
+                      o=json.loads(p.read_text())
+                      if o['identity_sha256']!=s['identity_sha256'] or o['generated_at']!=s['original_generated_at']:continue
+                      if validate_original(o)!=s['roster']:continue
+                      lines=o['input']['lines']
+                      if o['input'].get('unknown_cars') or sorted(c for l in lines for c in l)!=sorted(map(int,s['roster'])):continue
+                      return lines
+                  except (ValueError,KeyError,TypeError):continue
+              return None
+          def quote(s):
+              date=dt.datetime.strptime(s['date'],'%Y%m%d').date().isoformat()
+              cut=stamp(s['sales_close_at'])-dt.timedelta(minutes=10)
+              qs=[]
+              paths=list((root/'data/mrt_odds/snapshots'/date/s['race_id']).glob('*.json'))
+              for p in paths:
+                  try:
+                      q=json.loads(p.read_text())
+                      quote_ready(q,s,cut)
+                      qs.append(q)
+                  except (ValueError,KeyError,TypeError):continue
+              if not qs: 
+                  odds_missing['no_valid_quote_at_T10' if paths else 'no_archive']+=1
+                  return None
+              return max(qs,key=lambda q:stamp(q['captured_at']))
+          for p in sorted((folder/'snapshots').glob('*.json')):
+              if p.stem in excluded:continue
+              r=results[p.stem]; s=json.loads(p.read_text())
+              assert _verified_forward_row(p,r)['protocol_id']==protocol
+              ls=original(s); q=quote(s)
+              if ls is None:line_missing.append(p.stem)
+              pat='+'.join(map(str,sorted(map(len,ls),reverse=True))) if ls else 'unknown'
+              row=dict(id=p.stem,date=s['date'],field=s['field_size'],pattern=pat,maxpay=max(r['payouts'].values()),line=ls is not None,odds=q is not None,v={})
+              if q:
+                  oo=q['odds']; rank3=sorted(oo.values())[2]
+              for m in methods:
+                  ts=sorted(s['methods'][m],key=lambda t:-t['yen'])
+                  plans={'base':ts}
+                  for k in range(1,6):
+                      plans[f'drop{k}']=mod(ts,lambda i,t:i<k)
+                      plans[f'half{k}']=mod(ts,lambda i,t:i<k,True)
+                  if ls:
+                      # Main line is the line containing the first-place car of the largest-stake ticket;
+                      # ties use stored order. All 3 cars must be on that line for main3;
+                      # mainpair requires ordered first/second within that line, not necessarily adjacent.
+                      main=next((set(l) for l in ls if ts and ts[0]['cars'][0] in l),set())
+                      plans['half_main3']=mod(ts,lambda i,t:set(t['cars'])<=main,True)
+                      plans['half_mainpair']=mod(ts,lambda i,t:set(t['cars'][:2])<=main,True)
+                      plans['drop_main3']=mod(ts,lambda i,t:set(t['cars'])<=main)
+                  if q:
+                      plans['drop_pop3']=mod(ts,lambda i,t:oo[key(t)]<=rank3)
+                      plans['half_pop3']=mod(ts,lambda i,t:oo[key(t)]<=rank3,True)
+                      for k in (2,3):
+                          for o in (10,20,30):
+                              plans[f'drop_top{k}_odds{o}']=mod(ts,lambda i,t:i<k and oo[key(t)]<=o)
+                              plans[f'half_top{k}_odds{o}']=mod(ts,lambda i,t:i<k and oo[key(t)]<=o,True)
+                      plans['drop_top3_pop3']=mod(ts,lambda i,t:i<3 and oo[key(t)]<=rank3)
+                  row['v'][m]={n:score(t,r['payouts']) for n,t in plans.items()}
+              rows.append(row)
+          assert len(rows)==1313
+          def agg(rs,m,n):
+              s,p,h,b=[sum(r['v'][m][n][j] for r in rs) for j in range(4)]
+              return dict(n=len(rs),stake=s,payout=p,hits=h,bought=b,net=p-s,roi=round(100*p/s,4) if s else None)
+          for m in methods:
+              a=agg(rows,m,'base');z=official['summary'][m]
+              assert (a['stake'],a['payout'],a['hits'],a['bought'])==(z['stake_yen'],z['payout_yen'],z['hit_races'],z['purchased_races'])
+          def summaries(rs):
+              if not rs:return {}
+              return {m:{n:agg(rs,m,n) for n in sorted(set.intersection(*(set(r['v'][m]) for r in rs)))} for m in methods}
+          # chronological internal holdout, not independent prospective confirmation
+          split='20261208'
+          groups={'all':rows,'line':[r for r in rows if r['line']],'odds':[r for r in rows if r['odds']],'7':[r for r in rows if r['field']==7],'9':[r for r in rows if r['field']==9]}
+          patterns=sorted({r['pattern'] for r in groups['line'] if r['field']==7})
+          groups.update({'7_'+p:[r for r in groups['line'] if r['field']==7 and r['pattern']==p] for p in patterns})
+          out={'n':len(rows),'source':report['created_at'],'protocol':protocol,'line_n':len(groups['line']),'odds_n':len(groups['odds']),'odds_missing':dict(odds_missing),'line_missing':line_missing,'split':split,'groups':{}}
+          for name,rs in groups.items():
+              out['groups'][name]={'all':summaries(rs),'early':summaries([r for r in rs if r['date']<split]),'late':summaries([r for r in rs if r['date']>=split])}
+          # Choose k for each 7-car pattern using only early dates, require 50 races.
+          policies={}
+          for m in methods:
+              choice={}
+              for pat in patterns:
+                  dev=[r for r in groups['7_'+pat] if r['date']<split]
+                  candidates=['base']+[f'drop{k}' for k in (1,2,3)]
+                  choice[pat]=max(candidates,key=lambda n:agg(dev,m,n)['roi'] or -1) if len(dev)>=50 else 'base'
+              late=[r for r in groups['7'] if r['date']>=split]
+              def eval_policy(rs):
+                  v=[r['v'][m][choice.get(r['pattern'],'base')] for r in rs]
+                  s,p,h,b=map(sum,zip(*v));return dict(n=len(rs),stake=s,payout=p,hits=h,bought=b,net=p-s,roi=round(100*p/s,4) if s else None)
+              policies[m]={'choice':choice,'late':eval_policy(late),'base':agg(late,m,'base')}
+          out['pattern_policy']=policies
+          Path('micro-conditional-trim.json').write_text(json.dumps(out,ensure_ascii=False,indent=2))
+          print('COVERAGE '+json.dumps({k:out[k] for k in ('n','line_n','odds_n','odds_missing','split')}))
+          for g in ('all','line','odds','7','9'):
+              v=out['groups'][g]
+              print('SUMMARY_'+g+' '+json.dumps({period:{m:{k:[z['roi'],z['hits'],z['stake'],z['payout'],z['n']] for k,z in vv.items()} for m,vv in v[period].items() if m in ('A_original','D_hybrid')} for period in ('all','early','late')},separators=(',',':')))
+          print('PATTERN '+json.dumps(policies,separators=(',',':')))
+          
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: micro-conditional-trim-1313
+          path: micro-conditional-trim.json
