@@ -1,10 +1,10 @@
 {
   "date": "2026-12-16",
-  "checked_at": "2026-12-16T04:57:49.096687+00:00",
-  "index_updated_at": "2026-12-16T04:57:30.783009+00:00",
+  "checked_at": "2026-12-16T11:44:52.142065+00:00",
+  "index_updated_at": "2026-12-16T11:44:02.464851+00:00",
   "listed": 72,
-  "mrt_saved": 64,
-  "mrt_open": 47,
+  "mrt_saved": 63,
+  "mrt_open": 16,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
   "lineup_waiting": 0,
@@ -12,8 +12,12 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 3,
+  "entry_failure_count": 5,
   "entry_failure_details": [
+    {
+      "race_id": "202612163105",
+      "reason": "Invalid rider roster: unconfirmed field size"
+    },
     {
       "race_id": "202612163605",
       "reason": "Invalid rider roster: unconfirmed field size"
@@ -25,32 +29,40 @@
     {
       "race_id": "202612164706",
       "reason": "Invalid rider roster: unconfirmed field size"
+    },
+    {
+      "race_id": "202612164801",
+      "reason": "Entry identity mismatch"
     }
   ],
-  "unsupported_count": 5,
+  "unsupported_count": 4,
   "unsupported_ids": [
     "202612163104",
     "202612163110",
-    "202612164801",
     "202612166306",
     "202612166307"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
-  "micro_saved": 64,
-  "fusion_saved": 61,
+  "entry_integrity_issues": 1,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612164801",
+      "reason": "entry_identity_unverified"
+    }
+  ],
+  "micro_saved": 63,
+  "fusion_saved": 60,
   "micro_open_missing": 0,
-  "fusion_open_missing": 2,
-  "micro_updated_at": "2026-12-16T04:57:36.974648+00:00",
+  "fusion_open_missing": 0,
+  "micro_updated_at": "2026-12-16T11:44:09.327254+00:00",
   "micro_date": "2026-12-16",
-  "fusion_updated_at": "2026-12-16T04:57:37.884203+00:00",
+  "fusion_updated_at": "2026-12-16T11:44:10.330203+00:00",
   "fusion_date": "2026-12-16",
   "collection_errors": 0,
-  "entry_errors": 7,
+  "entry_errors": 9,
   "micro_rejected": 0,
-  "fusion_rejected": 2,
+  "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "workflow_run",
+  "trigger": "schedule",
   "stages": {
     "publish": "success",
     "micro": "success",
