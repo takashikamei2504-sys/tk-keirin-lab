@@ -1,11 +1,11 @@
 {
   "date": "2026-12-17",
-  "checked_at": "2026-12-16T22:57:21.360560+00:00",
-  "index_updated_at": "2026-12-16T22:57:02.915946+00:00",
+  "checked_at": "2026-12-16T23:15:09.443638+00:00",
+  "index_updated_at": "2026-12-16T23:14:51.237069+00:00",
   "listed": 60,
   "mrt_saved": 36,
   "mrt_open": 36,
-  "entry_open_pending": 16,
+  "entry_open_pending": 15,
   "entry_open_pending_ids": [
     "202612174803",
     "202612174804",
@@ -18,13 +18,12 @@
     "202612178102",
     "202612178103",
     "202612178104",
-    "202612178105",
     "202612178106",
     "202612178107",
     "202612178108",
     "202612178109"
   ],
-  "lineup_waiting": 16,
+  "lineup_waiting": 15,
   "lineup_waiting_ids": [
     "202612174803",
     "202612174804",
@@ -37,7 +36,6 @@
     "202612178102",
     "202612178103",
     "202612178104",
-    "202612178105",
     "202612178106",
     "202612178107",
     "202612178108",
@@ -46,8 +44,13 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 0,
-  "entry_failure_details": [],
+  "entry_failure_count": 1,
+  "entry_failure_details": [
+    {
+      "race_id": "202612178105",
+      "reason": "Entry identity mismatch"
+    }
+  ],
   "unsupported_count": 8,
   "unsupported_ids": [
     "202612172605",
@@ -59,15 +62,20 @@
     "202612176306",
     "202612176307"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
+  "entry_integrity_issues": 1,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612178105",
+      "reason": "entry_identity_unverified"
+    }
+  ],
   "micro_saved": 36,
   "fusion_saved": 32,
   "micro_open_missing": 0,
   "fusion_open_missing": 4,
-  "micro_updated_at": "2026-12-16T22:57:09.138253+00:00",
+  "micro_updated_at": "2026-12-16T23:14:57.513363+00:00",
   "micro_date": "2026-12-17",
-  "fusion_updated_at": "2026-12-16T22:57:10.010878+00:00",
+  "fusion_updated_at": "2026-12-16T23:14:58.402731+00:00",
   "fusion_date": "2026-12-17",
   "collection_errors": 0,
   "entry_errors": 20,
