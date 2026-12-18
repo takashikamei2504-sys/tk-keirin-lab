@@ -1,10 +1,10 @@
 {
   "date": "2026-12-18",
-  "checked_at": "2026-12-17T23:57:26.244178+00:00",
-  "index_updated_at": "2026-12-17T23:57:04.503173+00:00",
-  "listed": 0,
-  "mrt_saved": 0,
-  "mrt_open": 0,
+  "checked_at": "2026-12-18T00:53:20.108928+00:00",
+  "index_updated_at": "2026-12-18T00:53:04.373061+00:00",
+  "listed": 60,
+  "mrt_saved": 50,
+  "mrt_open": 50,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
   "lineup_waiting": 0,
@@ -12,31 +12,55 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 0,
-  "entry_failure_details": [],
-  "unsupported_count": 0,
-  "unsupported_ids": [],
+  "entry_failure_count": 4,
+  "entry_failure_details": [
+    {
+      "race_id": "202612187501",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612187502",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612187503",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612187504",
+      "reason": "closed_without_prediction"
+    }
+  ],
+  "unsupported_count": 6,
+  "unsupported_ids": [
+    "202612182605",
+    "202612182606",
+    "202612188305",
+    "202612188306",
+    "202612188501",
+    "202612188502"
+  ],
   "entry_integrity_issues": 0,
   "entry_integrity_details": [],
-  "micro_saved": 0,
-  "fusion_saved": 0,
+  "micro_saved": 50,
+  "fusion_saved": 47,
   "micro_open_missing": 0,
-  "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-17T23:57:13.749533+00:00",
+  "fusion_open_missing": 3,
+  "micro_updated_at": "2026-12-18T00:53:10.135640+00:00",
   "micro_date": "2026-12-18",
-  "fusion_updated_at": "2026-12-17T23:57:15.096081+00:00",
+  "fusion_updated_at": "2026-12-18T00:53:11.030669+00:00",
   "fusion_date": "2026-12-18",
-  "collection_errors": 1,
-  "entry_errors": 0,
+  "collection_errors": 0,
+  "entry_errors": 4,
   "micro_rejected": 0,
-  "fusion_rejected": 0,
+  "fusion_rejected": 3,
   "schema": "tk-mrt-runtime/v1",
   "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
     "fusion": "success",
-    "results": "failure",
+    "results": "success",
     "shadow": "success",
     "micro_eval": "success",
     "compare": "success"
