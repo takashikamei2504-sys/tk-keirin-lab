@@ -1,7 +1,7 @@
 {
   "date": "2026-12-23",
-  "checked_at": "2026-12-22T15:38:43.891053+00:00",
-  "index_updated_at": "2026-12-22T15:38:21.402062+00:00",
+  "checked_at": "2026-12-22T16:12:10.123967+00:00",
+  "index_updated_at": "2026-12-22T16:11:52.367926+00:00",
   "listed": 72,
   "mrt_saved": 0,
   "mrt_open": 0,
@@ -36,7 +36,7 @@
     },
     {
       "race_id": "202612232408",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612232409",
@@ -172,7 +172,7 @@
     },
     {
       "race_id": "202612237504",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612237505",
@@ -184,7 +184,7 @@
     },
     {
       "race_id": "202612237507",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612238401",
@@ -196,7 +196,7 @@
     },
     {
       "race_id": "202612238403",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612238404",
@@ -260,11 +260,11 @@
     },
     {
       "race_id": "202612238710",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612238711",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612238712",
@@ -295,7 +295,7 @@
     },
     {
       "race_id": "202612232408",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612232409",
@@ -431,7 +431,7 @@
     },
     {
       "race_id": "202612237504",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612237505",
@@ -443,7 +443,7 @@
     },
     {
       "race_id": "202612237507",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612238401",
@@ -455,7 +455,7 @@
     },
     {
       "race_id": "202612238403",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612238404",
@@ -519,11 +519,11 @@
     },
     {
       "race_id": "202612238710",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612238711",
-      "reason": "Missing or duplicate entry rows"
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612238712",
@@ -545,22 +545,47 @@
     "202612238405",
     "202612238406"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
+  "entry_integrity_issues": 6,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612232408",
+      "reason": "entry_identity_unverified"
+    },
+    {
+      "race_id": "202612237504",
+      "reason": "entry_identity_unverified"
+    },
+    {
+      "race_id": "202612237507",
+      "reason": "entry_identity_unverified"
+    },
+    {
+      "race_id": "202612238403",
+      "reason": "entry_identity_unverified"
+    },
+    {
+      "race_id": "202612238710",
+      "reason": "entry_identity_unverified"
+    },
+    {
+      "race_id": "202612238711",
+      "reason": "entry_identity_unverified"
+    }
+  ],
   "micro_saved": 0,
   "fusion_saved": 0,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-22T15:38:29.519136+00:00",
+  "micro_updated_at": "2026-12-22T16:11:58.525943+00:00",
   "micro_date": "2026-12-23",
-  "fusion_updated_at": "2026-12-22T15:38:30.716364+00:00",
+  "fusion_updated_at": "2026-12-22T16:11:59.386252+00:00",
   "fusion_date": "2026-12-23",
   "collection_errors": 0,
   "entry_errors": 72,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "push",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
