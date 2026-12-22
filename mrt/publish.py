@@ -60,7 +60,10 @@ def run(date,root=None):
       raw=fetch.get(entry_url,refresh=True)
       r,meta=serving_card(raw,rid)
     except (PendingLineup,PendingFieldSize) as pending:
-     if now()>=dt.datetime.fromisoformat(pending.meta['sales_close_at']):raise
+     # A closed lineup cannot be used to generate a prediction, but a
+     # short field may still be independently confirmed for classification.
+     # The freeze cutoff below remains unchanged.
+     if isinstance(pending,PendingLineup) and now()>=dt.datetime.fromisoformat(pending.meta['sales_close_at']):raise
      if not fallback_loaded:
       fallback_loaded=True
       try:

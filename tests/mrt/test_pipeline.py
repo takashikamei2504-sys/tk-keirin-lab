@@ -1,8 +1,8 @@
-import datetime as dt,pathlib,sys,unittest
+import datetime as dt,pathlib,sys,unittest,tempfile,json
 from unittest.mock import patch
 ROOT=pathlib.Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'mrt/engine'))
-from mrt.entry import serving_card
-from mrt.publish import freeze,identity
+from mrt.entry import serving_card,PendingFieldSize,UnsupportedFieldSize
+from mrt.publish import freeze,identity,run
 from mrt.results import parse_result
 class PipelineContracts(unittest.TestCase):
  def input(self):
@@ -14,6 +14,23 @@ class PipelineContracts(unittest.TestCase):
   with self.assertRaises(ValueError):freeze(r,meta,{'history_through':'20261123'},close-dt.timedelta(minutes=5))
   with patch('mrt.publish.tool.options',return_value={}),patch('mrt.publish.now',return_value=close):
    with self.assertRaises(ValueError):freeze(r,meta,{'history_through':'20261121'},close-dt.timedelta(minutes=5))
+ def test_closed_short_field_is_confirmed_without_freezing(self):
+  rid='202611234201';date='2026-11-23';close=dt.datetime.fromisoformat('2026-11-23T16:00:00+09:00');now=close+dt.timedelta(hours=1)
+  meta={'sales_close_at':close.isoformat(),'start_at':'2026-11-23T16:05:00+09:00','field_size':5}
+  confirmed={**meta,'field_confirmation_source':'public_day_feed','field_confirmation_at':now.isoformat()}
+  def card(raw,race_id,lineup_feed=None,observed_at=None):
+   if lineup_feed is None:raise PendingFieldSize(meta)
+   raise UnsupportedFieldSize(confirmed)
+  def get(url,refresh=False):
+   if 'api_race_list' in url:return 'race_id='+rid
+   if 'raw.githubusercontent' in url:return json.dumps({'date':date})
+   return 'entry'
+  with tempfile.TemporaryDirectory() as root,patch('mrt.publish.joblib.load',return_value={}),patch('mrt.publish.Fetcher.__init__',return_value=None),patch('mrt.publish.Fetcher.get',side_effect=get),patch('mrt.publish.serving_card',side_effect=card),patch('mrt.publish.now',return_value=now),patch('mrt.publish.time.sleep'),patch('mrt.publish.freeze') as frozen:
+   result=run(date,root)
+   self.assertEqual(result['races'][0]['availability_reason'],'unsupported_field_size')
+   self.assertEqual(result['races'][0]['field_confirmation_source'],'public_day_feed')
+   self.assertEqual(result['errors'],[])
+   frozen.assert_not_called()
  def test_input_identity_changes(self):
   r=self.input();meta={'start_at':'x','sales_close_at':'y'};a=identity(r,meta);r['lines'][0]=[2,1,3];self.assertNotEqual(a,identity(r,meta));r=self.input();r['entry']['players']['1']['rider_id']='999';self.assertNotEqual(a,identity(r,meta))
  def test_no_unconfirmed_entry(self):

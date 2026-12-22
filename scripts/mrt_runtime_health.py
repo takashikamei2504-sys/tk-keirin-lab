@@ -33,6 +33,9 @@ def inspect(root=ROOT,now=None):
     waiting=[]
     urgent=[]
     entry_failures=[]
+    active_entry_failures=[]
+    active_lineup_urgent=[]
+    closed_issues=[]
     unsupported=[]
     for r in rows:
         if r.get("file"):continue
@@ -46,8 +49,20 @@ def inspect(root=ROOT,now=None):
                 waiting.append(rid)
             else:
                 urgent.append(rid)
+                if close is not None and close<=now and rid:
+                    closed_issues.append({"race_id":rid,"kind":"lineup_missing_at_close","reason":reason})
+                else:
+                    active_lineup_urgent.append(rid)
         elif r.get("status")=="unavailable" or r.get("status")=="closed_without_prediction":
-            entry_failures.append({"race_id":rid,"reason":reason or r.get("status")})
+            detail={"race_id":rid,"reason":reason or r.get("status")}
+            entry_failures.append(detail)
+            # Do not turn an unverified roster into a confirmed exclusion.
+            # A trusted, elapsed sales cutoff makes it a historical incident,
+            # not a recoverable forecast failure. Missing cutoffs stay urgent.
+            if close is not None and close<=now and rid:
+                closed_issues.append({**detail,"kind":r.get("availability_reason") or r.get("status")})
+            else:
+                active_entry_failures.append(detail)
     def count(directory,items):
         return sum((directory/(r["race_id"]+".json")).is_file() for r in items)
     md=base/"micro_forward/snapshots"
@@ -74,6 +89,9 @@ def inspect(root=ROOT,now=None):
             "lineup_urgent":len(urgent),"lineup_urgent_ids":urgent,
             "lineup_alert_minutes":LINEUP_ALERT_MINUTES,
             "entry_failure_count":len(entry_failures),"entry_failure_details":entry_failures,
+            "active_entry_failure_count":len(active_entry_failures),"active_entry_failure_details":active_entry_failures,
+            "active_lineup_urgent":len(active_lineup_urgent),"active_lineup_urgent_ids":active_lineup_urgent,
+            "closed_issue_count":len(closed_issues),"closed_issue_details":closed_issues,
             "unsupported_count":len(unsupported),"unsupported_ids":unsupported,
             "entry_integrity_issues":len(integrity),"entry_integrity_details":integrity,
             "micro_saved":count(md,saved),"fusion_saved":count(fd,saved),
@@ -84,6 +102,12 @@ def inspect(root=ROOT,now=None):
             "collection_errors":sum(e.get("scope")=="collection" for e in index.get("errors",[])),
             "entry_errors":sum(e.get("scope")!="collection" for e in index.get("errors",[])),
             "micro_rejected":len(micro.get("rejected",[])),"fusion_rejected":len(fusion.get("rejected",[]))}
+def closed_issue_key(issue):
+    # Stable category rather than transient provider error text.
+    return str(issue["race_id"])+":"+str(issue["kind"])
+def reported_closed_keys(previous,day):
+    if previous.get("date")!=day:return set()
+    return {key for key in previous.get("reported_closed_issue_keys",[]) if isinstance(key,str)}
 def fallback_needed(root=ROOT,now=None):
     now=now or dt.datetime.now(dt.timezone.utc)
     report=read(root/"data/mrt_research/runtime_status.json")
@@ -93,7 +117,8 @@ def fallback_needed(root=ROOT,now=None):
     age=(now-t).total_seconds()/60
     if age<0 or age>=45:return True
     # Give a failed/partial attempt a short cooldown rather than triggering a storm.
-    if age>=15 and (report.get("status") not in HEALTHY_STATES or h["entry_open_pending"] or h["lineup_urgent"] or h["entry_failure_count"] or h["entry_integrity_issues"] or h["micro_open_missing"] or h["fusion_open_missing"]):return True
+    unreported_closed=any(closed_issue_key(x) not in reported_closed_keys(report,h["date"]) for x in h["closed_issue_details"])
+    if age>=15 and (report.get("status") not in HEALTHY_STATES or h["entry_open_pending"] or h["active_lineup_urgent"] or h["active_entry_failure_count"] or h["entry_integrity_issues"] or h["micro_open_missing"] or h["fusion_open_missing"] or unreported_closed):return True
     return False
 def should_run(trigger,watchdog_push=False,root=ROOT,now=None):
     return (trigger!="workflow_run" and not watchdog_push) or fallback_needed(root,now)
@@ -103,9 +128,16 @@ def report(root=ROOT,now=None):
     h["schema"]="tk-mrt-runtime/v1"
     h["trigger"]=os.environ.get("MRT_TRIGGER","unknown")
     h["stages"]=outcomes
-    healthy=all(v=="success" for k,v in outcomes.items() if k!="shadow") and not h["collection_errors"] and not h["lineup_urgent"] and not h["entry_failure_count"] and not h["entry_integrity_issues"] and not h["micro_open_missing"] and not h["fusion_open_missing"] and h["micro_date"]==h["date"]==h["fusion_date"]
-    h["status"]=("waiting_lineup" if h["lineup_waiting"] else "ok") if healthy else "degraded"
     p=root/"data/mrt_research/runtime_status.json"
+    already_reported=reported_closed_keys(read(p),h["date"])
+    new_closed=[x for x in h["closed_issue_details"] if closed_issue_key(x) not in already_reported]
+    h["new_closed_issue_count"]=len(new_closed)
+    h["new_closed_issue_details"]=new_closed
+    h["reported_closed_issue_keys"]=sorted(already_reported|{closed_issue_key(x) for x in h["closed_issue_details"]})
+    # The first missed race still fails the check. Repeated reports of the
+    # same closed incident remain visible but no longer fail the whole job.
+    healthy=all(v=="success" for k,v in outcomes.items() if k!="shadow") and not h["collection_errors"] and not h["active_lineup_urgent"] and not h["active_entry_failure_count"] and not new_closed and not h["entry_integrity_issues"] and not h["micro_open_missing"] and not h["fusion_open_missing"] and h["micro_date"]==h["date"]==h["fusion_date"]
+    h["status"]=("waiting_lineup" if h["lineup_waiting"] else "ok") if healthy else "degraded"
     p.parent.mkdir(parents=True,exist_ok=True)
     tmp=p.with_suffix(".tmp");tmp.write_text(json.dumps(h,ensure_ascii=False,indent=2),encoding="utf-8");tmp.replace(p)
     return h
@@ -122,3 +154,5 @@ if __name__=="__main__":
         h=read(ROOT/"data/mrt_research/runtime_status.json")
         print(json.dumps(h,ensure_ascii=False))
         if h.get("status") not in HEALTHY_STATES:raise SystemExit("Runtime degraded; completed outputs were preserved.")
+        if h.get("closed_issue_count"):
+            print("::warning::Previously reported closed-race incidents remain in runtime_status.json; no repeated failure notification.")
