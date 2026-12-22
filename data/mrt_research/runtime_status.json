@@ -1,9 +1,9 @@
 {
-  "date": "2026-12-22",
-  "checked_at": "2026-12-22T14:56:37.573615+00:00",
-  "index_updated_at": "2026-12-22T14:55:56.381721+00:00",
-  "listed": 71,
-  "mrt_saved": 61,
+  "date": "2026-12-23",
+  "checked_at": "2026-12-22T15:00:46.917206+00:00",
+  "index_updated_at": null,
+  "listed": 0,
+  "mrt_saved": 0,
   "mrt_open": 0,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
@@ -12,44 +12,26 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 2,
-  "entry_failure_details": [
-    {
-      "race_id": "202612225301",
-      "reason": "Invalid rider roster: unconfirmed field size"
-    },
-    {
-      "race_id": "202612228708",
-      "reason": "Invalid rider roster: unconfirmed field size"
-    }
-  ],
-  "unsupported_count": 8,
-  "unsupported_ids": [
-    "202612222405",
-    "202612222406",
-    "202612224201",
-    "202612224202",
-    "202612227301",
-    "202612227302",
-    "202612228405",
-    "202612228406"
-  ],
+  "entry_failure_count": 0,
+  "entry_failure_details": [],
+  "unsupported_count": 0,
+  "unsupported_ids": [],
   "entry_integrity_issues": 0,
   "entry_integrity_details": [],
-  "micro_saved": 61,
-  "fusion_saved": 61,
+  "micro_saved": 0,
+  "fusion_saved": 0,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-22T14:56:04.257837+00:00",
-  "micro_date": "2026-12-22",
-  "fusion_updated_at": "2026-12-22T14:56:05.359636+00:00",
-  "fusion_date": "2026-12-22",
+  "micro_updated_at": "2026-12-22T15:00:36.334318+00:00",
+  "micro_date": "2026-12-23",
+  "fusion_updated_at": "2026-12-22T15:00:37.204887+00:00",
+  "fusion_date": "2026-12-23",
   "collection_errors": 0,
-  "entry_errors": 10,
+  "entry_errors": 0,
   "micro_rejected": 0,
-  "fusion_rejected": 0,
+  "fusion_rejected": 1,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "workflow_run",
+  "trigger": "schedule",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -59,5 +41,5 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "status": "degraded"
+  "status": "ok"
 }
