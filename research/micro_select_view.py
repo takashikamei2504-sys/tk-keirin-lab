@@ -4,7 +4,9 @@ Output to a disposable directory, never update prediction data.
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
-import json
+import json, re, subprocess, time
+from hashlib import sha256
+from datetime import timedelta
 from pathlib import Path
 import sys
 from urllib.request import urlopen
@@ -12,6 +14,121 @@ from urllib.request import urlopen
 RELEASE="63ade11fecd4f392c0b02de53ae9e13ff31cbe6d"
 SCHEMA="tk-micro-select-view/v1"
 LIVE="https://micro-odds-production.up.railway.app"
+REPO="takashikamei2504-sys/tk-keirin-lab"
+RUNS="actions/workflows/micro-select-forward.yml/runs?status=success&per_page=100"
+REPO_ID=1440780076
+
+def stamp(value):
+    t=datetime.fromisoformat(value.replace("Z","+00:00"))
+    if t.utcoffset() is None:raise ValueError("naive_timestamp")
+    return t
+
+def github_read(path,binary=False):
+    """Retry transient reads only; never convert an incomplete read into a report."""
+    cmd=["gh","api","repos/"+REPO+"/"+path]
+    if not binary:cmd+=["--paginate","--slurp"]
+    for attempt in range(3):
+        try:
+            raw=subprocess.run(cmd,check=True,capture_output=True,timeout=45).stdout
+            return raw if binary else json.loads(raw)
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as exc:
+            err=getattr(exc,"stderr",b"") or b""
+            match=re.search(rb"HTTP (\d{3})",err)
+            status=int(match[1]) if match else None
+            limited=status==429 or (status==403 and (b"rate limit" in err.lower() or b"secondary rate" in err.lower()))
+            retry=limited or status in (None,408,500,502,503,504)
+            print("github_read_error",status,"attempt",attempt+1,"rate_limited",limited,flush=True)
+            if attempt==2 or not retry:
+                # RuntimeError is deliberately not swallowed by pinned publications().
+                raise RuntimeError("github_read_failed_preserve_previous_view") from exc
+            time.sleep((30 if limited else 3)*(2**attempt))
+
+def atomic_cache(path,raw):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    tmp=path.with_suffix(".tmp");tmp.write_bytes(raw);tmp.replace(path)
+
+class EvidenceAPI:
+    """Cache completed run artifact metadata and digest-verified immutable ZIPs.
+    Run listing is always live; retry/attempt changes invalidate metadata.
+    The pinned verifier still checks every record and publication cutoff.
+    """
+    def __init__(self,root,request=github_read,now=None):
+        self.root=Path(root);self.request=request;self.now=now or datetime.now(timezone.utc)
+        self.runs={};self.artifacts={};self.hits=0;self.calls=0
+    def live(self,path,binary=False):
+        self.calls+=1
+        return self.request(path,binary=binary)
+    def collect_meta(self,pages,rid):
+        if not isinstance(pages,list) or not pages:raise RuntimeError("artifact_list_incomplete")
+        items=[m for page in pages for m in page["artifacts"]]
+        if len({m["id"] for m in items})!=len(items) or any(p["total_count"]!=len(items) for p in pages):
+            raise RuntimeError("artifact_list_incomplete")
+        matching=[m for m in items if m["name"]=="micro-select-paper-"+rid]
+        for m in matching:
+            if m.get("expired") is False and m.get("workflow_run",{}).get("id")==int(rid) and m["workflow_run"].get("head_sha")==RELEASE:
+                self.artifacts[str(m["id"])]=m
+        return matching
+    def cache_valid(self,pages,rid,fetched):
+        matching=self.collect_meta(pages,rid)
+        if not matching:
+            # A completed run's empty listing can be reused briefly, never
+            # for an in-progress or very recently completed run.
+            return self.now-stamp(fetched)<timedelta(days=7)
+        return all(m.get("expired") is False and m.get("expires_at") and stamp(m["expires_at"])>self.now for m in matching)
+    def __call__(self,path,binary=False):
+        if not binary and path==RUNS:
+            pages=self.live(path)
+            self.runs={str(r["id"]):r for p in pages for r in p["workflow_runs"] if r.get("head_sha")==RELEASE and r.get("conclusion")=="success" and r.get("status")=="completed" and r.get("repository",{}).get("id")==REPO_ID and r.get("head_repository",{}).get("id")==REPO_ID}
+            return pages
+        m=re.fullmatch(r"actions/runs/(\d+)/artifacts\?per_page=100",path)
+        if not binary and m:
+            rid=m[1];run=self.runs.get(rid)
+            stable=run and stamp(run["updated_at"])<=self.now-timedelta(minutes=15)
+            if stable:
+                key=sha256((rid+":"+str(run.get("run_attempt",1))+":"+run["updated_at"]).encode()).hexdigest()
+                p=self.root/"runs"/(key+".json")
+                try:
+                    saved=json.loads(p.read_bytes())
+                    if self.cache_valid(saved["pages"],rid,saved["fetched_at"]):
+                        self.hits+=1;return saved["pages"]
+                except (OSError,ValueError,KeyError,TypeError,RuntimeError):pass
+            pages=self.live(path)
+            self.collect_meta(pages,rid)
+            if stable and self.cache_valid(pages,rid,self.now.isoformat()):
+                atomic_cache(p,json.dumps({"pages":pages,"fetched_at":self.now.isoformat()}).encode())
+            return pages
+        m=re.fullmatch(r"actions/artifacts/(\d+)/zip",path)
+        if binary and m:
+            meta=self.artifacts.get(m[1],{});digest=meta.get("digest","")
+            # Only content addressed, previously authenticated archive bytes
+            # can be reused. Rehash every read before the pinned verifier.
+            if re.fullmatch(r"sha256:[0-9a-f]{64}",digest):
+                p=self.root/"zips"/(digest[7:]+".zip")
+                def valid(raw):return 0<len(raw)<=20_000_000 and sha256(raw).hexdigest()==digest[7:]
+                try:
+                    if p.stat().st_size<=20_000_000:
+                        raw=p.read_bytes()
+                        if valid(raw):self.hits+=1;return raw
+                except OSError:pass
+                raw=self.live(path,binary=True)
+                if not valid(raw):raise RuntimeError("archive_digest_mismatch_preserve_previous_view")
+                atomic_cache(p,raw);return raw
+        return self.live(path,binary=binary)
+
+def guard_existing(out,previous):
+    """Never replace the public view with a smaller authenticated cohort."""
+    old=previous/"summary.json"
+    if not old.exists():return
+    prior=json.loads(old.read_text());new=json.loads((out/"summary.json").read_text())
+    if prior["schema"]!=SCHEMA or new["schema"]!=SCHEMA or prior["release"]!=RELEASE or new["release"]!=RELEASE:
+        raise ValueError("published_view_schema")
+    if new["authenticated_publications"]<prior["authenticated_publications"]:
+        raise RuntimeError("authenticated_coverage_regression_preserve_previous_view")
+    for day in prior["days"]:
+        prev_ids={x["race_id"] for x in json.loads((previous/"days"/(day+".json")).read_text())["races"]}
+        next_day=out/"days"/(day+".json")
+        new_ids={x["race_id"] for x in json.loads(next_day.read_text())["races"]} if next_day.exists() else set()
+        if not prev_ids<=new_ids:raise RuntimeError("authenticated_race_missing_preserve_previous_view")
 
 def load_results(root,day):
     p=root/"data/mrt"/day/"results.json"
@@ -72,9 +189,20 @@ def build(root,out,forward):
 
 def main():
     p=argparse.ArgumentParser()
-    for x in ("root","out","research-code"):p.add_argument("--"+x,type=Path,required=True)
+    p.add_argument("--out",type=Path,required=True)
+    for x in ("root","research-code"):p.add_argument("--"+x,type=Path)
+
+    p.add_argument("--cache",type=Path)
+    p.add_argument("--check-existing",type=Path)
     a=p.parse_args()
+    if a.check_existing:
+        guard_existing(a.out,a.check_existing);return
+    if not a.root or not a.research_code:raise ValueError("root_and_research_code_required")
     sys.path.insert(0,str(a.research_code/"research/micro_select"))
     import forward
-    build(a.root,a.out,forward)
+    if not a.cache:raise ValueError("cache_directory_required")
+    evidence=EvidenceAPI(a.cache)
+    forward.api=evidence
+    try:build(a.root,a.out,forward)
+    finally:print(json.dumps({"evidence_cache_hits":evidence.hits,"github_api_calls":evidence.calls}),flush=True)
 if __name__=="__main__":main()
