@@ -1,114 +1,82 @@
 {
   "date": "2026-12-24",
-  "checked_at": "2026-12-23T15:48:54.010393+00:00",
-  "index_updated_at": "2026-12-23T15:48:27.117581+00:00",
+  "checked_at": "2026-12-23T19:09:33.356405+00:00",
+  "index_updated_at": "2026-12-23T19:09:11.291242+00:00",
   "listed": 74,
   "mrt_saved": 61,
   "mrt_open": 61,
-  "entry_open_pending": 5,
-  "entry_open_pending_ids": [
-    "202612242401",
-    "202612245606",
-    "202612247503",
-    "202612248401",
-    "202612248402"
-  ],
+  "entry_open_pending": 0,
+  "entry_open_pending_ids": [],
   "lineup_waiting": 0,
   "lineup_waiting_ids": [],
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 7,
+  "entry_failure_count": 2,
   "entry_failure_details": [
     {
-      "race_id": "202612242401",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612242402",
-      "reason": "Missing or duplicate entry rows"
-    },
-    {
-      "race_id": "202612244705",
-      "reason": "Missing or duplicate entry rows"
-    },
-    {
-      "race_id": "202612245606",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612247503",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612248401",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
+      "race_id": "202612245612",
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612248402",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
+      "reason": "Entry identity mismatch"
     }
   ],
-  "active_entry_failure_count": 7,
+  "active_entry_failure_count": 2,
   "active_entry_failure_details": [
     {
-      "race_id": "202612242401",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612242402",
-      "reason": "Missing or duplicate entry rows"
-    },
-    {
-      "race_id": "202612244705",
-      "reason": "Missing or duplicate entry rows"
-    },
-    {
-      "race_id": "202612245606",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612247503",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
-    },
-    {
-      "race_id": "202612248401",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
+      "race_id": "202612245612",
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612248402",
-      "reason": "Invalid rider roster: Fallback race identity mismatch"
+      "reason": "Entry identity mismatch"
     }
   ],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
   "closed_issue_count": 0,
   "closed_issue_details": [],
-  "unsupported_count": 6,
+  "unsupported_count": 11,
   "unsupported_ids": [
+    "202612242401",
+    "202612242402",
     "202612242404",
     "202612242410",
+    "202612245606",
     "202612247501",
     "202612247502",
+    "202612247503",
+    "202612248401",
     "202612248404",
     "202612248410"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
+  "entry_integrity_issues": 2,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612245612",
+      "reason": "entry_identity_unverified"
+    },
+    {
+      "race_id": "202612248402",
+      "reason": "entry_identity_unverified"
+    }
+  ],
   "micro_saved": 61,
   "fusion_saved": 61,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-23T15:48:36.306487+00:00",
+  "micro_updated_at": "2026-12-23T19:09:19.155137+00:00",
   "micro_date": "2026-12-24",
-  "fusion_updated_at": "2026-12-23T15:48:37.958561+00:00",
+  "fusion_updated_at": "2026-12-23T19:09:20.257132+00:00",
   "fusion_date": "2026-12-24",
   "collection_errors": 0,
-  "entry_errors": 13,
+  "entry_errors": 8,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
