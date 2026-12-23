@@ -1,10 +1,10 @@
 {
   "date": "2026-12-24",
-  "checked_at": "2026-12-23T19:09:33.356405+00:00",
-  "index_updated_at": "2026-12-23T19:09:11.291242+00:00",
+  "checked_at": "2026-12-23T20:16:07.909754+00:00",
+  "index_updated_at": "2026-12-23T20:15:41.594484+00:00",
   "listed": 74,
-  "mrt_saved": 61,
-  "mrt_open": 61,
+  "mrt_saved": 62,
+  "mrt_open": 62,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
   "lineup_waiting": 0,
@@ -12,33 +12,15 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 2,
-  "entry_failure_details": [
-    {
-      "race_id": "202612245612",
-      "reason": "Entry identity mismatch"
-    },
-    {
-      "race_id": "202612248402",
-      "reason": "Entry identity mismatch"
-    }
-  ],
-  "active_entry_failure_count": 2,
-  "active_entry_failure_details": [
-    {
-      "race_id": "202612245612",
-      "reason": "Entry identity mismatch"
-    },
-    {
-      "race_id": "202612248402",
-      "reason": "Entry identity mismatch"
-    }
-  ],
+  "entry_failure_count": 0,
+  "entry_failure_details": [],
+  "active_entry_failure_count": 0,
+  "active_entry_failure_details": [],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
   "closed_issue_count": 0,
   "closed_issue_details": [],
-  "unsupported_count": 11,
+  "unsupported_count": 12,
   "unsupported_ids": [
     "202612242401",
     "202612242402",
@@ -49,30 +31,22 @@
     "202612247502",
     "202612247503",
     "202612248401",
+    "202612248402",
     "202612248404",
     "202612248410"
   ],
-  "entry_integrity_issues": 2,
-  "entry_integrity_details": [
-    {
-      "race_id": "202612245612",
-      "reason": "entry_identity_unverified"
-    },
-    {
-      "race_id": "202612248402",
-      "reason": "entry_identity_unverified"
-    }
-  ],
-  "micro_saved": 61,
-  "fusion_saved": 61,
+  "entry_integrity_issues": 0,
+  "entry_integrity_details": [],
+  "micro_saved": 62,
+  "fusion_saved": 62,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-23T19:09:19.155137+00:00",
+  "micro_updated_at": "2026-12-23T20:15:50.911170+00:00",
   "micro_date": "2026-12-24",
-  "fusion_updated_at": "2026-12-23T19:09:20.257132+00:00",
+  "fusion_updated_at": "2026-12-23T20:15:52.283516+00:00",
   "fusion_date": "2026-12-24",
   "collection_errors": 0,
-  "entry_errors": 8,
+  "entry_errors": 6,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
@@ -89,5 +63,5 @@
   "new_closed_issue_count": 0,
   "new_closed_issue_details": [],
   "reported_closed_issue_keys": [],
-  "status": "degraded"
+  "status": "ok"
 }
