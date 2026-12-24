@@ -1,25 +1,57 @@
 {
   "date": "2026-12-24",
-  "checked_at": "2026-12-23T21:21:56.066396+00:00",
-  "index_updated_at": "2026-12-23T21:21:30.499438+00:00",
+  "checked_at": "2026-12-24T01:43:00.812701+00:00",
+  "index_updated_at": "2026-12-24T01:42:33.404496+00:00",
   "listed": 74,
-  "mrt_saved": 62,
-  "mrt_open": 62,
-  "entry_open_pending": 0,
-  "entry_open_pending_ids": [],
+  "mrt_saved": 58,
+  "mrt_open": 58,
+  "entry_open_pending": 1,
+  "entry_open_pending_ids": [
+    "202612248605"
+  ],
   "lineup_waiting": 0,
   "lineup_waiting_ids": [],
-  "lineup_urgent": 0,
-  "lineup_urgent_ids": [],
+  "lineup_urgent": 3,
+  "lineup_urgent_ids": [
+    "202612247504",
+    "202612247505",
+    "202612247506"
+  ],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 0,
-  "entry_failure_details": [],
-  "active_entry_failure_count": 0,
-  "active_entry_failure_details": [],
+  "entry_failure_count": 1,
+  "entry_failure_details": [
+    {
+      "race_id": "202612248605",
+      "reason": "Lineup not yet published; fallback: Fallback lineup order invalid"
+    }
+  ],
+  "active_entry_failure_count": 1,
+  "active_entry_failure_details": [
+    {
+      "race_id": "202612248605",
+      "reason": "Lineup not yet published; fallback: Fallback lineup order invalid"
+    }
+  ],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
-  "closed_issue_count": 0,
-  "closed_issue_details": [],
+  "closed_issue_count": 3,
+  "closed_issue_details": [
+    {
+      "race_id": "202612247504",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612247505",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612247506",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    }
+  ],
   "unsupported_count": 12,
   "unsupported_ids": [
     "202612242401",
@@ -35,22 +67,183 @@
     "202612248404",
     "202612248410"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
-  "micro_saved": 62,
-  "fusion_saved": 62,
+  "entry_integrity_issues": 40,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612242403",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612242405",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612242406",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612242407",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612242409",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612242601",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612242602",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612242604",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612242605",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612242606",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612242607",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612244704",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612244705",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612244707",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612245602",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612245605",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612245607",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612245609",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612245610",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612245611",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612245612",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612246101",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612246104",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612246106",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612246107",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612246109",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612246111",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612246112",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612247507",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248403",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248405",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248408",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248409",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248411",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248601",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248602",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248603",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248604",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248606",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612248607",
+      "reason": "frozen_identity_changed"
+    }
+  ],
+  "micro_saved": 58,
+  "fusion_saved": 58,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-23T21:21:39.572452+00:00",
+  "micro_updated_at": "2026-12-24T01:42:42.602948+00:00",
   "micro_date": "2026-12-24",
-  "fusion_updated_at": "2026-12-23T21:21:40.887379+00:00",
+  "fusion_updated_at": "2026-12-24T01:42:43.974481+00:00",
   "fusion_date": "2026-12-24",
   "collection_errors": 0,
-  "entry_errors": 6,
+  "entry_errors": 10,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -60,8 +253,28 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "new_closed_issue_count": 0,
-  "new_closed_issue_details": [],
-  "reported_closed_issue_keys": [],
-  "status": "ok"
+  "new_closed_issue_count": 3,
+  "new_closed_issue_details": [
+    {
+      "race_id": "202612247504",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612247505",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612247506",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    }
+  ],
+  "reported_closed_issue_keys": [
+    "202612247504:lineup_missing_at_close",
+    "202612247505:lineup_missing_at_close",
+    "202612247506:lineup_missing_at_close"
+  ],
+  "status": "degraded"
 }
