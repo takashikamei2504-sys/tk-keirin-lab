@@ -1,17 +1,17 @@
 {
   "date": "2026-12-24",
-  "checked_at": "2026-12-24T08:46:56.599012+00:00",
-  "index_updated_at": "2026-12-24T08:46:03.600437+00:00",
+  "checked_at": "2026-12-24T10:46:17.101374+00:00",
+  "index_updated_at": "2026-12-24T10:45:21.460255+00:00",
   "listed": 74,
-  "mrt_saved": 31,
-  "mrt_open": 31,
+  "mrt_saved": 23,
+  "mrt_open": 23,
   "entry_open_pending": 1,
   "entry_open_pending_ids": [
     "202612248605"
   ],
   "lineup_waiting": 0,
   "lineup_waiting_ids": [],
-  "lineup_urgent": 30,
+  "lineup_urgent": 38,
   "lineup_urgent_ids": [
     "202612242403",
     "202612242405",
@@ -37,12 +37,20 @@
     "202612246104",
     "202612246105",
     "202612246106",
+    "202612246107",
+    "202612246108",
+    "202612246109",
+    "202612246110",
     "202612247504",
     "202612247505",
     "202612247506",
     "202612247507",
     "202612248403",
-    "202612248405"
+    "202612248405",
+    "202612248406",
+    "202612248407",
+    "202612248408",
+    "202612248409"
   ],
   "lineup_alert_minutes": 60,
   "entry_failure_count": 1,
@@ -61,7 +69,7 @@
   ],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
-  "closed_issue_count": 30,
+  "closed_issue_count": 38,
   "closed_issue_details": [
     {
       "race_id": "202612242403",
@@ -184,6 +192,26 @@
       "reason": "Lineup not yet published"
     },
     {
+      "race_id": "202612246107",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612246108",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612246109",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612246110",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
       "race_id": "202612247504",
       "kind": "lineup_missing_at_close",
       "reason": "Lineup not yet published"
@@ -212,6 +240,26 @@
       "race_id": "202612248405",
       "kind": "lineup_missing_at_close",
       "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612248406",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612248407",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612248408",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612248409",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
     }
   ],
   "unsupported_count": 12,
@@ -229,7 +277,7 @@
     "202612248404",
     "202612248410"
   ],
-  "entry_integrity_issues": 22,
+  "entry_integrity_issues": 18,
   "entry_integrity_details": [
     {
       "race_id": "202612242601",
@@ -268,27 +316,11 @@
       "reason": "frozen_identity_changed"
     },
     {
-      "race_id": "202612246107",
-      "reason": "frozen_identity_changed"
-    },
-    {
-      "race_id": "202612246109",
-      "reason": "frozen_identity_changed"
-    },
-    {
       "race_id": "202612246111",
       "reason": "frozen_identity_changed"
     },
     {
       "race_id": "202612246112",
-      "reason": "frozen_identity_changed"
-    },
-    {
-      "race_id": "202612248408",
-      "reason": "frozen_identity_changed"
-    },
-    {
-      "race_id": "202612248409",
       "reason": "frozen_identity_changed"
     },
     {
@@ -320,20 +352,20 @@
       "reason": "frozen_identity_changed"
     }
   ],
-  "micro_saved": 31,
-  "fusion_saved": 31,
+  "micro_saved": 23,
+  "fusion_saved": 23,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-24T08:46:12.864165+00:00",
+  "micro_updated_at": "2026-12-24T10:45:28.631709+00:00",
   "micro_date": "2026-12-24",
-  "fusion_updated_at": "2026-12-24T08:46:14.277002+00:00",
+  "fusion_updated_at": "2026-12-24T10:45:29.703279+00:00",
   "fusion_date": "2026-12-24",
   "collection_errors": 0,
-  "entry_errors": 37,
+  "entry_errors": 45,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -343,10 +375,45 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "new_closed_issue_count": 1,
+  "new_closed_issue_count": 8,
   "new_closed_issue_details": [
     {
-      "race_id": "202612246106",
+      "race_id": "202612246107",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612246108",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612246109",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612246110",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612248406",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612248407",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612248408",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612248409",
       "kind": "lineup_missing_at_close",
       "reason": "Lineup not yet published"
     }
@@ -376,12 +443,20 @@
     "202612246104:lineup_missing_at_close",
     "202612246105:lineup_missing_at_close",
     "202612246106:lineup_missing_at_close",
+    "202612246107:lineup_missing_at_close",
+    "202612246108:lineup_missing_at_close",
+    "202612246109:lineup_missing_at_close",
+    "202612246110:lineup_missing_at_close",
     "202612247504:lineup_missing_at_close",
     "202612247505:lineup_missing_at_close",
     "202612247506:lineup_missing_at_close",
     "202612247507:lineup_missing_at_close",
     "202612248403:lineup_missing_at_close",
-    "202612248405:lineup_missing_at_close"
+    "202612248405:lineup_missing_at_close",
+    "202612248406:lineup_missing_at_close",
+    "202612248407:lineup_missing_at_close",
+    "202612248408:lineup_missing_at_close",
+    "202612248409:lineup_missing_at_close"
   ],
   "status": "degraded"
 }
