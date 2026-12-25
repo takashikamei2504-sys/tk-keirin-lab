@@ -1,7 +1,7 @@
 {
   "date": "2026-12-25",
-  "checked_at": "2026-12-24T21:32:09.399512+00:00",
-  "index_updated_at": "2026-12-24T21:30:51.137384+00:00",
+  "checked_at": "2026-12-25T00:32:47.818995+00:00",
+  "index_updated_at": "2026-12-25T00:31:30.816443+00:00",
   "listed": 76,
   "mrt_saved": 70,
   "mrt_open": 70,
@@ -29,22 +29,135 @@
     "202612257502",
     "202612257503"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
+  "entry_integrity_issues": 28,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612252303",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612252304",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612252307",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612252308",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612252309",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612252310",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612252311",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612253505",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612253509",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612253511",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612253512",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612255602",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612255605",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612255607",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612255609",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612255610",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612255611",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612255612",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612256101",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612256104",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612256106",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612256107",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612256109",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612256111",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612256112",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612257505",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612257506",
+      "reason": "frozen_identity_changed"
+    },
+    {
+      "race_id": "202612257507",
+      "reason": "frozen_identity_changed"
+    }
+  ],
   "micro_saved": 70,
   "fusion_saved": 70,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-24T21:30:57.681097+00:00",
+  "micro_updated_at": "2026-12-25T00:31:36.730480+00:00",
   "micro_date": "2026-12-25",
-  "fusion_updated_at": "2026-12-24T21:30:58.623846+00:00",
+  "fusion_updated_at": "2026-12-25T00:31:37.568507+00:00",
   "fusion_date": "2026-12-25",
   "collection_errors": 0,
   "entry_errors": 4,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -57,5 +170,5 @@
   "new_closed_issue_count": 0,
   "new_closed_issue_details": [],
   "reported_closed_issue_keys": [],
-  "status": "ok"
+  "status": "degraded"
 }
