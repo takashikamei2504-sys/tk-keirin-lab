@@ -1,20 +1,19 @@
 {
   "date": "2026-12-26",
-  "checked_at": "2026-12-26T01:51:08.831679+00:00",
-  "index_updated_at": "2026-12-26T01:48:41.850050+00:00",
+  "checked_at": "2026-12-26T06:34:18.764559+00:00",
+  "index_updated_at": "2026-12-26T06:31:56.562067+00:00",
   "listed": 64,
-  "mrt_saved": 33,
-  "mrt_open": 28,
-  "entry_open_pending": 26,
+  "mrt_saved": 46,
+  "mrt_open": 31,
+  "entry_open_pending": 2,
   "entry_open_pending_ids": [
-    "202612262305",
-    "202612262601",
-    "202612262602",
-    "202612262603",
-    "202612262604",
-    "202612262605",
-    "202612262606",
-    "202612262607",
+    "202612265611",
+    "202612265612"
+  ],
+  "lineup_waiting": 0,
+  "lineup_waiting_ids": [],
+  "lineup_urgent": 11,
+  "lineup_urgent_ids": [
     "202612265601",
     "202612265602",
     "202612265603",
@@ -25,68 +24,85 @@
     "202612265609",
     "202612265610",
     "202612265611",
-    "202612265612",
-    "202612268601",
-    "202612268602",
-    "202612268603",
-    "202612268604",
-    "202612268605",
-    "202612268606",
-    "202612268607"
-  ],
-  "lineup_waiting": 23,
-  "lineup_waiting_ids": [
-    "202612262601",
-    "202612262602",
-    "202612262603",
-    "202612262604",
-    "202612262605",
-    "202612262606",
-    "202612262607",
-    "202612265603",
-    "202612265604",
-    "202612265605",
-    "202612265607",
-    "202612265608",
-    "202612265609",
-    "202612265610",
-    "202612265611",
-    "202612265612",
-    "202612268601",
-    "202612268602",
-    "202612268603",
-    "202612268604",
-    "202612268605",
-    "202612268606",
-    "202612268607"
-  ],
-  "lineup_urgent": 2,
-  "lineup_urgent_ids": [
-    "202612265601",
-    "202612265602"
+    "202612265612"
   ],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 1,
+  "entry_failure_count": 2,
   "entry_failure_details": [
     {
       "race_id": "202612262305",
       "reason": "Invalid rider roster: Fallback roster mismatch"
+    },
+    {
+      "race_id": "202612262605",
+      "reason": "Entry identity mismatch"
     }
   ],
   "active_entry_failure_count": 1,
   "active_entry_failure_details": [
     {
-      "race_id": "202612262305",
-      "reason": "Invalid rider roster: Fallback roster mismatch"
+      "race_id": "202612262605",
+      "reason": "Entry identity mismatch"
     }
   ],
   "active_lineup_urgent": 2,
   "active_lineup_urgent_ids": [
-    "202612265601",
-    "202612265602"
+    "202612265611",
+    "202612265612"
   ],
-  "closed_issue_count": 0,
-  "closed_issue_details": [],
+  "closed_issue_count": 10,
+  "closed_issue_details": [
+    {
+      "race_id": "202612262305",
+      "reason": "Invalid rider roster: Fallback roster mismatch",
+      "kind": "field_size_unverified"
+    },
+    {
+      "race_id": "202612265601",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265602",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265603",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265604",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265605",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265607",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265608",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265609",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265610",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    }
+  ],
   "unsupported_count": 5,
   "unsupported_ids": [
     "202612263506",
@@ -95,22 +111,27 @@
     "202612268501",
     "202612268502"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
-  "micro_saved": 33,
-  "fusion_saved": 33,
+  "entry_integrity_issues": 1,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612262605",
+      "reason": "entry_identity_unverified"
+    }
+  ],
+  "micro_saved": 46,
+  "fusion_saved": 46,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-26T01:48:51.236164+00:00",
+  "micro_updated_at": "2026-12-26T06:32:03.952840+00:00",
   "micro_date": "2026-12-26",
-  "fusion_updated_at": "2026-12-26T01:48:52.566083+00:00",
+  "fusion_updated_at": "2026-12-26T06:32:05.165313+00:00",
   "fusion_date": "2026-12-26",
   "collection_errors": 0,
-  "entry_errors": 30,
+  "entry_errors": 17,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -120,8 +141,70 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "new_closed_issue_count": 0,
-  "new_closed_issue_details": [],
-  "reported_closed_issue_keys": [],
+  "new_closed_issue_count": 10,
+  "new_closed_issue_details": [
+    {
+      "race_id": "202612262305",
+      "reason": "Invalid rider roster: Fallback roster mismatch",
+      "kind": "field_size_unverified"
+    },
+    {
+      "race_id": "202612265601",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265602",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265603",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265604",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265605",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265607",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265608",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265609",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    },
+    {
+      "race_id": "202612265610",
+      "kind": "lineup_missing_at_close",
+      "reason": "Lineup not yet published"
+    }
+  ],
+  "reported_closed_issue_keys": [
+    "202612262305:field_size_unverified",
+    "202612265601:lineup_missing_at_close",
+    "202612265602:lineup_missing_at_close",
+    "202612265603:lineup_missing_at_close",
+    "202612265604:lineup_missing_at_close",
+    "202612265605:lineup_missing_at_close",
+    "202612265607:lineup_missing_at_close",
+    "202612265608:lineup_missing_at_close",
+    "202612265609:lineup_missing_at_close",
+    "202612265610:lineup_missing_at_close"
+  ],
   "status": "degraded"
 }
