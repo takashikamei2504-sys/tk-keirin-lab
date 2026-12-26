@@ -1,10 +1,10 @@
 {
   "date": "2026-12-26",
-  "checked_at": "2026-12-26T08:04:12.544268+00:00",
-  "index_updated_at": "2026-12-26T08:01:52.344485+00:00",
+  "checked_at": "2026-12-26T08:36:46.311330+00:00",
+  "index_updated_at": "2026-12-26T08:34:16.816604+00:00",
   "listed": 64,
   "mrt_saved": 47,
-  "mrt_open": 27,
+  "mrt_open": 26,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
   "lineup_waiting": 0,
@@ -112,16 +112,16 @@
   "fusion_saved": 47,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-26T08:01:58.655649+00:00",
+  "micro_updated_at": "2026-12-26T08:34:25.983576+00:00",
   "micro_date": "2026-12-26",
-  "fusion_updated_at": "2026-12-26T08:01:59.557461+00:00",
+  "fusion_updated_at": "2026-12-26T08:34:27.314392+00:00",
   "fusion_date": "2026-12-26",
   "collection_errors": 0,
   "entry_errors": 16,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "workflow_run",
+  "trigger": "schedule",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -131,14 +131,8 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "new_closed_issue_count": 1,
-  "new_closed_issue_details": [
-    {
-      "race_id": "202612265612",
-      "kind": "lineup_missing_at_close",
-      "reason": "Lineup not yet published"
-    }
-  ],
+  "new_closed_issue_count": 0,
+  "new_closed_issue_details": [],
   "reported_closed_issue_keys": [
     "202612262305:field_size_unverified",
     "202612265601:lineup_missing_at_close",
@@ -153,5 +147,5 @@
     "202612265611:lineup_missing_at_close",
     "202612265612:lineup_missing_at_close"
   ],
-  "status": "degraded"
+  "status": "ok"
 }
