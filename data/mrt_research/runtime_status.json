@@ -1,7 +1,7 @@
 {
   "date": "2026-12-27",
-  "checked_at": "2026-12-26T23:13:56.378836+00:00",
-  "index_updated_at": "2026-12-26T23:11:27.833510+00:00",
+  "checked_at": "2026-12-26T23:41:18.753724+00:00",
+  "index_updated_at": "2026-12-26T23:38:58.465110+00:00",
   "listed": 81,
   "mrt_saved": 51,
   "mrt_open": 51,
@@ -27,7 +27,7 @@
     "202612278606",
     "202612278607"
   ],
-  "lineup_waiting": 19,
+  "lineup_waiting": 18,
   "lineup_waiting_ids": [
     "202612272602",
     "202612272603",
@@ -35,7 +35,6 @@
     "202612272605",
     "202612272606",
     "202612272607",
-    "202612274702",
     "202612274703",
     "202612274704",
     "202612274705",
@@ -52,10 +51,20 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 0,
-  "entry_failure_details": [],
-  "active_entry_failure_count": 0,
-  "active_entry_failure_details": [],
+  "entry_failure_count": 1,
+  "entry_failure_details": [
+    {
+      "race_id": "202612274702",
+      "reason": "Invalid rider roster: Fallback roster mismatch"
+    }
+  ],
+  "active_entry_failure_count": 1,
+  "active_entry_failure_details": [
+    {
+      "race_id": "202612274702",
+      "reason": "Invalid rider roster: Fallback roster mismatch"
+    }
+  ],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
   "closed_issue_count": 0,
@@ -80,16 +89,16 @@
   "fusion_saved": 51,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-26T23:11:37.216132+00:00",
+  "micro_updated_at": "2026-12-26T23:39:04.748185+00:00",
   "micro_date": "2026-12-27",
-  "fusion_updated_at": "2026-12-26T23:11:38.670694+00:00",
+  "fusion_updated_at": "2026-12-26T23:39:05.614246+00:00",
   "fusion_date": "2026-12-27",
   "collection_errors": 0,
   "entry_errors": 27,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "workflow_run",
+  "trigger": "schedule",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -102,5 +111,5 @@
   "new_closed_issue_count": 0,
   "new_closed_issue_details": [],
   "reported_closed_issue_keys": [],
-  "status": "waiting_lineup"
+  "status": "degraded"
 }
