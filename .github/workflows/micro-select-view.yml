@@ -21,7 +21,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Suppress duplicate scheduled backup
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            runs="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/micro-select-view.yml/runs" -f branch=main -f event=workflow_dispatch -f per_page=10)"
+            recent="$(jq '[.workflow_runs[] | select(.status=="completed" and .conclusion=="success" and ((.created_at|fromdateiso8601)>=(now-2100)))] | length' <<< "$runs")"
+            if [ "$recent" -gt 0 ]; then
+              echo 'run=false' >> "$GITHUB_OUTPUT"
+              echo 'Scheduled backup skipped: a recent primary dispatch already completed.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo 'run=true' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
         with:
           path: source
           persist-credentials: false
@@ -31,14 +48,17 @@ jobs:
             data/mrt
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
         with:
           ref: 63ade11fecd4f392c0b02de53ae9e13ff31cbe6d
           path: pinned
           persist-credentials: false
           sparse-checkout: research/micro_select
       - name: Test evidence cache and publication safeguards
+        if: steps.gate.outputs.run == 'true'
         run: python -m unittest discover -s source/research -p test_micro_select_view.py -v
       - name: Restore authenticated immutable evidence
+        if: steps.gate.outputs.run == 'true'
         uses: actions/cache/restore@v4
         continue-on-error: true
         with:
@@ -47,27 +67,40 @@ jobs:
           restore-keys: |
             micro-select-view-evidence-v1-
       - name: Verify and build view
+        if: steps.gate.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python source/research/micro_select_view.py --root source --research-code pinned --out "$RUNNER_TEMP/select-view" --cache "$RUNNER_TEMP/micro-select-view-evidence"
       - name: Persist successfully retrieved evidence even after a read failure
-        if: always()
+        if: always() && steps.gate.outputs.run == 'true'
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/micro-select-view-evidence
           key: micro-select-view-evidence-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
         with:
           ref: research/micro-select-public
           path: public-view
           sparse-checkout: micro-select-view
       - name: Publish research feed only
+        if: steps.gate.outputs.run == 'true'
         run: |
           set -euo pipefail
           mkdir -p public-view/micro-select-view
-          python source/research/micro_select_view.py --out "$RUNNER_TEMP/select-view" --check-existing public-view/micro-select-view
+          if python source/research/micro_select_view.py --out "$RUNNER_TEMP/select-view" --check-existing public-view/micro-select-view; then
+            :
+          else
+            rc=$?
+            if [ "$rc" -eq 78 ]; then
+              echo "::warning title=Micro Select HOLD::Authenticated cohort regression; previous published feed preserved. No new publication."
+              printf '%s\n' '## HOLD — publication not updated' 'Authenticated cohort or race coverage regressed. Previous verified feed was retained; investigate missing source evidence. This is not a successful publication.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            exit "$rc"
+          fi
           cp -r "$RUNNER_TEMP/select-view/." public-view/micro-select-view/
           cd public-view
           git config user.name "github-actions[bot]"

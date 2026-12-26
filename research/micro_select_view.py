@@ -3,7 +3,7 @@ Output to a disposable directory, never update prediction data.
 """
 import argparse
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import json, re, subprocess, time
 from hashlib import sha256
 from datetime import timedelta
@@ -17,6 +17,15 @@ LIVE="https://micro-odds-production.up.railway.app"
 REPO="takashikamei2504-sys/tk-keirin-lab"
 RUNS="actions/workflows/micro-select-forward.yml/runs?status=success&per_page=100"
 REPO_ID=1440780076
+# The cohort starts on 2026-12-11 JST (2026-12-10 UTC).
+RUN_START=date(2026,12,10)
+WORKFLOW_SEARCH_LIMIT=1000
+
+class CoverageHold(RuntimeError):
+    """A previously published authenticated cohort must not shrink."""
+
+def run_day_path(day):
+    return RUNS+"&head_sha="+RELEASE+"&created="+day.isoformat()
 
 def stamp(value):
     t=datetime.fromisoformat(value.replace("Z","+00:00"))
@@ -58,6 +67,38 @@ class EvidenceAPI:
     def live(self,path,binary=False):
         self.calls+=1
         return self.request(path,binary=binary)
+    def list_runs(self):
+        """Complete, bounded searches: GitHub caps filtered searches at 1,000.
+        Verify each UTC day independently before passing records to the pinned
+        verifier. An incomplete day is never treated as an empty day.
+        """
+        day=RUN_START
+        end=self.now.astimezone(timezone.utc).date()
+        all_runs=[]
+        seen=set()
+        while day<=end:
+            pages=self.live(run_day_path(day))
+            if not isinstance(pages,list) or not pages:
+                raise RuntimeError("workflow_run_list_incomplete:"+day.isoformat())
+            try:
+                rows=[r for p in pages for r in p["workflow_runs"]]
+                totals={p["total_count"] for p in pages}
+                ids={r["id"] for r in rows}
+                valid=(totals=={len(rows)} and len(rows)<WORKFLOW_SEARCH_LIMIT
+                       and len(ids)==len(rows) and not seen.intersection(ids)
+                       and all(stamp(r["created_at"]).astimezone(timezone.utc).date()==day
+                               and r["head_sha"]==RELEASE and r["status"]=="completed"
+                               and r["conclusion"]=="success" for r in rows))
+            except (KeyError,TypeError,ValueError,AttributeError):
+                valid=False
+            if not valid:
+                raise RuntimeError("workflow_run_list_incomplete_or_capped:"+day.isoformat())
+            seen.update(ids)
+            all_runs.extend(rows)
+            day+=timedelta(days=1)
+        print(json.dumps({"workflow_runs_verified":len(all_runs),"utc_start":RUN_START.isoformat(),
+                          "utc_end":end.isoformat()}),flush=True)
+        return [{"total_count":len(all_runs),"workflow_runs":all_runs}]
     def collect_meta(self,pages,rid):
         if not isinstance(pages,list) or not pages:raise RuntimeError("artifact_list_incomplete")
         items=[m for page in pages for m in page["artifacts"]]
@@ -77,7 +118,7 @@ class EvidenceAPI:
         return all(m.get("expired") is False and m.get("expires_at") and stamp(m["expires_at"])>self.now for m in matching)
     def __call__(self,path,binary=False):
         if not binary and path==RUNS:
-            pages=self.live(path)
+            pages=self.list_runs()
             self.runs={str(r["id"]):r for p in pages for r in p["workflow_runs"] if r.get("head_sha")==RELEASE and r.get("conclusion")=="success" and r.get("status")=="completed" and r.get("repository",{}).get("id")==REPO_ID and r.get("head_repository",{}).get("id")==REPO_ID}
             return pages
         m=re.fullmatch(r"actions/runs/(\d+)/artifacts\?per_page=100",path)
@@ -123,12 +164,12 @@ def guard_existing(out,previous):
     if prior["schema"]!=SCHEMA or new["schema"]!=SCHEMA or prior["release"]!=RELEASE or new["release"]!=RELEASE:
         raise ValueError("published_view_schema")
     if new["authenticated_publications"]<prior["authenticated_publications"]:
-        raise RuntimeError("authenticated_coverage_regression_preserve_previous_view")
+        raise CoverageHold("authenticated_coverage_regression_preserve_previous_view: "+str(prior["authenticated_publications"])+" -> "+str(new["authenticated_publications"]))
     for day in prior["days"]:
         prev_ids={x["race_id"] for x in json.loads((previous/"days"/(day+".json")).read_text())["races"]}
         next_day=out/"days"/(day+".json")
         new_ids={x["race_id"] for x in json.loads(next_day.read_text())["races"]} if next_day.exists() else set()
-        if not prev_ids<=new_ids:raise RuntimeError("authenticated_race_missing_preserve_previous_view")
+        if not prev_ids<=new_ids:raise CoverageHold("authenticated_race_missing_preserve_previous_view: "+day+" missing="+str(len(prev_ids-new_ids)))
 
 def load_results(root,day):
     p=root/"data/mrt"/day/"results.json"
@@ -196,7 +237,12 @@ def main():
     p.add_argument("--check-existing",type=Path)
     a=p.parse_args()
     if a.check_existing:
-        guard_existing(a.out,a.check_existing);return
+        try:
+            guard_existing(a.out,a.check_existing)
+        except CoverageHold as exc:
+            print("HOLD: "+str(exc),file=sys.stderr)
+            return 78
+        return 0
     if not a.root or not a.research_code:raise ValueError("root_and_research_code_required")
     sys.path.insert(0,str(a.research_code/"research/micro_select"))
     import forward
@@ -205,4 +251,4 @@ def main():
     forward.api=evidence
     try:build(a.root,a.out,forward)
     finally:print(json.dumps({"evidence_cache_hits":evidence.hits,"github_api_calls":evidence.calls}),flush=True)
-if __name__=="__main__":main()
+if __name__=="__main__":sys.exit(main())
