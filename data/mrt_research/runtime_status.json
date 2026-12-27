@@ -1,46 +1,26 @@
 {
   "date": "2026-12-27",
-  "checked_at": "2026-12-27T05:37:19.436109+00:00",
-  "index_updated_at": "2026-12-27T05:34:54.655359+00:00",
+  "checked_at": "2026-12-27T09:13:23.626513+00:00",
+  "index_updated_at": "2026-12-27T09:10:47.645033+00:00",
   "listed": 81,
   "mrt_saved": 68,
-  "mrt_open": 55,
-  "entry_open_pending": 1,
-  "entry_open_pending_ids": [
-    "202612274702"
-  ],
+  "mrt_open": 43,
+  "entry_open_pending": 0,
+  "entry_open_pending_ids": [],
   "lineup_waiting": 0,
   "lineup_waiting_ids": [],
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 2,
-  "entry_failure_details": [
-    {
-      "race_id": "202612274702",
-      "reason": "Invalid rider roster: Fallback roster mismatch"
-    },
-    {
-      "race_id": "202612278605",
-      "reason": "Entry identity mismatch"
-    }
-  ],
-  "active_entry_failure_count": 2,
-  "active_entry_failure_details": [
-    {
-      "race_id": "202612274702",
-      "reason": "Invalid rider roster: Fallback roster mismatch"
-    },
-    {
-      "race_id": "202612278605",
-      "reason": "Entry identity mismatch"
-    }
-  ],
+  "entry_failure_count": 0,
+  "entry_failure_details": [],
+  "active_entry_failure_count": 0,
+  "active_entry_failure_details": [],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
   "closed_issue_count": 0,
   "closed_issue_details": [],
-  "unsupported_count": 11,
+  "unsupported_count": 13,
   "unsupported_ids": [
     "202612272205",
     "202612272206",
@@ -51,30 +31,27 @@
     "202612274301",
     "202612274302",
     "202612274701",
+    "202612274702",
     "202612278501",
-    "202612278502"
+    "202612278502",
+    "202612278602"
   ],
-  "entry_integrity_issues": 1,
-  "entry_integrity_details": [
-    {
-      "race_id": "202612278605",
-      "reason": "entry_identity_unverified"
-    }
-  ],
+  "entry_integrity_issues": 0,
+  "entry_integrity_details": [],
   "micro_saved": 68,
   "fusion_saved": 68,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-27T05:35:00.761879+00:00",
+  "micro_updated_at": "2026-12-27T09:10:55.263411+00:00",
   "micro_date": "2026-12-27",
-  "fusion_updated_at": "2026-12-27T05:35:01.738826+00:00",
+  "fusion_updated_at": "2026-12-27T09:10:56.309943+00:00",
   "fusion_date": "2026-12-27",
   "collection_errors": 0,
-  "entry_errors": 10,
+  "entry_errors": 8,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -87,5 +64,5 @@
   "new_closed_issue_count": 0,
   "new_closed_issue_details": [],
   "reported_closed_issue_keys": [],
-  "status": "degraded"
+  "status": "ok"
 }
