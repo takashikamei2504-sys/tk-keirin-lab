@@ -1,10 +1,10 @@
 {
   "date": "2026-12-27",
-  "checked_at": "2026-12-27T02:18:13.322456+00:00",
-  "index_updated_at": "2026-12-27T02:15:49.795235+00:00",
+  "checked_at": "2026-12-27T02:40:17.805795+00:00",
+  "index_updated_at": "2026-12-27T02:37:55.214134+00:00",
   "listed": 81,
-  "mrt_saved": 51,
-  "mrt_open": 45,
+  "mrt_saved": 50,
+  "mrt_open": 43,
   "entry_open_pending": 22,
   "entry_open_pending_ids": [
     "202612272306",
@@ -35,7 +35,7 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 22,
+  "entry_failure_count": 23,
   "entry_failure_details": [
     {
       "race_id": "202612272306",
@@ -68,6 +68,10 @@
     {
       "race_id": "202612272607",
       "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612274306",
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612274701",
@@ -126,7 +130,7 @@
       "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
     }
   ],
-  "active_entry_failure_count": 22,
+  "active_entry_failure_count": 23,
   "active_entry_failure_details": [
     {
       "race_id": "202612272306",
@@ -159,6 +163,10 @@
     {
       "race_id": "202612272607",
       "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612274306",
+      "reason": "Entry identity mismatch"
     },
     {
       "race_id": "202612274701",
@@ -232,18 +240,23 @@
     "202612278501",
     "202612278502"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
-  "micro_saved": 51,
-  "fusion_saved": 51,
+  "entry_integrity_issues": 1,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612274306",
+      "reason": "entry_identity_unverified"
+    }
+  ],
+  "micro_saved": 50,
+  "fusion_saved": 50,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-27T02:15:57.547436+00:00",
+  "micro_updated_at": "2026-12-27T02:38:02.202795+00:00",
   "micro_date": "2026-12-27",
-  "fusion_updated_at": "2026-12-27T02:15:58.590999+00:00",
+  "fusion_updated_at": "2026-12-27T02:38:03.208662+00:00",
   "fusion_date": "2026-12-27",
   "collection_errors": 0,
-  "entry_errors": 30,
+  "entry_errors": 31,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
