@@ -1,0 +1,70 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b171c"><title>CROSS 213 | TK KEIRIN LAB</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:760px;background:#0b171c;color:#eef8f8;font:15px/1.6 system-ui;padding:20px 14px 70px;font-variant-numeric:tabular-nums}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+a,b,.accent{color:#66e2c1}a{text-decoration:none}h1{font-size:35px;letter-spacing:-1px;margin:15px 0 0}h2{font-size:18px;margin:22px 0 8px}small,p{color:#aec3ca;font-size:13px;margin:4px 0}
+article,details,.panel{background:#12262e;padding:14px;border:1px solid #28434b;border-radius:16px;margin:10px 0}
+select,button{max-width:100%;font:inherit;font-size:16px;color:#f3fafa;border:1px solid #38545c;background:#142b33;padding:7px 9px;border-radius:10px}
+nav{position:sticky;top:0;background:#0b171c;padding:8px 0;z-index:1;display:flex;gap:5px}nav button{flex:1;padding:7px 0}
+.active{background:#66e2c1;color:#0b171c;font-weight:bold}
+strong{font-size:21px}em{font-size:12px;color:#ffcf83;font-style:normal}table{width:100%;font-size:13px;border-collapse:collapse;text-align:right}td,th{padding:8px 1px;border-bottom:1px solid #28434b}td:first-child,th:first-child{text-align:left}th{color:#aec3ca;font-weight:400}
+summary{cursor:pointer}hr{border:0;border-top:1px solid #28434b}article .row{margin:5px 0}.won{border-color:#66e2c1}#msg{color:#ffcf83}
+</style>
+<header><a href="index.html">‹ TK KEIRIN LAB</a><small>SHADOW　/　v1.0</small></header>
+<h1>CROSS <span class="accent">213</span></h1>
+<p>男子 A級1・2班　7車 ｜ 仮想100円 / 点</p>
+<p id="msg" role="status">保存データを確認中…</p>
+<div class="row"><select id="day" aria-label="開催日"></select><select id="venue" aria-label="競輪場"></select><button id="refresh">更新</button></div>
+<nav id="modes"></nav>
+<div id="content"></div>
+<details><summary>固定ルールと集計方法</summary>
+<p>本線は得点首位を含むライン。同点は車番の小さい順。単騎を除く別線先頭 → 本線番手 → 本線先頭の三連単を判定します。</p>
+<p>A　得点順位 213・214・231・312・314・413 のいずれか。</p>
+<p>B　本線番手が得点首位で、別線先頭は得点2位または3位。</p>
+<p>AB　同じ買い目がAとBに一致。</p>
+<p>ABC　ABの1着車番が、同場・同日の直前の男子7車の結果から出した6または7の法則に一致。定数から前の1着・2着車番を引き、1〜7になるまで7を加算。</p>
+<p>各方式に同一の買い目があれば各方式に1回、全体では重複を除き1回集計。締切前に取得できた情報だけを保存し、欠車・上位同着・未確定は成績外。最高除外は最大払戻1件を引き、購入額は固定。自動投票は行いません。</p>
+</details>
+<script>
+const el=id=>document.getElementById(id), labels={ALL:'全体',A:'A',B:'B',AB:'AB',ABC:'ABC'}
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const yen=x=>x.toLocaleString('ja-JP')+'円',pct=(a,n)=>n?(a/n).toFixed(1)+'%':'—'
+const clock=s=>s?.slice(11,16)||'—'
+let db,mode='ALL'
+function options(id,vals){let s=el(id),old=s.value;s.replaceChildren(...vals.map(v=>new Option(v,v)));if(vals.includes(old))s.value=old}
+function render(){
+ const d=el('day').value,day=db.days[d],rows=Object.values(day.rows)
+ options('venue',['全場',...new Set(rows.map(x=>x.venue))])
+ const venue=el('venue').value
+ el('modes').innerHTML=Object.entries(labels).map(([k,v])=>'<button data-key="'+k+'" class="'+(mode===k?'active':'')+'">'+v+'</button>').join('')
+ const races=rows.filter(x=>venue==='全場'||x.venue===venue).sort((a,b)=>(a.close||'').localeCompare(b.close||''))
+ const bets=r=>r.tickets.filter(t=>mode==='ALL'||t.modes.includes(mode))
+ const show=races.filter(r=>bets(r).length&&r.status!=='excluded')
+ const now=new Date(Date.now()+32400000).toISOString().slice(0,16)
+ const closed=r=>now>=d+'T'+r.close
+ const abc=r=>r.law?'⑥→'+r.law[0]+'　⑦→'+r.law[1]+'　前R '+r.prev.join('-')+' / '+clock(r.checked):r.n===1?'前Rなし':closed(r)?'前Rの事前確認なし':'前Rの確定待ち・条件外'
+ let out='<p>配信元 '+esc(day.source?.slice(0,16).replace('T',' ')||'不明')+' JST</p>'
+ out+='<h2>'+labels[mode]+' ｜ '+show.length+'R・'+show.reduce((v,r)=>v+bets(r).length,0)+'点</h2>'
+ out+=show.map(r=>{
+ const hit=t=>r.result&&String(r.result)===String(t.cars)
+ return '<article class="'+(bets(r).some(hit)?'won':'')+'"><div class="row"><strong>'+esc(r.venue)+' '+r.n+'R</strong><small>締切 '+esc(r.close)+' ｜ '+(r.result?'確定':closed(r)?'結果待ち':'保存済み')+'</small></div><p>並び　'+r.lines.map(g=>g.join('−')).join('　')+'</p><p>得点順　'+r.order.join(' › ')+'</p><hr>'+bets(r).map(t=>'<div class="row"><strong>'+t.cars.join('−')+'</strong><b>'+t.modes.join(' · ')+'</b></div><p>得点順位 '+t.pat.split('').join('→')+(hit(t)?'　的中 '+yen(r.pay):'')+'</p>').join('')+'<hr><p>'+abc(r)+'</p><small>初回保存 '+clock(r.at)+'</small>'+(r.changed?'<em>　出走表変更あり・初回を保持</em>':'')+(r.result?'<p>結果 '+r.result.join('−')+'　払戻 '+yen(r.pay)+'</p>':'')+'</article>'
+ }).join('')||'<p>該当する保存済み予想はありません。</p>'
+ const wait=races.filter(r=>!show.includes(r))
+ const state={missed:'締切前の保存なし',waiting:'並び・得点等の取得待ち',excluded:'対象外',pending:'結果待ち'}
+ out+='<details><summary>その他の対象レース '+wait.length+'R</summary>'+wait.map(r=>'<p>'+esc(r.venue)+' '+r.n+'R　'+(state[r.status]||(mode==='ABC'&&r.tickets.some(t=>t.modes.includes('AB'))&&!r.law?abc(r):'該当なし'))+'</p>').join('')+'</details>'
+ out+='<h2>累積成績 ｜ 全日・全場</h2><div class="panel"><table><tr><th>方式</th><th>R</th><th>的中/点</th><th>回収率</th><th>最高除外</th></tr>'+Object.entries(labels).map(([k,v])=>{let s=db.stats[k];return '<tr class="'+(k===mode?'accent':'')+'"><td>'+v+'</td><td>'+s.races+'</td><td>'+s.hits+'/'+s.bets+'</td><td>'+pct(s.total,s.bets)+'</td><td>'+pct(s.total-s.maximum,s.bets)+'</td></tr>'}).join('')+'</table>'
+ let s=db.stats[mode];out+='<p>'+labels[mode]+'　仮想購入 '+yen(s.bets*100)+' ／ 払戻 '+yen(s.total)+'</p><b>収支 '+yen(s.total-s.bets*100)+'</b><p>結果確定分のみ。過去研究は含みません。</p></div>'
+ el('content').innerHTML=out
+}
+async function load(){
+ try{let r=await fetch('data/cross213.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error()
+ db=await r.json();options('day',Object.keys(db.days).sort().reverse());render()
+ el('msg').textContent='最終取得 '+db.updated.slice(0,16).replace('T',' ')+' JST'+(Date.now()-Date.parse(db.updated)>1800000?'　更新から30分以上経過':'')
+ }catch{el('msg').textContent='データを更新できません。再度「更新」を押してください。'}
+}
+el('modes').onclick=e=>{if(e.target.dataset.key){mode=e.target.dataset.key;render()}}
+el('day').onchange=el('venue').onchange=render
+el('refresh').onclick=load;load();setInterval(()=>{if(!document.hidden)load()},90000)
+</script></html>

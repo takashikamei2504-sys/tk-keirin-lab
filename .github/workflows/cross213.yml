@@ -1,0 +1,42 @@
+name: LAB CROSS 213
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/cross213.py', 'scripts/test_cross213.py', '.github/workflows/cross213.yml']
+  schedule:
+    - cron: '4,14,24,34,44,54 0-14,21-23 * * *'
+    - cron: '14 15,17,20 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: cross213
+  cancel-in-progress: false
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: |
+            /scripts/cross213.py
+            /scripts/test_cross213.py
+            /data/cross213.json
+          sparse-checkout-cone-mode: false
+      - run: python3 scripts/test_cross213.py && python3 scripts/cross213.py
+      - name: Save shadow ledger only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f data/cross213.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Save CROSS 213 pre-close forecasts and results'
+          for try in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git fetch origin main
+            git rebase --onto FETCH_HEAD HEAD~1 HEAD
+          done
+          exit 1
