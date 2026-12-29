@@ -12,7 +12,7 @@ nav{position:sticky;top:0;background:#0b171c;padding:8px 0;z-index:1;display:fle
 strong{font-size:21px}em{font-size:12px;color:#ffcf83;font-style:normal}table{width:100%;font-size:13px;border-collapse:collapse;text-align:right}td,th{padding:8px 1px;border-bottom:1px solid #28434b}td:first-child,th:first-child{text-align:left}th{color:#aec3ca;font-weight:400}
 summary{cursor:pointer}hr{border:0;border-top:1px solid #28434b}article .row{margin:5px 0}.won{border-color:#66e2c1}#msg{color:#ffcf83}
 </style>
-<header><a href="index.html">‹ TK KEIRIN LAB</a><small>SHADOW　/　v1.0</small></header>
+<header><a href="index.html">‹ TK KEIRIN LAB</a><small>SHADOW　/　v1.1</small></header>
 <h1>CROSS <span class="accent">213</span></h1>
 <p>男子 A級1・2班　7車 ｜ 仮想100円 / 点</p>
 <p id="msg" role="status">保存データを確認中…</p>
@@ -32,7 +32,7 @@ const el=id=>document.getElementById(id), labels={ALL:'全体',A:'A',B:'B',AB:'A
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const yen=x=>x.toLocaleString('ja-JP')+'円',pct=(a,n)=>n?(a/n).toFixed(1)+'%':'—'
 const clock=s=>s?.slice(11,16)||'—'
-let db,mode='ALL'
+let pickedDay=false;let db,mode='ALL'
 function options(id,vals){let s=el(id),old=s.value;s.replaceChildren(...vals.map(v=>new Option(v,v)));if(vals.includes(old))s.value=old}
 function render(){
  const d=el('day').value,day=db.days[d],rows=Object.values(day.rows)
@@ -45,12 +45,24 @@ function render(){
  const now=new Date(Date.now()+32400000).toISOString().slice(0,16)
  const closed=r=>now>=d+'T'+r.close
  const abc=r=>r.law?'⑥→'+r.law[0]+'　⑦→'+r.law[1]+'　前R '+r.prev.join('-')+' / '+clock(r.checked):r.n===1?'前Rなし':closed(r)?'前Rの事前確認なし':'前Rの確定待ち・条件外'
- let out='<p>配信元 '+esc(day.source?.slice(0,16).replace('T',' ')||'不明')+' JST</p>'
+ let out='<p>出走表配信元 '+esc(day.source?.slice(0,16).replace('T',' ')||'不明')+' JST</p>'
  if(Date.now()-Date.parse(day.source)>1800000&&d===now.slice(0,10))out+='<em>配信元の更新から30分以上経過。直前結果や並びが未反映の可能性があります。</em>'
+ if(day.notice)out+='<p>'+esc(day.notice)+'</p>'
+ if(day.payoutCheck)out+='<p>払戻照合 '+esc(day.payoutCheck.slice(0,16).replace('T',' '))+' JST</p>'
+ const tally={races:0,bets:0,hits:0,total:0}
+ for(const r of show)if(r.status==='done'){
+  tally.races++;tally.bets+=bets(r).length
+  if(bets(r).some(t=>String(t.cars)===String(r.result))){tally.hits++;tally.total+=r.pay}
+ }
+ const future=show.filter(r=>!closed(r)&&r.status==='open')
+ const pending=show.length-tally.races-future.length
+ out+='<div class="panel"><div class="row"><b>日別評価　'+labels[mode]+'</b><small>確定 '+tally.races+'R ／ 結果待ち '+pending+'R</small></div><div class="row"><strong>'+pct(tally.total,tally.bets)+'</strong><b>収支 '+yen(tally.total-tally.bets*100)+'</b></div><p>'+tally.hits+'的中 ／ '+tally.bets+'点　購入 '+yen(tally.bets*100)+'　払戻 '+yen(tally.total)+'</p></div>'
+ show.sort((a,b)=>Number(closed(a))-Number(closed(b)))
+ out+='<p>締切前 '+future.length+'R　出走表待ち '+races.filter(r=>r.status==='waiting').length+'R　事前保存なし '+races.filter(r=>r.status==='missed').length+'R</p>'
  out+='<h2>'+labels[mode]+' ｜ '+show.length+'R・'+show.reduce((v,r)=>v+bets(r).length,0)+'点</h2>'
  out+=show.map(r=>{
  const hit=t=>r.result&&String(r.result)===String(t.cars)
- return '<article class="'+(bets(r).some(hit)?'won':'')+'"><div class="row"><strong>'+esc(r.venue)+' '+r.n+'R</strong><small>締切 '+esc(r.close)+' ｜ '+(r.result?'確定':closed(r)?'結果待ち':'保存済み')+'</small></div><p>並び　'+r.lines.map(g=>g.join('−')).join('　')+'</p><p>得点順　'+r.order.join(' › ')+'</p><hr>'+bets(r).map(t=>'<div class="row"><strong>'+t.cars.join('−')+'</strong><b>'+t.modes.join(' · ')+'</b></div><p>得点順位 '+t.pat.split('').join('→')+(hit(t)?'　的中 '+yen(r.pay):'')+'</p>').join('')+'<hr><p>'+abc(r)+'</p><small>初回保存 '+clock(r.at)+'</small>'+(r.changed?'<em>　出走表変更あり・初回を保持</em>':'')+(r.result?'<p>結果 '+r.result.join('−')+'　払戻 '+yen(r.pay)+'</p>':'')+'</article>'
+ return '<article class="'+(bets(r).some(hit)?'won':'')+'"><div class="row"><strong>'+esc(r.venue)+' '+r.n+'R</strong><small>締切 '+esc(r.close)+' ｜ '+(r.result?(bets(r).some(hit)?'的中':'不的中'):closed(r)?'結果待ち':'保存済み')+'</small></div><p>並び　'+r.lines.map(g=>g.join('−')).join('　')+'</p><p>得点順　'+r.order.join(' › ')+'</p><hr>'+bets(r).map(t=>'<div class="row"><strong>'+t.cars.join('−')+'</strong><b>'+t.modes.join(' · ')+'</b></div><p>得点順位 '+t.pat.split('').join('→')+(hit(t)?'　的中 '+yen(r.pay):'')+'</p>').join('')+'<hr><p>'+abc(r)+'</p><small>初回保存 '+clock(r.at)+'</small>'+(r.changed?'<em>　出走表変更あり・初回を保持</em>':'')+(r.result?'<p>結果 '+r.result.join('−')+'　払戻 '+yen(r.pay)+'　'+esc(r.via||'')+'</p>':'')+'</article>'
  }).join('')||'<p>該当する保存済み予想はありません。</p>'
  const wait=races.filter(r=>!show.includes(r))
  const state={missed:'締切前の保存なし',waiting:'並び・得点等の取得待ち',excluded:'対象外',pending:'結果待ち'}
@@ -66,13 +78,13 @@ async function load(){
   try{const r=await fetch(url+'?t='+Math.floor(Date.now()/60000),{cache:'no-store',signal:AbortSignal.timeout(9000)})
    if(r.ok)return await r.json()}catch{}
  }))
- const latest=[db,...data].filter(x=>x?.version===1&&x.days&&x.stats).sort((a,b)=>b.updated.localeCompare(a.updated))[0]
+ const latest=[...data,db].filter(x=>x?.version===1&&x.days&&x.stats).sort((a,b)=>(b.attempt||b.updated).localeCompare(a.attempt||a.updated))[0]
  if(!latest)throw Error()
- db=latest;options('day',Object.keys(db.days).sort().reverse());render()
+ db=latest;const dates=Object.keys(db.days).sort().reverse();options('day',dates);if(!pickedDay)el('day').value=dates[0];render()
  el('msg').textContent='最終取得 '+db.updated.slice(0,16).replace('T',' ')+' JST'+(Date.now()-Date.parse(db.updated)>1800000?'　更新から30分以上経過':'')
  }catch{el('msg').textContent='データを更新できません。再度「更新」を押してください。'}
 }
 el('modes').onclick=e=>{if(e.target.dataset.key){mode=e.target.dataset.key;render()}}
-el('day').onchange=el('venue').onchange=render
-el('refresh').onclick=load;load();setInterval(()=>{if(!document.hidden)load()},90000)
+el('day').onchange=()=>{pickedDay=el('day').value!==Object.keys(db.days).sort().reverse()[0];render()};el('venue').onchange=render
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});el('refresh').onclick=load;load();setInterval(()=>{if(!document.hidden)load()},90000)
 </script></html>

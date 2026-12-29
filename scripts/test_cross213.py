@@ -48,5 +48,35 @@ class Test(unittest.TestCase):
         r['entries'][0]['is_absent']=True
         self.assertEqual(tick(12,20)['status'],'excluded')
 
+    def test_secondary_source(self):
+        from cross213 import payouts,supplement
+        html = """2026年12月29日 払戻金一覧<h3>3連単</h3>
+        <span class="velodrome">岐阜競輪</span><table>
+        <tr><td class="race">1R</td><td class="order"><p><span>1</span>-3-4</p></td>
+        <td class="refund"><span>1,240</span></td></tr>
+        <tr><td class="race">2R</td><td class="order">2-1-3 2-3-1</td>
+        <td class="refund">200 300</td></tr></table><h3>2車単</h3>"""
+        with self.assertRaises(ValueError):
+            payouts(html,'2026-12-28')
+        confirmed=payouts(html,'2026-12-29')
+        self.assertEqual(confirmed,{('岐阜',1):([1,3,4],1240)})
+        r=dict(venue='岐阜',race_number=1,n_cars=7,entries=[{}]*7,start_time='10:00')
+        feed=dict(date='2026-12-29',races=[r])
+        supplement(feed,confirmed,datetime(2026,12,29,9,59,tzinfo=JST))
+        self.assertNotIn('result_top3',r)
+        supplement(feed,confirmed,datetime(2026,12,29,10,8,tzinfo=JST))
+        self.assertEqual(r['payout_trifecta'],1240)
+
+    def test_daily_rollover(self):
+        from cross213 import recalc
+        row=dict(status='done',tickets=[dict(cars=[2,1,3],modes=['A','B','AB'])],
+                 result=[2,1,3],pay=1300)
+        db={'days':{'2026-12-28':{'rows':{'x':row}},'2026-12-29':{'rows':{}}}}
+        recalc(db)
+        recalc(db)
+        self.assertEqual(db['stats']['ALL']['total'],1300)
+        self.assertEqual(db['days']['2026-12-29']['stats']['ALL']['bets'],0)
+        self.assertEqual(db['stats']['ABC']['bets'],0)
+
 if __name__=='__main__':
     unittest.main()
