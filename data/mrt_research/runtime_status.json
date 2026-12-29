@@ -1,10 +1,10 @@
 {
   "date": "2026-12-29",
-  "checked_at": "2026-12-29T10:08:24.286368+00:00",
-  "index_updated_at": "2026-12-29T10:06:01.280739+00:00",
+  "checked_at": "2026-12-29T12:26:08.727832+00:00",
+  "index_updated_at": "2026-12-29T12:23:33.863794+00:00",
   "listed": 70,
   "mrt_saved": 60,
-  "mrt_open": 21,
+  "mrt_open": 11,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
   "lineup_waiting": 0,
@@ -16,20 +16,21 @@
   "entry_failure_details": [
     {
       "race_id": "202612298409",
-      "reason": "Entry identity mismatch"
+      "reason": "closed_without_prediction"
     }
   ],
-  "active_entry_failure_count": 1,
-  "active_entry_failure_details": [
-    {
-      "race_id": "202612298409",
-      "reason": "Entry identity mismatch"
-    }
-  ],
+  "active_entry_failure_count": 0,
+  "active_entry_failure_details": [],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
-  "closed_issue_count": 0,
-  "closed_issue_details": [],
+  "closed_issue_count": 1,
+  "closed_issue_details": [
+    {
+      "race_id": "202612298409",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    }
+  ],
   "unsupported_count": 9,
   "unsupported_ids": [
     "202612291311",
@@ -48,16 +49,16 @@
   "fusion_saved": 60,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-29T10:06:07.419230+00:00",
+  "micro_updated_at": "2026-12-29T12:23:41.502930+00:00",
   "micro_date": "2026-12-29",
-  "fusion_updated_at": "2026-12-29T10:06:08.365364+00:00",
+  "fusion_updated_at": "2026-12-29T12:23:42.520958+00:00",
   "fusion_date": "2026-12-29",
   "collection_errors": 0,
-  "entry_errors": 8,
+  "entry_errors": 7,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "workflow_run",
+  "trigger": "schedule",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -67,8 +68,16 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "new_closed_issue_count": 0,
-  "new_closed_issue_details": [],
-  "reported_closed_issue_keys": [],
+  "new_closed_issue_count": 1,
+  "new_closed_issue_details": [
+    {
+      "race_id": "202612298409",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    }
+  ],
+  "reported_closed_issue_keys": [
+    "202612298409:closed_without_prediction"
+  ],
   "status": "degraded"
 }
