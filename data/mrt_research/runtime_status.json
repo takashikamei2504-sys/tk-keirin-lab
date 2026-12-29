@@ -1,11 +1,11 @@
 {
   "date": "2026-12-29",
-  "checked_at": "2026-12-28T21:12:13.743829+00:00",
-  "index_updated_at": "2026-12-28T21:09:46.673794+00:00",
+  "checked_at": "2026-12-29T02:16:18.696655+00:00",
+  "index_updated_at": "2026-12-29T02:13:41.594035+00:00",
   "listed": 70,
   "mrt_saved": 45,
-  "mrt_open": 45,
-  "entry_open_pending": 15,
+  "mrt_open": 37,
+  "entry_open_pending": 18,
   "entry_open_pending_ids": [
     "202612293101",
     "202612293102",
@@ -15,54 +15,177 @@
     "202612293106",
     "202612293107",
     "202612293108",
+    "202612293109",
     "202612294302",
     "202612294303",
     "202612294304",
     "202612294305",
     "202612294306",
     "202612294307",
-    "202612294309"
+    "202612294309",
+    "202612298406",
+    "202612298407"
   ],
-  "lineup_waiting": 15,
-  "lineup_waiting_ids": [
-    "202612293101",
-    "202612293102",
-    "202612293103",
-    "202612293104",
-    "202612293105",
-    "202612293106",
-    "202612293107",
-    "202612293108",
-    "202612294302",
-    "202612294303",
-    "202612294304",
-    "202612294305",
-    "202612294306",
-    "202612294307",
-    "202612294309"
-  ],
+  "lineup_waiting": 0,
+  "lineup_waiting_ids": [],
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 1,
+  "entry_failure_count": 18,
   "entry_failure_details": [
     {
-      "race_id": "202612293109",
-      "reason": "Entry identity mismatch"
-    }
-  ],
-  "active_entry_failure_count": 1,
-  "active_entry_failure_details": [
+      "race_id": "202612293101",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293102",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293103",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293104",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293105",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293106",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293107",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293108",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
     {
       "race_id": "202612293109",
-      "reason": "Entry identity mismatch"
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294302",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294303",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294304",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294305",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294306",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294307",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294309",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612298406",
+      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612298407",
+      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
+    }
+  ],
+  "active_entry_failure_count": 18,
+  "active_entry_failure_details": [
+    {
+      "race_id": "202612293101",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293102",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293103",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293104",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293105",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293106",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293107",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293108",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612293109",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294302",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294303",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294304",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294305",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294306",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294307",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612294309",
+      "reason": "Lineup not yet published; fallback: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612298406",
+      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
+    },
+    {
+      "race_id": "202612298407",
+      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
     }
   ],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
   "closed_issue_count": 0,
   "closed_issue_details": [],
-  "unsupported_count": 9,
+  "unsupported_count": 7,
   "unsupported_ids": [
     "202612291311",
     "202612292204",
@@ -70,31 +193,24 @@
     "202612294301",
     "202612294308",
     "202612295306",
-    "202612295307",
-    "202612298406",
-    "202612298407"
+    "202612295307"
   ],
-  "entry_integrity_issues": 1,
-  "entry_integrity_details": [
-    {
-      "race_id": "202612293109",
-      "reason": "entry_identity_unverified"
-    }
-  ],
+  "entry_integrity_issues": 0,
+  "entry_integrity_details": [],
   "micro_saved": 45,
   "fusion_saved": 45,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-28T21:09:54.494115+00:00",
+  "micro_updated_at": "2026-12-29T02:13:49.951397+00:00",
   "micro_date": "2026-12-29",
-  "fusion_updated_at": "2026-12-28T21:09:55.602612+00:00",
+  "fusion_updated_at": "2026-12-29T02:13:51.128664+00:00",
   "fusion_date": "2026-12-29",
   "collection_errors": 0,
-  "entry_errors": 23,
+  "entry_errors": 25,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
