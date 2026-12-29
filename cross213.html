@@ -46,6 +46,7 @@ function render(){
  const closed=r=>now>=d+'T'+r.close
  const abc=r=>r.law?'⑥→'+r.law[0]+'　⑦→'+r.law[1]+'　前R '+r.prev.join('-')+' / '+clock(r.checked):r.n===1?'前Rなし':closed(r)?'前Rの事前確認なし':'前Rの確定待ち・条件外'
  let out='<p>配信元 '+esc(day.source?.slice(0,16).replace('T',' ')||'不明')+' JST</p>'
+ if(Date.now()-Date.parse(day.source)>1800000&&d===now.slice(0,10))out+='<em>配信元の更新から30分以上経過。直前結果や並びが未反映の可能性があります。</em>'
  out+='<h2>'+labels[mode]+' ｜ '+show.length+'R・'+show.reduce((v,r)=>v+bets(r).length,0)+'点</h2>'
  out+=show.map(r=>{
  const hit=t=>r.result&&String(r.result)===String(t.cars)
@@ -59,8 +60,15 @@ function render(){
  el('content').innerHTML=out
 }
 async function load(){
- try{let r=await fetch('data/cross213.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error()
- db=await r.json();options('day',Object.keys(db.days).sort().reverse());render()
+ try{
+ const urls=['data/cross213.json','https://raw.githubusercontent.com/takashikamei2504-sys/tk-keirin-lab/main/data/cross213.json']
+ const data=await Promise.all(urls.map(async url=>{
+  try{const r=await fetch(url+'?t='+Math.floor(Date.now()/60000),{cache:'no-store',signal:AbortSignal.timeout(9000)})
+   if(r.ok)return await r.json()}catch{}
+ }))
+ const latest=[db,...data].filter(x=>x?.version===1&&x.days&&x.stats).sort((a,b)=>b.updated.localeCompare(a.updated))[0]
+ if(!latest)throw Error()
+ db=latest;options('day',Object.keys(db.days).sort().reverse());render()
  el('msg').textContent='最終取得 '+db.updated.slice(0,16).replace('T',' ')+' JST'+(Date.now()-Date.parse(db.updated)>1800000?'　更新から30分以上経過':'')
  }catch{el('msg').textContent='データを更新できません。再度「更新」を押してください。'}
 }
