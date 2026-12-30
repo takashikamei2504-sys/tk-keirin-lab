@@ -1,0 +1,39 @@
+name: ABYSS isolated descriptive audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/abyss_collapse_audit.py'
+      - 'scripts/abyss_market_pilot.py'
+      - 'tests/mrt/test_abyss_collapse_audit.py'
+      - '.github/workflows/abyss-collapse-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests
+        run: python -m unittest discover -s tests/mrt -p 'test_abyss_collapse_audit.py'
+      - name: Read-only historical audit
+        run: |
+          python scripts/abyss_collapse_audit.py --start 2026-11-24 --end 2026-12-14 --split 2026-12-08 > /tmp/abyss-audit.json
+          python -c 'import json; j=json.load(open("/tmp/abyss-audit.json")); print(json.dumps(j,ensure_ascii=False)); assert j["accepted"] > 0'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abyss-collapse-audit
+          path: /tmp/abyss-audit.json
+      - name: Bounded market archive pilot (aggregate only)
+        run: |
+          python scripts/abyss_market_pilot.py > /tmp/abyss-market-pilot.json
+          cat /tmp/abyss-market-pilot.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abyss-market-pilot
+          path: /tmp/abyss-market-pilot.json
