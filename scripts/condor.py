@@ -24,6 +24,19 @@ def lineup(r):
     return [list(map(g.get,sorted(g))) for _,g in sorted(lines.items())]
 
 
+def capture_features(entries):
+    # Public pre-close numeric inputs only. Do not backfill after the first freeze.
+    out = {}
+    for e in entries:
+        score, style, rate, back = (e.get(k) for k in
+            ('competition_score','running_style','win_rate','b_count'))
+        if not (type(score) in (int,float) and 0 < score < 200 and
+                type(rate) in (int,float) and 0 <= rate <= 100 and style in ('逃','両','追')):
+            return None
+        out[e['car_number']] = [score,style,rate,back if type(back)==int and back>=0 else None]
+    return out
+
+
 def record(db,feed,now):
     day = feed['date']
     rows = db['days'].setdefault(day,{})
@@ -69,7 +82,7 @@ def record(db,feed,now):
             continue
         lines=lineup(r)
         if lines:
-            x.update(status='open',lines=lines,label=r.get('race_name') or r.get('round_name') or '',at=now.isoformat(timespec='seconds'))
+            x.update(status='open',policy='v2.0',players=capture_features(r['entries']),lines=lines,label=r.get('race_name') or r.get('round_name') or '',at=now.isoformat(timespec='seconds'))
 
 
 def main():
