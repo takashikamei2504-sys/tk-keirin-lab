@@ -1,121 +1,54 @@
 {
   "date": "2026-12-30",
-  "checked_at": "2026-12-30T02:14:35.902711+00:00",
-  "index_updated_at": "2026-12-30T02:12:04.287553+00:00",
-  "listed": 71,
-  "mrt_saved": 60,
-  "mrt_open": 54,
-  "entry_open_pending": 3,
-  "entry_open_pending_ids": [
-    "202612308401",
-    "202612308402",
-    "202612308405"
-  ],
+  "checked_at": "2026-12-30T03:12:49.322588+00:00",
+  "index_updated_at": "2026-12-30T03:12:33.982262+00:00",
+  "listed": 0,
+  "mrt_saved": 0,
+  "mrt_open": 0,
+  "entry_open_pending": 0,
+  "entry_open_pending_ids": [],
   "lineup_waiting": 0,
   "lineup_waiting_ids": [],
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 5,
-  "entry_failure_details": [
-    {
-      "race_id": "202612305301",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
-    },
-    {
-      "race_id": "202612305302",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
-    },
-    {
-      "race_id": "202612308401",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
-    },
-    {
-      "race_id": "202612308402",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
-    },
-    {
-      "race_id": "202612308405",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
-    }
-  ],
-  "active_entry_failure_count": 3,
-  "active_entry_failure_details": [
-    {
-      "race_id": "202612308401",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
-    },
-    {
-      "race_id": "202612308402",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
-    },
-    {
-      "race_id": "202612308405",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid"
-    }
-  ],
+  "entry_failure_count": 0,
+  "entry_failure_details": [],
+  "active_entry_failure_count": 0,
+  "active_entry_failure_details": [],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
-  "closed_issue_count": 2,
-  "closed_issue_details": [
-    {
-      "race_id": "202612305301",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid",
-      "kind": "field_size_unverified"
-    },
-    {
-      "race_id": "202612305302",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid",
-      "kind": "field_size_unverified"
-    }
-  ],
-  "unsupported_count": 6,
-  "unsupported_ids": [
-    "202612303501",
-    "202612303502",
-    "202612304206",
-    "202612304207",
-    "202612305305",
-    "202612305306"
-  ],
+  "closed_issue_count": 0,
+  "closed_issue_details": [],
+  "unsupported_count": 0,
+  "unsupported_ids": [],
   "entry_integrity_issues": 0,
   "entry_integrity_details": [],
-  "micro_saved": 60,
-  "fusion_saved": 59,
+  "micro_saved": 0,
+  "fusion_saved": 0,
   "micro_open_missing": 0,
-  "fusion_open_missing": 1,
-  "micro_updated_at": "2026-12-30T02:12:13.581128+00:00",
+  "fusion_open_missing": 0,
+  "micro_updated_at": "2026-12-30T03:12:39.937878+00:00",
   "micro_date": "2026-12-30",
-  "fusion_updated_at": "2026-12-30T02:12:14.979901+00:00",
+  "fusion_updated_at": "2026-12-30T03:12:40.754713+00:00",
   "fusion_date": "2026-12-30",
-  "collection_errors": 0,
-  "entry_errors": 11,
+  "collection_errors": 1,
+  "entry_errors": 0,
   "micro_rejected": 0,
-  "fusion_rejected": 1,
+  "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
   "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
     "fusion": "success",
-    "results": "success",
+    "results": "failure",
     "shadow": "success",
     "micro_eval": "success",
     "compare": "success"
   },
-  "new_closed_issue_count": 2,
-  "new_closed_issue_details": [
-    {
-      "race_id": "202612305301",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid",
-      "kind": "field_size_unverified"
-    },
-    {
-      "race_id": "202612305302",
-      "reason": "Invalid rider roster: Fallback timestamp stale or invalid",
-      "kind": "field_size_unverified"
-    }
-  ],
+  "new_closed_issue_count": 0,
+  "new_closed_issue_details": [],
   "reported_closed_issue_keys": [
     "202612305301:field_size_unverified",
     "202612305302:field_size_unverified"
