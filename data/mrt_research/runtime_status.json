@@ -1,10 +1,10 @@
 {
   "date": "2026-12-30",
-  "checked_at": "2026-12-30T03:12:49.322588+00:00",
-  "index_updated_at": "2026-12-30T03:12:33.982262+00:00",
-  "listed": 0,
-  "mrt_saved": 0,
-  "mrt_open": 0,
+  "checked_at": "2026-12-30T03:47:55.071657+00:00",
+  "index_updated_at": "2026-12-30T03:45:30.899663+00:00",
+  "listed": 71,
+  "mrt_saved": 48,
+  "mrt_open": 47,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
   "lineup_waiting": 0,
@@ -12,46 +12,241 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 0,
-  "entry_failure_details": [],
+  "entry_failure_count": 12,
+  "entry_failure_details": [
+    {
+      "race_id": "202612301301",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612301302",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612301303",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612301304",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302801",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302802",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302803",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302804",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302805",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612305303",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612305304",
+      "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612305307",
+      "reason": "closed_without_prediction"
+    }
+  ],
   "active_entry_failure_count": 0,
   "active_entry_failure_details": [],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
-  "closed_issue_count": 0,
-  "closed_issue_details": [],
-  "unsupported_count": 0,
-  "unsupported_ids": [],
+  "closed_issue_count": 12,
+  "closed_issue_details": [
+    {
+      "race_id": "202612301301",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612301302",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612301303",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612301304",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302801",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302802",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302803",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302804",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302805",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612305303",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612305304",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612305307",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    }
+  ],
+  "unsupported_count": 11,
+  "unsupported_ids": [
+    "202612303501",
+    "202612303502",
+    "202612304206",
+    "202612304207",
+    "202612305301",
+    "202612305302",
+    "202612305305",
+    "202612305306",
+    "202612308401",
+    "202612308402",
+    "202612308405"
+  ],
   "entry_integrity_issues": 0,
   "entry_integrity_details": [],
-  "micro_saved": 0,
-  "fusion_saved": 0,
+  "micro_saved": 48,
+  "fusion_saved": 47,
   "micro_open_missing": 0,
-  "fusion_open_missing": 0,
-  "micro_updated_at": "2026-12-30T03:12:39.937878+00:00",
+  "fusion_open_missing": 1,
+  "micro_updated_at": "2026-12-30T03:45:37.110013+00:00",
   "micro_date": "2026-12-30",
-  "fusion_updated_at": "2026-12-30T03:12:40.754713+00:00",
+  "fusion_updated_at": "2026-12-30T03:45:37.969332+00:00",
   "fusion_date": "2026-12-30",
-  "collection_errors": 1,
-  "entry_errors": 0,
+  "collection_errors": 0,
+  "entry_errors": 6,
   "micro_rejected": 0,
-  "fusion_rejected": 0,
+  "fusion_rejected": 1,
   "schema": "tk-mrt-runtime/v1",
   "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
     "fusion": "success",
-    "results": "failure",
+    "results": "success",
     "shadow": "success",
     "micro_eval": "success",
     "compare": "success"
   },
-  "new_closed_issue_count": 0,
-  "new_closed_issue_details": [],
+  "new_closed_issue_count": 12,
+  "new_closed_issue_details": [
+    {
+      "race_id": "202612301301",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612301302",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612301303",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612301304",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302801",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302802",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302803",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302804",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612302805",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612305303",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612305304",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612305307",
+      "reason": "closed_without_prediction",
+      "kind": "closed_without_prediction"
+    }
+  ],
   "reported_closed_issue_keys": [
+    "202612301301:closed_without_prediction",
+    "202612301302:closed_without_prediction",
+    "202612301303:closed_without_prediction",
+    "202612301304:closed_without_prediction",
+    "202612302801:closed_without_prediction",
+    "202612302802:closed_without_prediction",
+    "202612302803:closed_without_prediction",
+    "202612302804:closed_without_prediction",
+    "202612302805:closed_without_prediction",
     "202612305301:field_size_unverified",
-    "202612305302:field_size_unverified"
+    "202612305302:field_size_unverified",
+    "202612305303:closed_without_prediction",
+    "202612305304:closed_without_prediction",
+    "202612305307:closed_without_prediction"
   ],
   "status": "degraded"
 }
