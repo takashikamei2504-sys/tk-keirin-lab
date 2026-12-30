@@ -1,10 +1,10 @@
 {
   "date": "2026-12-30",
-  "checked_at": "2026-12-30T03:47:55.071657+00:00",
-  "index_updated_at": "2026-12-30T03:45:30.899663+00:00",
+  "checked_at": "2026-12-30T08:42:37.711769+00:00",
+  "index_updated_at": "2026-12-30T08:39:49.021933+00:00",
   "listed": 71,
   "mrt_saved": 48,
-  "mrt_open": 47,
+  "mrt_open": 28,
   "entry_open_pending": 0,
   "entry_open_pending_ids": [],
   "lineup_waiting": 0,
@@ -12,7 +12,7 @@
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 12,
+  "entry_failure_count": 13,
   "entry_failure_details": [
     {
       "race_id": "202612301301",
@@ -61,10 +61,19 @@
     {
       "race_id": "202612305307",
       "reason": "closed_without_prediction"
+    },
+    {
+      "race_id": "202612308405",
+      "reason": "Entry identity mismatch"
     }
   ],
-  "active_entry_failure_count": 0,
-  "active_entry_failure_details": [],
+  "active_entry_failure_count": 1,
+  "active_entry_failure_details": [
+    {
+      "race_id": "202612308405",
+      "reason": "Entry identity mismatch"
+    }
+  ],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
   "closed_issue_count": 12,
@@ -130,7 +139,7 @@
       "kind": "closed_without_prediction"
     }
   ],
-  "unsupported_count": 11,
+  "unsupported_count": 10,
   "unsupported_ids": [
     "202612303501",
     "202612303502",
@@ -141,25 +150,29 @@
     "202612305305",
     "202612305306",
     "202612308401",
-    "202612308402",
-    "202612308405"
+    "202612308402"
   ],
-  "entry_integrity_issues": 0,
-  "entry_integrity_details": [],
+  "entry_integrity_issues": 1,
+  "entry_integrity_details": [
+    {
+      "race_id": "202612308405",
+      "reason": "entry_identity_unverified"
+    }
+  ],
   "micro_saved": 48,
   "fusion_saved": 47,
   "micro_open_missing": 0,
   "fusion_open_missing": 1,
-  "micro_updated_at": "2026-12-30T03:45:37.110013+00:00",
+  "micro_updated_at": "2026-12-30T08:39:58.032767+00:00",
   "micro_date": "2026-12-30",
-  "fusion_updated_at": "2026-12-30T03:45:37.969332+00:00",
+  "fusion_updated_at": "2026-12-30T08:39:59.373952+00:00",
   "fusion_date": "2026-12-30",
   "collection_errors": 0,
-  "entry_errors": 6,
+  "entry_errors": 7,
   "micro_rejected": 0,
   "fusion_rejected": 1,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "workflow_run",
+  "trigger": "schedule",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -169,69 +182,8 @@
     "micro_eval": "success",
     "compare": "success"
   },
-  "new_closed_issue_count": 12,
-  "new_closed_issue_details": [
-    {
-      "race_id": "202612301301",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612301302",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612301303",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612301304",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612302801",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612302802",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612302803",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612302804",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612302805",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612305303",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612305304",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    },
-    {
-      "race_id": "202612305307",
-      "reason": "closed_without_prediction",
-      "kind": "closed_without_prediction"
-    }
-  ],
+  "new_closed_issue_count": 0,
+  "new_closed_issue_details": [],
   "reported_closed_issue_keys": [
     "202612301301:closed_without_prediction",
     "202612301302:closed_without_prediction",
