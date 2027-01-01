@@ -85,6 +85,62 @@ def record(db,feed,now):
             x.update(status='open',policy='v2.0',players=capture_features(r['entries']),lines=lines,label=r.get('race_name') or r.get('round_name') or '',at=now.isoformat(timespec='seconds'))
 
 
+def payouts(html, date):
+    """Read only dated, single-combination trifectas. Reject other tables."""
+    expected=dt.date.fromisoformat(date).strftime('%Y年%m月%d日')
+    if not re.search(expected+r'\s*払戻金一覧',html):
+        raise ValueError('Unexpected payout date')
+    section=re.search(r'<h3[^>]*>\s*3連単\s*</h3>(.*?)(?:<h3|$)',html,re.S)
+    if not section:
+        raise ValueError('No trifecta section')
+    out={}
+    seen=set()
+    for venue,body in re.findall(r'<span class="velodrome">([^<]+)競輪</span>.*?<table[^>]*>(.*?)</table>',section[1],re.S):
+        for tr in re.findall(r'<tr[^>]*>(.*?)</tr>',body,re.S):
+            cells={k:re.sub(r'\s+','',re.sub('<[^>]*>','',v)) for k,v in
+                   re.findall(r'<td class="(race|order|refund)"[^>]*>(.*?)</td>',tr,re.S)}
+            if not re.fullmatch(r'\d{1,2}R',cells.get('race','')):
+                continue
+            key=(venue.strip(),int(cells['race'][:-1]))
+            if key in seen:
+                out.pop(key,None)
+                continue
+            seen.add(key)
+            code=cells.get('order','')
+            pay=cells.get('refund','').replace(',','').rstrip('円')
+            if re.fullmatch('[1-9]-[1-9]-[1-9]',code) and pay.isdigit() and int(pay)>0:
+                cars=list(map(int,code.split('-')))
+                if len(set(cars))==3:
+                    out[venue.strip(),int(cells['race'][:-1])]=(cars,int(pay))
+    return out
+
+
+def supplement(db, feed, now):
+    day=feed['date']
+    rows=db['days'][day]
+    waiting=[]
+    for r in feed['races']:
+        key=(r['venue'],r['race_number'])
+        x=rows.get(f'{key[0]}-{key[1]}')
+        start=r.get('start_time') or ''
+        if not x or x['status']!='pending' or not x.get('at') or r.get('is_girls'):
+            continue
+        if not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',start) or day+'T'+start>=now.isoformat()[:16]:
+            continue
+        if r.get('result_combos') or r.get('result_places') or r.get('result_top3') or r.get('payout_trifecta'):
+            continue
+        waiting.append((key,x))
+    if not waiting:
+        return
+    url='https://keirin.kdreams.jp/harailist/'+day.replace('-','/')+'/'
+    confirmed=payouts(fetch(url),day)
+    for key,x in waiting:
+        if key in confirmed:
+            top,pay=confirmed[key]
+            if max(top)<=x['size']:
+                x.update(status='done',result=top,pay=pay,via='Kドリームス',evaluated=now.isoformat(timespec='seconds'))
+
+
 def main():
     db=json.loads(FILE.read_text()) if FILE.exists() else dict(version=1,days={})
     today=dt.datetime.now(JST).date()
@@ -98,7 +154,12 @@ def main():
         except (OSError,ValueError) as err:
             print('::warning::',date,err)
             continue
-        record(db,feed,dt.datetime.now(JST))
+        now=dt.datetime.now(JST)
+        record(db,feed,now)
+        try:
+            supplement(db,feed,now)
+        except (OSError,ValueError) as err:
+            print('::warning::',date,'payouts',err)
     FILE.parent.mkdir(exist_ok=True)
     FILE.write_text(json.dumps(db,ensure_ascii=False,separators=(',',':'))+'\n')
 
