@@ -6923,7 +6923,7 @@
     "平塚-6": {
      "venue": "平塚",
      "n": 6,
-     "status": "pending",
+     "status": "done",
      "tickets": [
       {
        "cars": [
@@ -6974,12 +6974,20 @@
       1,
       2
      ],
-     "checked": "2027-01-01T22:10:32+09:00"
+     "checked": "2027-01-01T22:10:32+09:00",
+     "result": [
+      1,
+      2,
+      3
+     ],
+     "pay": 4400,
+     "via": "Kドリームス",
+     "evaluated": "2027-01-01T22:25:36+09:00"
     },
     "玉野-6": {
      "venue": "玉野",
      "n": 6,
-     "status": "open",
+     "status": "pending",
      "tickets": [],
      "close": "22:25",
      "at": "2027-01-01T17:42:43+09:00",
@@ -7048,7 +7056,17 @@
        5,
        7
       ]
-     ]
+     ],
+     "prev": [
+      1,
+      2,
+      3
+     ],
+     "law": [
+      3,
+      4
+     ],
+     "checked": "2027-01-01T22:25:36+09:00"
     },
     "玉野-7": {
      "venue": "玉野",
@@ -7177,22 +7195,22 @@
    },
    "stats": {
     "A": {
-     "races": 6,
-     "bets": 6,
+     "races": 7,
+     "bets": 7,
      "hits": 0,
      "total": 0,
      "maximum": 0
     },
     "B": {
-     "races": 8,
-     "bets": 8,
+     "races": 9,
+     "bets": 9,
      "hits": 0,
      "total": 0,
      "maximum": 0
     },
     "AB": {
-     "races": 4,
-     "bets": 4,
+     "races": 5,
+     "bets": 5,
      "hits": 0,
      "total": 0,
      "maximum": 0
@@ -7205,36 +7223,36 @@
      "maximum": 0
     },
     "ALL": {
-     "races": 10,
-     "bets": 10,
+     "races": 11,
+     "bets": 11,
      "hits": 0,
      "total": 0,
      "maximum": 0
     }
    },
    "source": "2027-01-01T17:39:19+09:00",
-   "payoutCheck": "2027-01-01T22:19:34+09:00"
+   "payoutCheck": "2027-01-01T22:25:35+09:00"
   }
  },
- "updated": "2027-01-01T22:19:35+09:00",
+ "updated": "2027-01-01T22:25:36+09:00",
  "stats": {
   "A": {
-   "races": 27,
-   "bets": 27,
+   "races": 28,
+   "bets": 28,
    "hits": 1,
    "total": 1800,
    "maximum": 1800
   },
   "B": {
-   "races": 25,
-   "bets": 25,
+   "races": 26,
+   "bets": 26,
    "hits": 1,
    "total": 1800,
    "maximum": 1800
   },
   "AB": {
-   "races": 14,
-   "bets": 14,
+   "races": 15,
+   "bets": 15,
    "hits": 1,
    "total": 1800,
    "maximum": 1800
@@ -7247,12 +7265,12 @@
    "maximum": 0
   },
   "ALL": {
-   "races": 38,
-   "bets": 38,
+   "races": 39,
+   "bets": 39,
    "hits": 1,
    "total": 1800,
    "maximum": 1800
   }
  },
- "attempt": "2027-01-01T22:19:34+09:00"
+ "attempt": "2027-01-01T22:25:35+09:00"
 }
