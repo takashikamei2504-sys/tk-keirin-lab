@@ -5432,7 +5432,7 @@
     "取手-1": {
      "venue": "取手",
      "n": 1,
-     "status": "pending",
+     "status": "done",
      "tickets": [
       {
        "cars": [
@@ -5471,12 +5471,20 @@
        7,
        3
       ]
-     ]
+     ],
+     "result": [
+      7,
+      2,
+      3
+     ],
+     "pay": 2340,
+     "via": "Kドリームス",
+     "evaluated": "2027-01-01T11:16:44+09:00"
     },
     "岸和田-1": {
      "venue": "岸和田",
      "n": 1,
-     "status": "open",
+     "status": "pending",
      "tickets": [
       {
        "cars": [
@@ -5549,7 +5557,17 @@
       [
        3
       ]
-     ]
+     ],
+     "prev": [
+      7,
+      2,
+      3
+     ],
+     "law": [
+      4,
+      5
+     ],
+     "checked": "2027-01-01T11:16:44+09:00"
     },
     "岸和田-2": {
      "venue": "岸和田",
@@ -6355,8 +6373,8 @@
      "maximum": 0
     },
     "B": {
-     "races": 1,
-     "bets": 1,
+     "races": 2,
+     "bets": 2,
      "hits": 0,
      "total": 0,
      "maximum": 0
@@ -6376,18 +6394,18 @@
      "maximum": 0
     },
     "ALL": {
-     "races": 2,
-     "bets": 2,
+     "races": 3,
+     "bets": 3,
      "hits": 0,
      "total": 0,
      "maximum": 0
     }
    },
    "source": "2027-01-01T05:07:18+09:00",
-   "payoutCheck": "2027-01-01T11:10:36+09:00"
+   "payoutCheck": "2027-01-01T11:16:43+09:00"
   }
  },
- "updated": "2027-01-01T11:10:37+09:00",
+ "updated": "2027-01-01T11:16:44+09:00",
  "stats": {
   "A": {
    "races": 22,
@@ -6397,8 +6415,8 @@
    "maximum": 1800
   },
   "B": {
-   "races": 18,
-   "bets": 18,
+   "races": 19,
+   "bets": 19,
    "hits": 1,
    "total": 1800,
    "maximum": 1800
@@ -6418,12 +6436,12 @@
    "maximum": 0
   },
   "ALL": {
-   "races": 30,
-   "bets": 30,
+   "races": 31,
+   "bets": 31,
    "hits": 1,
    "total": 1800,
    "maximum": 1800
   }
  },
- "attempt": "2027-01-01T11:10:36+09:00"
+ "attempt": "2027-01-01T11:16:43+09:00"
 }
