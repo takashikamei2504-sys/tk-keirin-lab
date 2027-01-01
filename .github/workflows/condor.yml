@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['scripts/condor.py', 'scripts/test_condor.py', '.github/workflows/condor.yml']
   schedule:
-    - cron: '7,27,47 0-14,21-23 * * *'
+    - cron: '3,13,23,33,43,53 0-14,21-23 * * *'
     - cron: '14 15,17,20 * * *'
 permissions:
   contents: write
