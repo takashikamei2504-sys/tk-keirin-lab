@@ -1,37 +1,26 @@
 {
   "date": "2027-01-02",
-  "checked_at": "2027-01-02T06:02:53.888100+00:00",
-  "index_updated_at": "2027-01-02T06:02:24.248901+00:00",
+  "checked_at": "2027-01-02T10:48:08.271541+00:00",
+  "index_updated_at": "2027-01-02T10:47:46.171824+00:00",
   "listed": 82,
   "mrt_saved": 68,
-  "mrt_open": 37,
-  "entry_open_pending": 1,
-  "entry_open_pending_ids": [
-    "202701024401"
-  ],
+  "mrt_open": 20,
+  "entry_open_pending": 0,
+  "entry_open_pending_ids": [],
   "lineup_waiting": 0,
   "lineup_waiting_ids": [],
   "lineup_urgent": 0,
   "lineup_urgent_ids": [],
   "lineup_alert_minutes": 60,
-  "entry_failure_count": 2,
+  "entry_failure_count": 1,
   "entry_failure_details": [
-    {
-      "race_id": "202701024401",
-      "reason": "Invalid rider roster: Fallback roster mismatch"
-    },
     {
       "race_id": "202701027503",
       "reason": "closed_without_prediction"
     }
   ],
-  "active_entry_failure_count": 1,
-  "active_entry_failure_details": [
-    {
-      "race_id": "202701024401",
-      "reason": "Invalid rider roster: Fallback roster mismatch"
-    }
-  ],
+  "active_entry_failure_count": 0,
+  "active_entry_failure_details": [],
   "active_lineup_urgent": 0,
   "active_lineup_urgent_ids": [],
   "closed_issue_count": 1,
@@ -42,7 +31,7 @@
       "kind": "closed_without_prediction"
     }
   ],
-  "unsupported_count": 12,
+  "unsupported_count": 13,
   "unsupported_ids": [
     "202701022301",
     "202701022302",
@@ -51,6 +40,7 @@
     "202701023801",
     "202701023805",
     "202701023810",
+    "202701024401",
     "202701025605",
     "202701025606",
     "202701025607",
@@ -63,16 +53,16 @@
   "fusion_saved": 68,
   "micro_open_missing": 0,
   "fusion_open_missing": 0,
-  "micro_updated_at": "2027-01-02T06:02:31.946327+00:00",
+  "micro_updated_at": "2027-01-02T10:47:52.446647+00:00",
   "micro_date": "2027-01-02",
-  "fusion_updated_at": "2027-01-02T06:02:32.973502+00:00",
+  "fusion_updated_at": "2027-01-02T10:47:53.318063+00:00",
   "fusion_date": "2027-01-02",
   "collection_errors": 0,
-  "entry_errors": 7,
+  "entry_errors": 6,
   "micro_rejected": 0,
   "fusion_rejected": 0,
   "schema": "tk-mrt-runtime/v1",
-  "trigger": "schedule",
+  "trigger": "workflow_run",
   "stages": {
     "publish": "success",
     "micro": "success",
@@ -87,5 +77,5 @@
   "reported_closed_issue_keys": [
     "202701027503:closed_without_prediction"
   ],
-  "status": "degraded"
+  "status": "ok"
 }
