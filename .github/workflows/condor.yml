@@ -1,6 +1,10 @@
 name: LAB CONDOR
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ['LAB CROSS 213']
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths: ['scripts/condor.py', 'scripts/test_condor.py', '.github/workflows/condor.yml']
@@ -14,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   shadow:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
